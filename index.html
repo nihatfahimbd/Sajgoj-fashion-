@@ -94,9 +94,14 @@
       --cream-light: #fff5f5;
       --dark: #000000;
     }
+    html, body, #root {
+      max-width: 100%;
+      overflow-x: clip;
+    }
     * {
       font-family: 'Hind Siliguri', system-ui, sans-serif;
       -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
     }
     .scrollbar-hide::-webkit-scrollbar { display: none; }
     .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
@@ -4308,16 +4313,16 @@
       return (
         <div className="space-y-3" data-testid="wallet-history-view">
           {/* Header & Totals Summary */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h5 className={`font-black ${isCustomer ? "text-sm text-[#7a1c2b]" : "text-xs text-slate-900"}`}>
-              📜 Wallet লেনদেনের ইতিহাস ({list.length})
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <h5 className={`font-black whitespace-nowrap ${isCustomer ? "text-sm text-[#7a1c2b]" : "text-xs text-slate-900"}`}>
+              📜 Wallet লেনদেন ({list.length})
             </h5>
             {list.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-black">
-                <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono">
+                <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono whitespace-nowrap">
                   +৳{totalCredits.toLocaleString()} Credit
                 </span>
-                <span className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-mono">
+                <span className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-mono whitespace-nowrap">
                   -৳{totalDebits.toLocaleString()} Debit
                 </span>
               </div>
@@ -4344,7 +4349,7 @@
                     key={tab.id}
                     type="button"
                     onClick={() => setTypeFilter(tab.id)}
-                    className={`px-3 py-1 rounded-full text-[11px] font-black border transition cursor-pointer ${active ? activeCls : idleCls}`}
+                    className={`px-3 py-1 rounded-full text-[11px] font-black border whitespace-nowrap shrink-0 transition cursor-pointer ${active ? activeCls : idleCls}`}
                   >
                     {tab.label}
                   </button>
@@ -23352,8 +23357,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
       const renderCustomerProfileDashboardContent = (isFullPage = false) => {
         if (!currentUser) {
           return (
-            <div className="max-w-2xl mx-auto px-4 py-8 sm:py-12">
-              <div className="bg-white rounded-3xl border-2 border-[#e5c158] shadow-xl p-6 sm:p-8 text-center space-y-5">
+            <div className="w-full min-w-0 max-w-2xl mx-auto px-3 sm:px-4 py-6 sm:py-10 pb-24">
+              <div className="bg-white rounded-3xl border-2 border-[#e5c158] shadow-xl p-5 sm:p-8 text-center space-y-5 w-full min-w-0">
                 <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-[#7a1c2b] to-[#4a0e19] text-[#ffd700] flex items-center justify-center text-4xl border-4 border-[#d4a574] shadow-lg">
                   👑
                 </div>
@@ -23365,17 +23370,17 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-                  <div className="p-3.5 rounded-2xl bg-[#fffaf5] border border-[#f3e2d0] space-y-1">
+                  <div className="p-3.5 rounded-2xl bg-[#fffaf5] border border-[#f3e2d0] space-y-1 min-w-0">
                     <span className="text-xl block">📦</span>
                     <h4 className="font-bold text-xs text-[#7a1c2b]">অর্ডার হিস্ট্রি ও ট্র্যাকিং</h4>
                     <p className="text-[11px] text-gray-500">সব অর্ডারের লাইভ আপডেট, মেমো এবং রিটার্ন/রিভিউ সুবিধা।</p>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#fffaf5] border border-[#f3e2d0] space-y-1">
+                  <div className="p-3.5 rounded-2xl bg-[#fffaf5] border border-[#f3e2d0] space-y-1 min-w-0">
                     <span className="text-xl block">📍</span>
                     <h4 className="font-bold text-xs text-[#7a1c2b]">সেভড ডেলিভারি ঠিকানা</h4>
                     <p className="text-[11px] text-gray-500">বাসা ও অফিসের ঠিকানা সেভ রাখুন, ১-ক্লিকে চেকআউট করুন।</p>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-[#fffaf5] border border-[#f3e2d0] space-y-1">
+                  <div className="p-3.5 rounded-2xl bg-[#fffaf5] border border-[#f3e2d0] space-y-1 min-w-0">
                     <span className="text-xl block">👑</span>
                     <h4 className="font-bold text-xs text-[#7a1c2b]">VIP লয়্যালটি ও পয়েন্ট</h4>
                     <p className="text-[11px] text-gray-500">পয়েন্ট ব্যালেন্স, ক্যাশ ছাড় এবং মেম্বারশিপ টায়ার প্রগ্রেস।</p>
@@ -23387,16 +23392,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     type="button"
                     onClick={handleGoogleSignIn}
                     disabled={isAuthLoading}
-                    className="w-full sm:w-auto px-6 py-3 rounded-full bg-[#7a1c2b] hover:bg-[#681727] text-white text-xs sm:text-sm font-bold shadow-md transition cursor-pointer"
+                    className="w-full sm:w-auto px-5 py-3 rounded-full bg-[#7a1c2b] hover:bg-[#681727] text-white text-xs sm:text-sm font-bold shadow-md transition cursor-pointer whitespace-nowrap"
                   >
-                    {isAuthLoading ? "সাইন-ইন হচ্ছে..." : "🔐 Google দিয়ে সাইন-ইন করুন"}
+                    {isAuthLoading ? "সাইন-ইন হচ্ছে..." : "🔐 Google দিয়ে সাইন-ইন"}
                   </button>
                   <button
                     type="button"
                     onClick={() => { setAuthMode("login"); setIsAuthModalOpen(true); }}
-                    className="w-full sm:w-auto px-6 py-3 rounded-full bg-[#fffaf5] hover:bg-amber-50 text-[#7a1c2b] border border-[#d4a574] text-xs sm:text-sm font-bold transition cursor-pointer"
+                    className="w-full sm:w-auto px-5 py-3 rounded-full bg-[#fffaf5] hover:bg-amber-50 text-[#7a1c2b] border border-[#d4a574] text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap"
                   >
-                    📱 মোবাইল নম্বর দিয়ে লগইন / সাইনআপ
+                    📱 মোবাইল দিয়ে লগইন / সাইনআপ
                   </button>
                 </div>
 
@@ -23405,7 +23410,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     <button
                       type="button"
                       onClick={() => navigateHash("/")}
-                      className="text-xs font-bold text-gray-500 hover:text-[#7a1c2b] underline cursor-pointer"
+                      className="text-xs font-bold text-gray-500 hover:text-[#7a1c2b] underline cursor-pointer whitespace-nowrap"
                     >
                       ← স্টোরে ফিরে যান
                     </button>
@@ -23619,7 +23624,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
         };
 
         return (
-          <div className={isFullPage ? "max-w-5xl mx-auto px-3 sm:px-6 py-5 pb-24 space-y-5" : "space-y-5"}>
+          <div className={isFullPage ? "w-full min-w-0 max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-24 space-y-4 overflow-x-hidden" : "w-full min-w-0 space-y-4 overflow-x-hidden"}>
             {/* Hidden File Input for Customer Avatar Upload */}
             <input
               type="file"
@@ -23631,43 +23636,43 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
             {/* Top Bar when in dedicated full-page route */}
             {isFullPage && (
-              <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center justify-between gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={() => navigateHash("/")}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-[#e5c158] text-xs font-bold text-[#7a1c2b] hover:bg-[#fffaf5] shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white border border-[#e5c158] text-[11px] sm:text-xs font-bold text-[#7a1c2b] hover:bg-[#fffaf5] shadow-xs cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <span>←</span>
-                  <span>স্টোরে ফিরে যান</span>
+                  <span>স্টোরে ফিরুন</span>
                 </button>
-                <span className="text-xs font-extrabold text-[#7a1c2b] bg-[#fffaf5] border border-[#e5c158] px-3 py-1.5 rounded-full">
-                  👤 কাস্টমার প্রোফাইল ড্যাশবোর্ড
+                <span className="text-[11px] sm:text-xs font-extrabold text-[#7a1c2b] bg-[#fffaf5] border border-[#e5c158] px-3 py-1.5 rounded-full whitespace-nowrap truncate max-w-[60%]">
+                  👤 প্রোফাইল ড্যাশবোর্ড
                 </span>
               </div>
             )}
 
-            {/* Profile Header Hero + 4 KPI Cards */}
-            <div className={`bg-gradient-to-r from-[#7a1c2b] via-[#5d1521] to-[#1e1b4b] text-white p-5 sm:p-6 relative ${isFullPage ? "rounded-3xl border-2 border-[#d4a574] shadow-xl" : ""}`}>
+            {/* Profile Header Hero + 5 KPI Cards */}
+            <div className={`w-full min-w-0 max-w-full overflow-hidden bg-gradient-to-r from-[#7a1c2b] via-[#5d1521] to-[#1e1b4b] text-white p-4 sm:p-6 relative ${isFullPage ? "rounded-2xl sm:rounded-3xl border-2 border-[#d4a574] shadow-xl" : ""}`}>
               {!isFullPage && (
                 <button
                   type="button"
                   onClick={() => setIsProfileModalOpen(false)}
-                  className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center font-bold text-sm transition cursor-pointer"
+                  className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center font-bold text-sm transition cursor-pointer"
                 >
                   ✕
                 </button>
               )}
 
-              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5 sm:gap-4 min-w-0">
                 <div className="relative group cursor-pointer shrink-0" onClick={() => customerPhotoInputRef.current?.click()} title="ছবি পরিবর্তন করতে ক্লিক করুন">
                   {sanitizePhotoUrl(currentUser.photoUrl) ? (
                     <img
                       src={sanitizePhotoUrl(currentUser.photoUrl)}
                       alt={currentUser.name}
-                      className="w-20 h-20 rounded-full object-cover border-4 border-[#d4a574] shadow-lg bg-white"
+                      className="w-18 h-18 sm:w-20 sm:h-20 rounded-full object-cover border-4 border-[#d4a574] shadow-lg bg-white"
                     />
                   ) : (
-                    <div className="w-20 h-20 rounded-full bg-[#7a1c2b] text-white flex items-center justify-center text-3xl font-black border-4 border-[#d4a574] shadow-lg">
+                    <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-full bg-[#7a1c2b] text-white flex items-center justify-center text-3xl font-black border-4 border-[#d4a574] shadow-lg">
                       👤
                     </div>
                   )}
@@ -23676,27 +23681,30 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   </span>
                 </div>
 
-                <div className="text-center sm:text-left flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                    <h3 className="text-xl font-extrabold text-white truncate max-w-xs">{currentUser.name}</h3>
+                <div className="text-center sm:text-left flex-1 min-w-0 w-full">
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2">
+                    <h3 className="text-lg sm:text-xl font-extrabold text-white truncate max-w-full sm:max-w-xs">{currentUser.name}</h3>
                     {(activeCustomerProfileRecord?.isVerified || currentUser.isVerified) && (
                       <span
-                        className="inline-flex items-center gap-1 bg-sky-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-xs"
+                        className="inline-flex items-center gap-1 bg-sky-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-xs whitespace-nowrap shrink-0"
                         title="Verified Customer ✓"
                       >
                         <span>✓</span>
                         <span>Verified</span>
                       </span>
                     )}
-                    <span className="inline-flex items-center gap-1 bg-[#d4a574] text-[#2c1810] text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-xs">
+                    <span className="inline-flex items-center gap-1 bg-[#d4a574] text-[#2c1810] text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-xs whitespace-nowrap shrink-0">
                       <span>{l.currentTier?.icon || "👑"}</span>
                       <span>{l.currentTier?.nameBn || "ব্রোঞ্জ মেম্বার"}</span>
                     </span>
                   </div>
-                  <p className="text-xs text-[#ffdcc0] mt-0.5 font-mono">
-                    📞 {currentUser.phone || "মোবাইল সংযুক্ত নেই"} {currentUser.email ? `• 📧 ${currentUser.email}` : ""}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-3">
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-[#ffdcc0] mt-1 font-mono min-w-0">
+                    <span className="whitespace-nowrap">📞 {currentUser.phone || "মোবাইল সংযুক্ত নেই"}</span>
+                    {currentUser.email && (
+                      <span className="break-all">• 📧 {currentUser.email}</span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 mt-3">
                     <button
                       type="button"
                       onClick={() => {
@@ -23704,7 +23712,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         setFaqChatMode("live");
                         setIsFaqChatOpen(true);
                       }}
-                      className="bg-emerald-500/35 hover:bg-emerald-600 text-white text-xs px-3.5 py-1.5 rounded-full font-bold transition flex items-center gap-1.5 shadow-xs border border-emerald-300/50 cursor-pointer"
+                      className="bg-emerald-500/35 hover:bg-emerald-600 text-white text-[11px] sm:text-xs px-3 py-1.5 rounded-full font-bold transition inline-flex items-center gap-1 shadow-xs border border-emerald-300/50 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <span>💬</span>
                       <span>লাইভ চ্যাট</span>
@@ -23717,10 +23725,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     <button
                       type="button"
                       onClick={() => setProfileTab("settings")}
-                      className="bg-white/20 hover:bg-white/30 text-white text-xs px-3.5 py-1.5 rounded-full font-semibold transition flex items-center gap-1 shadow-xs cursor-pointer"
+                      className="bg-white/20 hover:bg-white/30 text-white text-[11px] sm:text-xs px-3 py-1.5 rounded-full font-semibold transition inline-flex items-center gap-1 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <span>⚙️</span>
-                      <span>প্রোফাইল সেটিং</span>
+                      <span>সেটিংস</span>
                     </button>
                     <button
                       type="button"
@@ -23728,7 +23736,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         handleCustomerLogout();
                         if (isFullPage) navigateHash("/");
                       }}
-                      className="bg-rose-500/30 hover:bg-rose-600 text-rose-100 hover:text-white text-xs px-3.5 py-1.5 rounded-full font-semibold transition border border-rose-400/40 cursor-pointer"
+                      className="bg-rose-500/30 hover:bg-rose-600 text-rose-100 hover:text-white text-[11px] sm:text-xs px-3 py-1.5 rounded-full font-semibold transition border border-rose-400/40 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       🚪 লগআউট
                     </button>
@@ -23736,48 +23744,48 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 </div>
               </div>
 
-              {/* 5 KPI Summary Strip (including Wallet Balance) */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mt-5">
-                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl p-3 text-center">
-                  <span className="text-[10px] text-amber-200 font-bold block">💳 Wallet ব্যালেন্স</span>
-                  <span className="text-lg font-black text-sky-300 font-mono">৳{(Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0).toLocaleString()}</span>
+              {/* 5 KPI Summary Strip (Responsive, Crisp Single-Line Labels) */}
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-2.5 mt-4 sm:mt-5">
+                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl px-2.5 py-2.5 sm:p-3 text-center min-w-0">
+                  <span className="text-[10px] sm:text-[11px] text-amber-200 font-bold block whitespace-nowrap truncate">💳 ওয়ালেট</span>
+                  <span className="text-base sm:text-lg font-black text-sky-300 font-mono block truncate">৳{(Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0).toLocaleString()}</span>
                 </div>
-                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl p-3 text-center">
-                  <span className="text-[10px] text-amber-200 font-bold block">উপলব্ধ VIP পয়েন্ট</span>
-                  <span className="text-lg font-black text-[#ffd700] font-mono">{l.availablePoints}</span>
+                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl px-2.5 py-2.5 sm:p-3 text-center min-w-0">
+                  <span className="text-[10px] sm:text-[11px] text-amber-200 font-bold block whitespace-nowrap truncate">👑 VIP পয়েন্ট</span>
+                  <span className="text-base sm:text-lg font-black text-[#ffd700] font-mono block truncate">{l.availablePoints}</span>
                 </div>
-                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl p-3 text-center">
-                  <span className="text-[10px] text-amber-200 font-bold block">পয়েন্ট ক্যাশ ভ্যালু</span>
-                  <span className="text-lg font-black text-emerald-300 font-mono">৳{pointsInTaka}</span>
+                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl px-2.5 py-2.5 sm:p-3 text-center min-w-0">
+                  <span className="text-[10px] sm:text-[11px] text-amber-200 font-bold block whitespace-nowrap truncate">💵 ক্যাশ ভ্যালু</span>
+                  <span className="text-base sm:text-lg font-black text-emerald-300 font-mono block truncate">৳{pointsInTaka}</span>
                 </div>
-                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl p-3 text-center">
-                  <span className="text-[10px] text-amber-200 font-bold block">মোট অর্ডার</span>
-                  <span className="text-lg font-black text-white font-mono">{myOrders.length}</span>
+                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl px-2.5 py-2.5 sm:p-3 text-center min-w-0">
+                  <span className="text-[10px] sm:text-[11px] text-amber-200 font-bold block whitespace-nowrap truncate">📦 মোট অর্ডার</span>
+                  <span className="text-base sm:text-lg font-black text-white font-mono block truncate">{myOrders.length}</span>
                 </div>
-                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl p-3 text-center col-span-2 sm:col-span-1">
-                  <span className="text-[10px] text-amber-200 font-bold block">সেভড ঠিকানা</span>
-                  <span className="text-lg font-black text-white font-mono">{savedAddresses.length}</span>
+                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl px-2.5 py-2.5 sm:p-3 text-center col-span-2 sm:col-span-1 min-w-0">
+                  <span className="text-[10px] sm:text-[11px] text-amber-200 font-bold block whitespace-nowrap truncate">📍 সেভড ঠিকানা</span>
+                  <span className="text-base sm:text-lg font-black text-white font-mono block truncate">{savedAddresses.length}</span>
                 </div>
               </div>
             </div>
 
             {/* Dashboard Card Body */}
-            <div className={isFullPage ? "bg-white rounded-3xl border border-[#f3e2d0] shadow-md pt-4" : ""}>
-              {/* Sub-Navigation Tabs */}
-              <div className="px-4 sm:px-6 flex items-center gap-2 border-b border-[#f3e2d0] text-xs font-bold overflow-x-auto scrollbar-hide">
+            <div className={isFullPage ? "w-full min-w-0 bg-white rounded-2xl sm:rounded-3xl border border-[#f3e2d0] shadow-md pt-3 sm:pt-4 overflow-hidden" : "w-full min-w-0 overflow-hidden"}>
+              {/* Sub-Navigation Tabs: Mobile-Wrapped Single-Line Pills (No Cutoff / No Blowout) */}
+              <div className="px-3 sm:px-6 pb-3 sm:pb-0 flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 border-b border-[#f3e2d0] text-[11px] sm:text-xs font-bold sm:overflow-x-auto scrollbar-hide">
                 {[
                   { id: "overview", label: "📊 ড্যাশবোর্ড" },
-                  { id: "orders", label: `📦 অর্ডার হিস্ট্রি (${myOrders.length})` },
-                  { id: "wallet", label: `💳 Wallet (৳${Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0})` },
-                  { id: "addresses", label: `📍 সেভড ঠিকানা (${savedAddresses.length})` },
-                  { id: "loyalty", label: "👑 VIP স্ট্যাটাস ও পয়েন্ট" },
+                  { id: "orders", label: `📦 অর্ডার (${myOrders.length})` },
+                  { id: "wallet", label: `💳 ওয়ালেট (৳${Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0})` },
+                  { id: "addresses", label: `📍 ঠিকানা (${savedAddresses.length})` },
+                  { id: "loyalty", label: "👑 VIP পয়েন্ট" },
                   {
                     id: "spin",
                     label: "🎡 ভাগ্যচাকা",
                     badge: (() => {
                       const normP = normalizePhone(currentUser.phone);
                       const last = Number(localStorage.getItem(`sajgoj_last_spin_${normP}`) || currentUser?.lastSpinTime || 0);
-                      return (!last || Date.now() - last >= 24 * 3600 * 1000) ? "ফ্রি 🎁" : null;
+                      return (!last || Date.now() - last >= 24 * 3600 * 1000) ? "ফ্রি" : null;
                     })()
                   },
                   { id: "settings", label: "⚙️ সেটিংস" }
@@ -23786,11 +23794,15 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     key={tab.id}
                     type="button"
                     onClick={() => setProfileTab(tab.id)}
-                    className={`pb-3 px-3 border-b-2 font-bold whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer ${profileTab === tab.id ? 'border-[#7a1c2b] text-[#7a1c2b]' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
+                    className={`px-2.5 py-1.5 rounded-full border sm:rounded-none sm:border-0 sm:pb-3 sm:px-3 sm:border-b-2 font-bold whitespace-nowrap shrink-0 transition inline-flex items-center gap-1 cursor-pointer ${
+                      profileTab === tab.id
+                        ? 'bg-[#7a1c2b] text-white border-[#7a1c2b] sm:bg-transparent sm:text-[#7a1c2b] sm:border-[#7a1c2b]'
+                        : 'bg-[#fffaf5] text-gray-700 border-[#ecd9c6] sm:bg-transparent sm:border-transparent sm:text-gray-500 hover:text-gray-800'
+                    }`}
                   >
                     <span>{tab.label}</span>
                     {tab.badge && (
-                      <span className="bg-amber-400 text-amber-950 text-[10px] font-black px-1.5 py-0.2 rounded-full animate-pulse shadow-xs">
+                      <span className="bg-amber-400 text-amber-950 text-[9.5px] font-black px-1.5 py-0.2 rounded-full leading-tight">
                         {tab.badge}
                       </span>
                     )}
@@ -23798,47 +23810,47 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 ))}
               </div>
 
-              <div className="p-4 sm:p-6">
+              <div className="p-3 sm:p-6 min-w-0 max-w-full overflow-x-hidden">
                 {/* TAB 0: DASHBOARD OVERVIEW */}
                 {profileTab === "overview" && (
-                  <div className="space-y-5">
+                  <div className="space-y-4 sm:space-y-5 min-w-0">
                     {/* Customer Wallet Quick Card */}
-                    <div className="bg-gradient-to-r from-indigo-900 via-purple-800 to-[#7a1c2b] text-white p-4 sm:p-5 rounded-3xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
+                    <div className="bg-gradient-to-r from-indigo-900 via-purple-800 to-[#7a1c2b] text-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
+                      <div className="min-w-0">
                         <span className="text-[11px] font-bold text-purple-200 block">💳 সাজগোজ Wallet ব্যালেন্স</span>
                         <h4 className="text-2xl font-black font-mono">৳{(Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0).toLocaleString()}</h4>
-                        <p className="text-[11px] text-purple-100 mt-0.5">Cancel / Return রিফান্ড এই ওয়ালেটে জমা হয় এবং চেকআউটে পেমেন্ট করা যায়।</p>
+                        <p className="text-[11px] text-purple-100 mt-0.5 leading-snug">Cancel / Return রিফান্ড এখানে জমা হয় এবং চেকআউটে পেমেন্ট করা যায়।</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => setProfileTab("wallet")}
-                        className="bg-white text-[#7a1c2b] px-4 py-2 rounded-full text-xs font-black shadow hover:bg-amber-50 transition cursor-pointer shrink-0"
+                        className="bg-white text-[#7a1c2b] px-4 py-2 rounded-full text-xs font-black shadow hover:bg-amber-50 transition cursor-pointer shrink-0 whitespace-nowrap self-start sm:self-center"
                       >
-                        ওয়ালেট লেনদেন দেখুন →
+                        ওয়ালেট দেখুন →
                       </button>
                     </div>
 
                     {/* VIP Loyalty Snapshot */}
-                    <div className="bg-gradient-to-r from-amber-50 via-orange-50 to-[#fffaf5] p-5 rounded-3xl border-2 border-amber-300 shadow-xs space-y-3">
-                      <div className="flex items-center justify-between flex-wrap gap-3">
-                        <div className="flex items-center gap-3">
-                          <span className="text-3xl p-2 rounded-2xl bg-white border border-amber-200 shadow-xs">{l.currentTier?.icon || "👑"}</span>
-                          <div>
+                    <div className="bg-gradient-to-r from-amber-50 via-orange-50 to-[#fffaf5] p-4 sm:p-5 rounded-2xl sm:rounded-3xl border-2 border-amber-300 shadow-xs space-y-3 min-w-0">
+                      <div className="flex items-center justify-between flex-wrap gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="text-2xl sm:text-3xl p-2 rounded-2xl bg-white border border-amber-200 shadow-xs shrink-0">{l.currentTier?.icon || "👑"}</span>
+                          <div className="min-w-0">
                             <span className="text-[11px] font-bold text-gray-500 block">বর্তমান VIP মেম্বারশিপ</span>
-                            <h4 className="text-lg font-black text-[#7a1c2b]">{l.currentTier?.nameBn || l.currentTier?.name}</h4>
+                            <h4 className="text-base sm:text-lg font-black text-[#7a1c2b] truncate">{l.currentTier?.nameBn || l.currentTier?.name}</h4>
                             <p className="text-[11px] text-gray-600">{l.currentTier?.perks}</p>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <span className="text-xl font-black text-amber-900 font-mono block">{l.availablePoints} পয়েন্ট</span>
-                          <span className="text-xs text-emerald-700 font-bold">(= {pointsInTaka} ৳ ক্যাশ ছাড়)</span>
+                        <div className="text-left sm:text-right shrink-0">
+                          <span className="text-lg sm:text-xl font-black text-amber-900 font-mono block whitespace-nowrap">{l.availablePoints} পয়েন্ট</span>
+                          <span className="text-xs text-emerald-700 font-bold whitespace-nowrap">(= {pointsInTaka} ৳ ক্যাশ ছাড়)</span>
                         </div>
                       </div>
                       {l.nextTier ? (
                         <div className="pt-2 border-t border-amber-200/80 space-y-1.5">
-                          <div className="flex justify-between text-xs font-semibold text-gray-700">
+                          <div className="flex flex-wrap justify-between gap-1 text-xs font-semibold text-gray-700">
                             <span>পরবর্তী লেভেল: <strong>{l.nextTier.icon} {l.nextTier.nameBn}</strong> ({l.nextTier.discountPercent}% ছাড়)</span>
-                            <span>আর <strong className="text-[#7a1c2b]">{l.spendNeeded.toLocaleString()} ৳</strong> বাকি</span>
+                            <span className="whitespace-nowrap">আর <strong className="text-[#7a1c2b]">{l.spendNeeded.toLocaleString()} ৳</strong> বাকি</span>
                           </div>
                           <div className="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden">
                             <div className="bg-gradient-to-r from-amber-500 to-[#7a1c2b] h-full transition-all duration-500" style={{ width: `${l.progressPercent}%` }}></div>
@@ -23848,30 +23860,30 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         <p className="text-xs text-emerald-800 font-bold pt-1">⚜️ সর্বোচ্চ VIP মেম্বারশিপ লেভেল আনলক করা হয়েছে!</p>
                       )}
                       <button type="button" onClick={() => setProfileTab("loyalty")} className="text-xs font-bold text-[#7a1c2b] hover:underline cursor-pointer">
-                        সকল VIP টায়ার ও পয়েন্ট বিবরণী দেখুন →
+                        সকল VIP টায়ার ও পয়েন্ট বিবরণী →
                       </button>
                     </div>
 
                     {/* Default Saved Address + Latest Order Side-by-Side */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="bg-[#fffaf5] rounded-2xl p-4 border border-[#ecd9c6] space-y-2.5 flex flex-col justify-between">
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <h5 className="font-extrabold text-sm text-[#7a1c2b]">📍 ডিফল্ট ডেলিভারি ঠিকানা</h5>
-                            <button type="button" onClick={() => setProfileTab("addresses")} className="text-xs font-bold text-sky-700 hover:underline cursor-pointer">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+                      <div className="bg-[#fffaf5] rounded-2xl p-4 border border-[#ecd9c6] space-y-2.5 flex flex-col justify-between min-w-0">
+                        <div className="space-y-1.5 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <h5 className="font-extrabold text-sm text-[#7a1c2b] truncate">📍 ডিফল্ট ডেলিভারি ঠিকানা</h5>
+                            <button type="button" onClick={() => setProfileTab("addresses")} className="text-xs font-bold text-sky-700 hover:underline cursor-pointer whitespace-nowrap shrink-0">
                               ম্যানেজ →
                             </button>
                           </div>
                           {defaultSavedAddr ? (
                             <div className="text-xs text-gray-700 space-y-1">
-                              <div className="flex items-center gap-1.5">
-                                <span className="bg-white border border-amber-300 px-2 py-0.5 rounded-full text-[10px] font-bold text-[#7a1c2b]">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="bg-white border border-amber-300 px-2 py-0.5 rounded-full text-[10px] font-bold text-[#7a1c2b] whitespace-nowrap">
                                   {defaultSavedAddr.category === "Office" ? "🏢 অফিস" : "🏠 বাসা"}
                                 </span>
                                 <span className="font-bold text-gray-900">{defaultSavedAddr.recipientName}</span>
                               </div>
                               <p className="font-mono text-[11px] text-gray-600">📞 {defaultSavedAddr.phone}</p>
-                              <p className="text-gray-800">{defaultSavedAddr.streetAddress}</p>
+                              <p className="text-gray-800 break-words">{defaultSavedAddr.streetAddress}</p>
                               <p className="text-[11px] text-gray-500">{defaultSavedAddr.thana}, {defaultSavedAddr.district}</p>
                             </div>
                           ) : (
@@ -23881,26 +23893,26 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         <button
                           type="button"
                           onClick={openNewAddressEditor}
-                          className="w-full py-2 rounded-xl bg-white border border-[#d4a574] text-xs font-bold text-[#7a1c2b] hover:bg-amber-50 transition cursor-pointer"
+                          className="w-full py-2 rounded-xl bg-white border border-[#d4a574] text-xs font-bold text-[#7a1c2b] hover:bg-amber-50 transition cursor-pointer whitespace-nowrap"
                         >
                           + নতুন ঠিকানা যোগ করুন
                         </button>
                       </div>
 
-                      <div className="bg-[#fffaf5] rounded-2xl p-4 border border-[#ecd9c6] space-y-3 flex flex-col justify-between">
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <h5 className="font-extrabold text-sm text-[#7a1c2b]">🚚 লাইভ অর্ডার ট্র্যাকিং</h5>
-                            <button type="button" onClick={() => setProfileTab("orders")} className="text-xs font-bold text-sky-700 hover:underline cursor-pointer">
+                      <div className="bg-[#fffaf5] rounded-2xl p-4 border border-[#ecd9c6] space-y-3 flex flex-col justify-between min-w-0">
+                        <div className="space-y-2 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <h5 className="font-extrabold text-sm text-[#7a1c2b] truncate">🚚 লাইভ অর্ডার ট্র্যাকিং</h5>
+                            <button type="button" onClick={() => setProfileTab("orders")} className="text-xs font-bold text-sky-700 hover:underline cursor-pointer whitespace-nowrap shrink-0">
                               সব অর্ডার ({myOrders.length}) →
                             </button>
                           </div>
                           {renderDashboardFirestoreSyncBar()}
                           {myOrders[0] ? (
                             <div className="text-xs space-y-2">
-                              <div className="flex items-center justify-between">
+                              <div className="flex items-center justify-between gap-2 flex-wrap">
                                 <span className="font-mono font-black text-[#7a1c2b]">#{myOrders[0].id}</span>
-                                <span className="font-black text-gray-900">{myOrders[0].total || 0} ৳ • {myOrders[0].date || "আজ"}</span>
+                                <span className="font-black text-gray-900 whitespace-nowrap">{myOrders[0].total || 0} ৳ • {myOrders[0].date || "আজ"}</span>
                               </div>
                               {renderDashboardOrderStepper(myOrders[0])}
                             </div>
@@ -23912,7 +23924,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           <button
                             type="button"
                             onClick={() => setViewInvoiceOrder(myOrders[0])}
-                            className="w-full py-2 rounded-xl bg-[#7a1c2b] text-white text-xs font-bold hover:bg-[#681727] transition cursor-pointer"
+                            className="w-full py-2 rounded-xl bg-[#7a1c2b] text-white text-xs font-bold hover:bg-[#681727] transition cursor-pointer whitespace-nowrap"
                           >
                             🧾 সর্বশেষ মেমো দেখুন
                           </button>
@@ -23920,7 +23932,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           <button
                             type="button"
                             onClick={() => { setIsProfileModalOpen(false); if (isFullPage) navigateHash("/"); }}
-                            className="w-full py-2 rounded-xl bg-[#7a1c2b] text-white text-xs font-bold hover:bg-[#681727] transition cursor-pointer"
+                            className="w-full py-2 rounded-xl bg-[#7a1c2b] text-white text-xs font-bold hover:bg-[#681727] transition cursor-pointer whitespace-nowrap"
                           >
                             🛍️ কেনাকাটা শুরু করুন
                           </button>
@@ -23932,17 +23944,17 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                 {/* TAB 1: CUSTOMER ORDER HISTORY & REAL-TIME STATUS */}
                 {profileTab === "orders" && (
-                  <div className="space-y-4">
+                  <div className="space-y-4 min-w-0">
                     {renderDashboardFirestoreSyncBar()}
                     {/* Filter & Search Bar */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         {["All", "Pending", "Processing", "Shipped", "Delivered", "Cancelled"].map(st => (
                           <button
                             key={st}
                             type="button"
                             onClick={() => setOrderHistoryFilter(st)}
-                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap border cursor-pointer transition ${
+                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 border cursor-pointer transition ${
                               orderHistoryFilter === st
                                 ? "bg-[#7a1c2b] text-white border-[#7a1c2b]"
                                 : "bg-[#fffaf5] text-gray-700 border-[#ecd9c6] hover:border-[#7a1c2b]"
@@ -23957,7 +23969,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         value={orderHistorySearch}
                         onChange={(e) => setOrderHistorySearch(e.target.value)}
                         placeholder="Order ID বা পণ্যের নাম খুঁজুন..."
-                        className="bg-[#fffaf5] border border-[#ecd9c6] rounded-full px-3.5 py-1.5 text-xs outline-none focus:border-[#7a1c2b] sm:w-56"
+                        className="w-full sm:w-56 bg-[#fffaf5] border border-[#ecd9c6] rounded-full px-3.5 py-1.5 text-xs outline-none focus:border-[#7a1c2b] min-w-0"
                       />
                     </div>
 
@@ -23969,7 +23981,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         <button
                           type="button"
                           onClick={() => { setIsProfileModalOpen(false); if (isFullPage) navigateHash("/"); setActiveTab("Storefront"); }}
-                          className="mt-3 bg-[#7a1c2b] text-white px-6 py-2.5 rounded-full text-xs font-bold shadow hover:bg-[#681727] transition cursor-pointer"
+                          className="mt-3 bg-[#7a1c2b] text-white px-6 py-2.5 rounded-full text-xs font-bold shadow hover:bg-[#681727] transition cursor-pointer whitespace-nowrap"
                         >
                           কেনাকাটা শুরু করুন →
                         </button>
@@ -23977,16 +23989,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     ) : (
                       <div className="space-y-3">
                         {filteredMyOrders.map(order => (
-                          <div key={order.id} className="bg-white rounded-2xl p-4 border-2 border-[#f3e2d0] hover:border-[#d4a574] transition shadow-xs space-y-3">
+                          <div key={order.id} className="bg-white rounded-2xl p-3.5 sm:p-4 border-2 border-[#f3e2d0] hover:border-[#d4a574] transition shadow-xs space-y-3 min-w-0">
                             <div className="flex items-center justify-between flex-wrap gap-2 pb-2.5 border-b border-gray-100">
-                              <div>
-                                <div className="flex items-center gap-2">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
                                   <span className="font-mono font-black text-sm text-[#7a1c2b]">#{order.id}</span>
                                   <span className="text-[11px] text-gray-400 font-medium">({order.date || "আজ"})</span>
                                 </div>
                                 <p className="text-[11px] text-gray-500">পেমেন্ট: {order.paymentMethod || "ক্যাশ অন ডেলিভারি"}</p>
                               </div>
-                              <span className={`px-3 py-1 rounded-full text-xs font-bold shadow-xs ${
+                              <span className={`px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold shadow-xs whitespace-nowrap shrink-0 ${
                                 order.status === 'Delivered' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' :
                                 order.status === 'Shipped' ? 'bg-blue-100 text-blue-800 border border-blue-300' :
                                 (order.status === 'Confirmed' || order.status === 'Processing' || order.status === 'To Ship') ? 'bg-amber-100 text-amber-800 border border-amber-300' :
@@ -23996,7 +24008,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 {order.status === 'Pending' ? '⏳ যাচাইাধীন (Pending)' :
                                  order.status === 'Confirmed' ? '✅ গৃহীত (Confirmed)' :
                                  order.status === 'Processing' ? '📦 প্রসেসিং (Processing)' :
-                                 order.status === 'To Ship' ? '📦 শিপমেন্ট প্রস্তুত (Processing)' :
+                                 order.status === 'To Ship' ? '📦 শিপমেন্ট প্রস্তুত' :
                                  order.status === 'Shipped' ? '🚚 কুরিয়ারে (Shipped)' :
                                  order.status === 'Delivered' ? '🎉 ডেলিভারড (Delivered)' :
                                  order.status === 'Cancelled' ? '❌ বাতিল (Cancelled)' : order.status}
@@ -24006,11 +24018,11 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             {renderDashboardOrderStepper(order)}
 
                             {order.trackingId && (
-                              <div className="bg-blue-50 border border-blue-200 p-2.5 rounded-xl text-xs text-blue-900 flex items-center justify-between">
+                              <div className="bg-blue-50 border border-blue-200 p-2.5 rounded-xl text-xs text-blue-900 flex items-center justify-between gap-2 flex-wrap">
                                 <span className="flex items-center gap-1.5 font-semibold">
-                                  <span>🚚</span> <span>ট্র্যাকিং কোড: <strong className="font-mono">{order.trackingId}</strong></span>
+                                  <span>🚚</span> <span>ট্র্যাকিং: <strong className="font-mono break-all">{order.trackingId}</strong></span>
                                 </span>
-                                <span className="text-[10px] bg-blue-200 text-blue-800 px-2 py-0.5 rounded-full font-bold">ইন-ট্রানজিট</span>
+                                <span className="text-[10px] bg-blue-200 text-blue-800 px-2 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">ইন-ট্রানজিট</span>
                               </div>
                             )}
 
@@ -24022,7 +24034,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 const hasReviewed = reviews.some(r => r.productId === targetProdId && (r.customerPhone === currentUser?.phone || r.orderId === order.id));
                                 const isDelivered = order.status === 'Delivered' || order.status === 'রিসিভড';
                                 return (
-                                  <div key={idx} className="bg-[#fffaf5] p-3 rounded-2xl border border-[#ecd9c6] space-y-2">
+                                  <div key={idx} className="bg-[#fffaf5] p-3 rounded-2xl border border-[#ecd9c6] space-y-2 min-w-0">
                                     <div className="flex items-center justify-between gap-2 text-xs">
                                       <div className="flex items-center gap-2.5 min-w-0">
                                         <img
@@ -24034,17 +24046,17 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                         <div className="min-w-0">
                                           <p className="font-bold text-gray-900 truncate" title={it.name}>{it.name}</p>
                                           <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-gray-500 mt-0.5">
-                                            <span>{it.price} ৳ × {it.qty || 1} টি</span>
+                                            <span className="whitespace-nowrap">{it.price} ৳ × {it.qty || 1} টি</span>
                                             {(it.color || it.selectedColor) && (
-                                              <span className="bg-white border px-1.5 py-0.2 rounded text-[10px] text-[#7a1c2b] font-medium">কালার: {cleanVariation(it.color || it.selectedColor)}</span>
+                                              <span className="bg-white border px-1.5 py-0.2 rounded text-[10px] text-[#7a1c2b] font-medium whitespace-nowrap">কালার: {cleanVariation(it.color || it.selectedColor)}</span>
                                             )}
                                             {(it.size || it.selectedSize) && (
-                                              <span className="bg-white border px-1.5 py-0.2 rounded text-[10px] text-[#7a1c2b] font-medium">সাইজ: {cleanVariation(it.size || it.selectedSize)}</span>
+                                              <span className="bg-white border px-1.5 py-0.2 rounded text-[10px] text-[#7a1c2b] font-medium whitespace-nowrap">সাইজ: {cleanVariation(it.size || it.selectedSize)}</span>
                                             )}
                                           </div>
                                         </div>
                                       </div>
-                                      <span className="font-black text-[#7a1c2b] font-mono text-xs flex-shrink-0">
+                                      <span className="font-black text-[#7a1c2b] font-mono text-xs flex-shrink-0 whitespace-nowrap">
                                         {(it.price || 0) * (it.qty || 1)} ৳
                                       </span>
                                     </div>
@@ -24055,22 +24067,22 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                           <button
                                             type="button"
                                             onClick={() => { openReturnModalForOrder(order); setIsProfileModalOpen(false); }}
-                                            className="px-3 py-1 bg-gradient-to-r from-[#e65100] to-amber-600 text-white rounded-full text-[11px] font-bold shadow-xs flex items-center gap-1 cursor-pointer"
+                                            className="px-3 py-1 bg-gradient-to-r from-[#e65100] to-amber-600 text-white rounded-full text-[11px] font-bold shadow-xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                                           >
-                                            <span>🔄 রিটার্ন / এক্সচেঞ্জ ({returnInfo.remainingDays} দিন বাকি)</span>
+                                            <span>🔄 রিটার্ন ({returnInfo.remainingDays} দিন বাকি)</span>
                                           </button>
                                         ) : (
-                                          <span className="text-[10px] text-gray-400">🔒 রিটার্নের মেয়াদ শেষ</span>
+                                          <span className="text-[10px] text-gray-400 whitespace-nowrap">🔒 রিটার্নের মেয়াদ শেষ</span>
                                         )}
                                         {hasReviewed ? (
-                                          <span className="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-[11px] font-bold">✓ রিভিউ প্রকাশিত</span>
+                                          <span className="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-[11px] font-bold whitespace-nowrap">✓ রিভিউ প্রকাশিত</span>
                                         ) : (
                                           <button
                                             type="button"
                                             onClick={() => openWriteReviewModal(matchedProduct || { id: targetProdId, name: it.name, price: it.price, images: [it.image || imgSharee] }, order)}
-                                            className="px-3 py-1 bg-gradient-to-r from-amber-500 to-[#7a1c2b] text-white rounded-full text-[11px] font-bold shadow-xs cursor-pointer"
+                                            className="px-3 py-1 bg-gradient-to-r from-amber-500 to-[#7a1c2b] text-white rounded-full text-[11px] font-bold shadow-xs cursor-pointer whitespace-nowrap"
                                           >
-                                            ✍️ ছবি সহ রিভিউ লিখুন
+                                            ✍️ রিভিউ লিখুন
                                           </button>
                                         )}
                                       </div>
@@ -24080,15 +24092,15 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               })}
                             </div>
 
-                            <div className="flex items-center justify-between pt-2 border-t border-gray-100 text-xs">
-                              <div>
-                                <span className="text-gray-500">সর্বমোট বিল: </span>
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100 text-xs">
+                              <div className="whitespace-nowrap">
+                                <span className="text-gray-500">সর্বমোট: </span>
                                 <strong className="text-sm font-black text-[#7a1c2b] font-mono">{order.total || 0} ৳</strong>
                               </div>
                               <button
                                 type="button"
                                 onClick={() => setViewInvoiceOrder(order)}
-                                className="text-xs font-bold text-[#7a1c2b] hover:underline flex items-center gap-1 bg-[#fff8f0] px-3 py-1.5 rounded-full border border-[#d4a574] cursor-pointer"
+                                className="text-xs font-bold text-[#7a1c2b] hover:underline inline-flex items-center gap-1 bg-[#fff8f0] px-3 py-1.5 rounded-full border border-[#d4a574] cursor-pointer whitespace-nowrap shrink-0"
                               >
                                 <span>🧾</span>
                                 <span>মেমো বিবরণী</span>
@@ -24318,17 +24330,17 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                 {/* TAB: CUSTOMER WALLET */}
                 {profileTab === "wallet" && (
-                  <div className="space-y-4">
-                    <div className="bg-gradient-to-r from-indigo-900 via-purple-800 to-[#7a1c2b] text-white p-5 rounded-3xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
+                  <div className="space-y-4 min-w-0">
+                    <div className="bg-gradient-to-r from-indigo-900 via-purple-800 to-[#7a1c2b] text-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
+                      <div className="min-w-0">
                         <span className="text-xs font-bold text-purple-200 block">উপলব্ধ Wallet ব্যালেন্স</span>
-                        <h4 className="text-3xl font-black font-mono mt-0.5">৳{(Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0).toLocaleString()}</h4>
+                        <h4 className="text-2xl sm:text-3xl font-black font-mono mt-0.5">৳{(Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0).toLocaleString()}</h4>
                         <p className="text-[11px] text-purple-100 mt-1">চেকআউটে "Wallet Balance ব্যবহার করুন" চালু করলে এই টাকা বিল থেকে বাদ যাবে।</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => { setIsProfileModalOpen(false); if (isFullPage) navigateHash("/"); setIsCartOpen(true); }}
-                        className="bg-white text-[#7a1c2b] px-4 py-2.5 rounded-full text-xs font-black shadow cursor-pointer shrink-0"
+                        className="bg-white text-[#7a1c2b] px-4 py-2.5 rounded-full text-xs font-black shadow cursor-pointer shrink-0 whitespace-nowrap self-start sm:self-center"
                       >
                         🛒 কার্ট ও চেকআউট
                       </button>
@@ -24439,7 +24451,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
       return (
         <div
-          className={`min-h-screen flex flex-col ${
+          className={`min-h-screen w-full max-w-full overflow-x-clip flex flex-col ${
             activeTab === "Storefront" && isCleanFooterPageRoute
               ? ""
               : activeTab === "Storefront" && sfDesign.useCustomPageBg
@@ -24459,39 +24471,39 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
           {/* Top Announcement Bar (Storefront only - hidden on clean footer pages & order tracking) */}
           {activeTab === "Storefront" && !isCleanFooterPageRoute && !isOrderTrackingRoute && config?.announcement?.enabled && config?.announcement?.text && (
             <div
-              className="bg-gradient-to-r from-[#ff5252] via-[#ef4444] to-[#f87171] text-[#000000] text-center text-xs sm:text-sm py-2 px-4 font-extrabold tracking-wide shadow-sm flex items-center justify-center gap-2 border-b border-white/60"
+              className="w-full max-w-full overflow-hidden bg-gradient-to-r from-[#ff5252] via-[#ef4444] to-[#f87171] text-[#000000] text-center text-xs sm:text-sm py-2 px-3 sm:px-4 font-extrabold tracking-wide shadow-sm flex items-center justify-center gap-2 border-b border-white/60"
               style={sfDesign.useCustomHeaderColors ? { background: sfDesign.announcementBg, color: sfDesign.announcementTextColor } : undefined}
             >
-              <span>{config.announcement.text}</span>
+              <span className="truncate">{config.announcement.text}</span>
             </div>
           )}
 
           {/* Main Top Header (Liquid Glass Nav - hidden on clean footer pages & order tracking) */}
           {activeTab === "Storefront" && !isCleanFooterPageRoute && !isOrderTrackingRoute && (
             <header
-              className={`liquid-glass-nav sm:mx-4 sm:mt-2 sm:rounded-3xl transition-all duration-200 ${config?.header?.sticky ? 'sticky top-0 sm:top-2 z-30' : ''}`}
+              className={`w-full max-w-full overflow-x-clip liquid-glass-nav sm:mx-4 sm:w-auto sm:mt-2 sm:rounded-3xl transition-all duration-200 ${config?.header?.sticky ? 'sticky top-0 sm:top-2 z-30' : ''}`}
               style={sfDesign.useCustomHeaderColors ? { background: sfDesign.headerBg, color: sfDesign.headerTextColor } : undefined}
             >
-            <div className="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4">
+            <div className="max-w-7xl mx-auto px-2.5 sm:px-5 py-2 sm:py-3 flex items-center justify-between gap-1.5 sm:gap-4 min-w-0">
               
               {/* Logo & Store Title: Strictly 1 line for Store Name & 1 line for Tagline */}
-              <div className="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0 shrink" onClick={() => { setActiveTab("Storefront"); if (isOrderTrackingRoute || isProfileRoute || isCleanFooterPageRoute) navigateHash("/"); }}>
+              <div className="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0 flex-1 sm:flex-initial" onClick={() => { setActiveTab("Storefront"); if (isOrderTrackingRoute || isProfileRoute || isCleanFooterPageRoute) navigateHash("/"); }}>
                 {config.logo ? (
-                  <img src={config.logo} alt="Logo" className="w-9 h-9 sm:w-11 sm:h-11 object-cover rounded-full border-2 border-white shrink-0 shadow-md" />
+                  <img src={config.logo} alt="Logo" className="w-8 h-8 sm:w-11 sm:h-11 object-cover rounded-full border-2 border-white shrink-0 shadow-md" />
                 ) : (
-                  <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-[#ff5252] to-[#ef4444] text-[#000000] flex items-center justify-center text-lg sm:text-xl shadow-md border-2 border-white shrink-0 font-black">
+                  <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-[#ff5252] to-[#ef4444] text-[#000000] flex items-center justify-center text-base sm:text-xl shadow-md border-2 border-white shrink-0 font-black">
                     👑
                   </div>
                 )}
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <h1
-                    className="text-sm xs:text-base sm:text-xl lg:text-2xl font-black tracking-tight text-[#000000] leading-tight whitespace-nowrap uppercase"
+                    className="text-[13px] xs:text-sm sm:text-xl lg:text-2xl font-black tracking-tight text-[#000000] leading-tight truncate uppercase"
                     style={sfDesign.useCustomHeaderColors ? { color: sfDesign.headerTextColor } : undefined}
                   >
                     {config.storeName || "SAJGOJ FASHION"}
                   </h1>
                   <p
-                    className="text-[10px] sm:text-xs text-slate-900 font-bold leading-tight whitespace-nowrap overflow-hidden text-ellipsis max-w-[150px] xs:max-w-[220px] sm:max-w-none"
+                    className="text-[9.5px] sm:text-xs text-slate-900 font-bold leading-tight truncate"
                     style={sfDesign.useCustomHeaderColors ? { color: sfDesign.headerTextColor, opacity: 0.82 } : undefined}
                   >
                     {config.tagline || "ঐতিহ্যবাহী আভিজাত্য, আধুনিক সাজ"}
@@ -24880,7 +24892,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
           {/* STOREFRONT MODE */}
           {/* ========================================================= */}
           {activeTab === "Storefront" && (
-            <div className="flex-1 flex flex-col">
+            <div className="flex-1 w-full min-w-0 max-w-full flex flex-col">
               {isProfileRoute ? (
                 renderCustomerProfileDashboardContent(true)
               ) : isOrderTrackingRoute ? (
@@ -25406,13 +25418,13 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       {(hp.showTrustBadges !== false || hp.showCopyrightBar !== false || (config.showGoogleMap !== false && (!mapSecObj || mapSecObj.enabled !== false))) && (
                         <div className={`max-w-7xl mx-auto ${hp.showFooterMain !== false ? "pt-6 sm:pt-8 mt-8 border-t border-white/70" : ""}`}>
                           {hp.showTrustBadges !== false && (
-                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 mb-5">
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3.5 mb-5">
                               {orderedTrustBadges.map(key => {
                                 const b = trustMap[key];
                                 return (
                                   <div
                                     key={key}
-                                    className="p-2.5 sm:p-3 text-center flex items-center justify-center gap-2 transition shadow-md"
+                                    className="px-2.5 py-2.5 sm:p-3 text-center flex items-center justify-center gap-1.5 sm:gap-2 transition shadow-md min-w-0"
                                     style={{
                                       background: `linear-gradient(135deg, ${hp.trustCardBg} 0%, ${hp.trustCardBgEnd} 100%)`,
                                       border: `${hp.trustCardBorderWidthPx}px solid ${hp.trustCardBorder}`,
@@ -25420,8 +25432,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                       color: hp.trustCardTextColor
                                     }}
                                   >
-                                    <span className="text-base sm:text-lg">{b.icon}</span>
-                                    <span className="text-xs sm:text-sm font-black tracking-wide" style={{ color: hp.trustCardTextColor }}>
+                                    <span className="text-sm sm:text-lg shrink-0">{b.icon}</span>
+                                    <span className="text-[10.5px] sm:text-xs font-black tracking-normal leading-tight truncate" style={{ color: hp.trustCardTextColor }}>
                                       {b.text}
                                     </span>
                                   </div>
@@ -26884,7 +26896,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             <button
                               type="button"
                               onClick={handleHomeResetClick}
-                              className="red-black-tab px-3.5 py-1.5 rounded-full text-xs cursor-pointer self-start sm:self-center"
+                              className="red-black-tab px-3.5 py-1.5 rounded-full text-xs cursor-pointer self-start sm:self-center whitespace-nowrap shrink-0"
                             >
                               🏠 হোমে ফিরুন
                             </button>
@@ -37032,47 +37044,47 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 </div>
 
                 {/* Tab Switcher */}
-                <div className="flex p-1 bg-[#fff8f0] rounded-2xl border border-[#f3e2d0] gap-1 overflow-x-auto">
+                <div className="flex flex-wrap sm:flex-nowrap p-1 bg-[#fff8f0] rounded-2xl border border-[#f3e2d0] gap-1 sm:overflow-x-auto">
                   <button
                     type="button"
                     onClick={() => setSizeGuideTab("clothing")}
-                    className={`flex-1 min-w-[110px] py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${
+                    className={`flex-1 py-2 sm:py-2.5 px-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
                       sizeGuideTab === "clothing"
                         ? "bg-[#7a1c2b] text-white shadow-sm"
                         : "text-gray-700 hover:bg-white/80"
                     }`}
                   >
                     <span>👗</span>
-                    <span>পোশাকের সাইজ</span>
+                    <span>পোশাক</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setSizeGuideTab("ring")}
-                    className={`flex-1 min-w-[90px] py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${
+                    className={`flex-1 py-2 sm:py-2.5 px-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
                       sizeGuideTab === "ring"
                         ? "bg-[#7a1c2b] text-white shadow-sm"
                         : "text-gray-700 hover:bg-white/80"
                     }`}
                   >
                     <span>💍</span>
-                    <span>আংটির সাইজ</span>
+                    <span>আংটি</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setSizeGuideTab("bangle")}
-                    className={`flex-1 min-w-[90px] py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${
+                    className={`flex-1 py-2 sm:py-2.5 px-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
                       sizeGuideTab === "bangle"
                         ? "bg-[#7a1c2b] text-white shadow-sm"
                         : "text-gray-700 hover:bg-white/80"
                     }`}
                   >
                     <span>✨</span>
-                    <span>চুড়ির সাইজ</span>
+                    <span>চুড়ি</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setSizeGuideTab("calc")}
-                    className={`flex-1 min-w-[90px] py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${
+                    className={`flex-1 py-2 sm:py-2.5 px-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
                       sizeGuideTab === "calc"
                         ? "bg-[#7a1c2b] text-white shadow-sm"
                         : "text-gray-700 hover:bg-white/80"
@@ -42075,8 +42087,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
           {/* CUSTOMER PROFILE & ORDER TRACKING PORTAL MODAL */}
           {/* ========================================================= */}
           {isProfileModalOpen && currentUser && (
-            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-y-auto border shadow-2xl animate-fadeIn">
+            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+              <div className="bg-white rounded-3xl w-full min-w-0 max-w-2xl max-h-[92vh] overflow-y-auto overflow-x-hidden border shadow-2xl animate-fadeIn">
                 {renderCustomerProfileDashboardContent(false)}
               </div>
             </div>
@@ -42789,7 +42801,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 <button
                                   type="button"
                                   onClick={() => toggleWishlist(viewProduct)}
-                                  className="flex-1 py-2.5 px-3 transition flex items-center justify-center gap-1.5 shadow-xs active:scale-95 cursor-pointer"
+                                  className="flex-1 py-2.5 px-3 transition flex items-center justify-center gap-1.5 shadow-xs active:scale-95 cursor-pointer whitespace-nowrap"
                                   style={{
                                     backgroundColor: dp.wishlistBtnBg,
                                     color: dp.wishlistBtnText,
@@ -42805,7 +42817,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 <button
                                   type="button"
                                   onClick={() => setIsSizeGuideOpen(true)}
-                                  className="py-2.5 px-3 transition flex items-center justify-center gap-1.5 shadow-xs active:scale-95 cursor-pointer"
+                                  className="py-2.5 px-3 transition flex items-center justify-center gap-1.5 shadow-xs active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
                                   style={{
                                     backgroundColor: dp.sizeGuideBtnBg,
                                     color: dp.sizeGuideBtnText,
@@ -42821,7 +42833,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 <button
                                   type="button"
                                   onClick={() => setQrModalProduct(viewProduct)}
-                                  className="py-2.5 px-3 transition flex items-center justify-center gap-1.5 shadow-xs active:scale-95 cursor-pointer"
+                                  className="py-2.5 px-3 transition flex items-center justify-center gap-1.5 shadow-xs active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
                                   style={{
                                     backgroundColor: dp.qrBtnBg,
                                     color: dp.qrBtnText,
@@ -42891,7 +42903,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         <button
                           type="button"
                           onClick={() => setIsAllQaModalOpen(true)}
-                          className="text-xs font-bold flex items-center gap-0.5 hover:underline cursor-pointer shrink-0"
+                          className="text-xs font-bold flex items-center gap-0.5 hover:underline cursor-pointer shrink-0 whitespace-nowrap"
                           style={{ color: dp.skuTextColor }}
                         >
                           <span>সব দেখুন</span>
