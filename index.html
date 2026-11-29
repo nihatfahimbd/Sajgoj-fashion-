@@ -4677,7 +4677,19 @@
       onSelectProduct,
       onOpenShopping,
       onNavigateOrderTracking,
-      notify
+      notify,
+      chatMode = "faq",
+      onChatModeChange,
+      fbAuthUser = null,
+      isChatGoogleSigningIn = false,
+      onConnectGoogleForChat,
+      supportThread = null,
+      supportMessages = [],
+      supportChatError = "",
+      isSendingSupportMsg = false,
+      onSendSupportMessage,
+      onMarkSupportRead,
+      customerOrders = []
     }) {
       const storeName = config?.storeName || "SAJGOJ FASHION";
       const storePhone = config?.phone || "+8809697489330";
@@ -4687,24 +4699,59 @@
       const buildWelcomeMsg = () => ({
         id: "welcome-" + Date.now(),
         isFromUser: false,
-        text: `আসসালামু আলাইকুম! আমি ${storeName}-এর ১০০% ফ্রি স্মার্ট সহায়িকা।\nরিটার্ন পলিসি, ডেলিভারি চার্জ, অর্ডার ট্র্যাকিং বা কুপন জানতে নিচের বাটনে ট্যাপ করুন অথবা সরাসরি প্রশ্ন লিখুন। প্রয়োজনে উপরের বাটন থেকে কল বা WhatsApp করতে পারবেন।`,
+        text: `আসসালামু আলাইকুম! আমি ${storeName}-এর ১০০% ফ্রি স্মার্ট সহায়িকা।\nরিটার্ন পলিসি, ডেলিভারি চার্জ, অর্ডার ট্র্যাকিং বা কুপন জানতে নিচের বাটনে ট্যাপ করুন অথবা সরাসরি প্রশ্ন লিখুন। হোয়াটসঅ্যাপ ছাড়াই সরাসরি কথা বলতে উপরের "💬 লাইভ চ্যাট" ট্যাবে যান।`,
         followUps: ["রিটার্ন ও রিফান্ড", "অর্ডার ট্র্যাকিং", "সক্রিয় কুপন দেখুন"],
         showSupportActions: false
       });
 
       const [messages, setMessages] = React.useState(() => [buildWelcomeMsg()]);
       const [inputText, setInputText] = React.useState("");
+      const [liveInputText, setLiveInputText] = React.useState("");
+      const [liveOrderRef, setLiveOrderRef] = React.useState("");
       const endRef = React.useRef(null);
+      const liveEndRef = React.useRef(null);
 
       React.useEffect(() => {
-        if (isOpen && endRef.current) {
+        if (isOpen && chatMode === "faq" && endRef.current) {
           setTimeout(() => {
             try { endRef.current.scrollIntoView({ behavior: "smooth" }); } catch (e) {}
           }, 80);
         }
-      }, [isOpen, messages.length]);
+      }, [isOpen, chatMode, messages.length]);
+
+      React.useEffect(() => {
+        if (isOpen && chatMode === "live") {
+          if (liveEndRef.current) {
+            setTimeout(() => {
+              try { liveEndRef.current.scrollIntoView({ behavior: "smooth" }); } catch (e) {}
+            }, 80);
+          }
+          if (fbAuthUser?.uid && Number(supportThread?.unreadByCustomer || 0) > 0 && onMarkSupportRead) {
+            onMarkSupportRead();
+          }
+        }
+      }, [isOpen, chatMode, supportMessages.length, supportThread?.unreadByCustomer, fbAuthUser?.uid]);
 
       if (!isOpen) return null;
+
+      const formatSupportTime = (ts) => {
+        if (!ts) return "এখনই";
+        try {
+          const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+          if (isNaN(d.getTime())) return "";
+          return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ", " + d.toLocaleDateString("bn-BD", { day: "numeric", month: "short" });
+        } catch (e) {
+          return "";
+        }
+      };
+
+      const liveQuickInquiries = [
+        "আমার অর্ডারের ডেলিভারি আপডেট জানতে চাই",
+        "পণ্যের সাইজ ও কালার সম্পর্কে জানতে চাই",
+        "কাস্টম অর্ডার দিতে চাই",
+        "রিটার্ন বা এক্সচেঞ্জ করতে চাই"
+      ];
+      const unreadCustomerCount = Number(supportThread?.unreadByCustomer || 0);
 
       const quickTopics = [
         { label: "🔄 রিটার্ন ও রিফান্ড", query: "রিটার্ন ও রিফান্ড পলিসি কী?" },
@@ -4951,14 +4998,16 @@
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setMessages([buildWelcomeMsg()])}
-                  title="চ্যাট রিসেট করুন"
-                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-sm cursor-pointer transition"
-                >
-                  🔄
-                </button>
+                {chatMode === "faq" && (
+                  <button
+                    type="button"
+                    onClick={() => setMessages([buildWelcomeMsg()])}
+                    title="চ্যাট রিসেট করুন"
+                    className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-sm cursor-pointer transition"
+                  >
+                    🔄
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={onClose}
@@ -4970,241 +5019,461 @@
               </div>
             </div>
 
-            {/* Persistent Direct Call & WhatsApp Bar */}
-            <div className="bg-[#f3f6fa] border-b border-[#e5d5c3] px-3 py-2 flex items-center gap-2 shrink-0">
-              <a
-                href={`tel:${storePhone}`}
-                className="flex-1 py-2 px-3 rounded-xl bg-[#7a1c2b] hover:bg-[#611521] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition"
-              >
-                <span>📞</span>
-                <span>কল করুন</span>
-              </a>
-              <a
-                href={getWaHref("")}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 py-2 px-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition"
-              >
-                <span>💬</span>
-                <span>WhatsApp</span>
-              </a>
+            {/* Dual Mode Switcher: Auto FAQ Bot vs Built-in Direct Admin Live Chat */}
+            <div className="bg-[#fffaf5] border-b border-[#e5d5c3] px-3 py-2 flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => {
-                  onClose();
-                  if (onOpenShopping) onOpenShopping();
-                }}
-                title="সকল প্রোডাক্ট শপিং করুন"
-                className="py-2 px-3 rounded-xl bg-[#0f294a] hover:bg-[#091c34] text-white text-xs font-extrabold flex items-center justify-center gap-1 shadow-xs transition shrink-0 cursor-pointer"
+                onClick={() => onChatModeChange && onChatModeChange("faq")}
+                className={`flex-1 py-2 px-2.5 rounded-xl text-[11px] font-black transition flex items-center justify-center gap-1.5 cursor-pointer border ${
+                  chatMode === "faq"
+                    ? "bg-[#0f294a] text-white border-[#0f294a] shadow-xs"
+                    : "bg-white text-[#0f294a] border-[#d4a574] hover:bg-amber-50"
+                }`}
               >
-                <span>🛍️</span>
-                <span>শপিং</span>
+                <span>🤖</span>
+                <span>অটো FAQ বট</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onChatModeChange && onChatModeChange("live")}
+                className={`flex-1 py-2 px-2.5 rounded-xl text-[11px] font-black transition flex items-center justify-center gap-1.5 cursor-pointer border relative ${
+                  chatMode === "live"
+                    ? "bg-[#7a1c2b] text-white border-[#7a1c2b] shadow-xs"
+                    : "bg-white text-[#7a1c2b] border-[#d4a574] hover:bg-rose-50"
+                }`}
+              >
+                <span>💬</span>
+                <span>অ্যাডমিন লাইভ চ্যাট</span>
+                {unreadCustomerCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black leading-none animate-pulse">
+                    {unreadCustomerCount}
+                  </span>
+                )}
               </button>
             </div>
 
-            {/* Quick Topic Chips */}
-            <div className="bg-[#fffaf5] border-b border-[#f3e2d0] px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-              {quickTopics.map((t, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => sendQuery(t.query)}
-                  className="px-3 py-1.5 rounded-full bg-white border border-[#d4a574] text-[#7a1c2b] hover:bg-[#7a1c2b] hover:text-white text-[11px] font-bold whitespace-nowrap cursor-pointer transition shrink-0"
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Messages Thread */}
-            <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-[#fafbfd]">
-              {messages.map(msg => (
-                <div
-                  key={msg.id}
-                  className={`flex flex-col ${msg.isFromUser ? "items-end" : "items-start"}`}
-                >
-                  <div
-                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line shadow-xs ${
-                      msg.isFromUser
-                        ? "bg-[#7a1c2b] text-white rounded-br-xs"
-                        : "bg-[#fff8f0] text-[#2c1810] border border-[#e6cfa8] rounded-bl-xs"
-                    }`}
+            {chatMode === "faq" ? (
+              <>
+                {/* Persistent Direct Call & WhatsApp Bar */}
+                <div className="bg-[#f3f6fa] border-b border-[#e5d5c3] px-3 py-2 flex items-center gap-2 shrink-0">
+                  <a
+                    href={`tel:${storePhone}`}
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#7a1c2b] hover:bg-[#611521] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition"
                   >
-                    <p>{msg.text}</p>
+                    <span>📞</span>
+                    <span>কল করুন</span>
+                  </a>
+                  <a
+                    href={getWaHref("")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition"
+                  >
+                    <span>💬</span>
+                    <span>WhatsApp</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      if (onOpenShopping) onOpenShopping();
+                    }}
+                    title="সকল প্রোডাক্ট শপিং করুন"
+                    className="py-2 px-3 rounded-xl bg-[#0f294a] hover:bg-[#091c34] text-white text-xs font-extrabold flex items-center justify-center gap-1 shadow-xs transition shrink-0 cursor-pointer"
+                  >
+                    <span>🛍️</span>
+                    <span>শপিং</span>
+                  </button>
+                </div>
 
-                    {/* Matched Orders */}
-                    {Array.isArray(msg.matchedOrders) && msg.matchedOrders.length > 0 && (
-                      <div className="mt-2 space-y-1.5">
-                        {msg.matchedOrders.map(ord => (
-                          <div key={ord.id} className="bg-white rounded-xl p-2.5 border border-[#d4a574] text-[#2c1810] space-y-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-black text-[#7a1c2b]">#{ord.id}</span>
-                              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                                {ord.status || "Pending"}
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-gray-600">
-                              ক্রেতা: {ord.customerName || ord.customer || "সম্মানিত গ্রাহক"} • মোট: ৳{Number(ord.total || 0).toLocaleString()}
-                            </p>
-                            {ord.trackingId && (
-                              <p className="text-[11px] font-bold text-[#0f294a]">
-                                🚚 ট্র্যাকিং: {ord.trackingId}
-                              </p>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                {/* Quick Topic Chips */}
+                <div className="bg-[#fffaf5] border-b border-[#f3e2d0] px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                  {quickTopics.map((t, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => sendQuery(t.query)}
+                      className="px-3 py-1.5 rounded-full bg-white border border-[#d4a574] text-[#7a1c2b] hover:bg-[#7a1c2b] hover:text-white text-[11px] font-bold whitespace-nowrap cursor-pointer transition shrink-0"
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
 
-                    {/* Fallback Order Tracking Page Link */}
-                    {msg.trackQueryFallback && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          onNavigateOrderTracking(msg.trackQueryFallback);
-                        }}
-                        className="mt-2 w-full py-1.5 px-3 rounded-xl bg-[#0f294a] text-white text-[11px] font-bold cursor-pointer hover:opacity-90 transition"
+                {/* Messages Thread */}
+                <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-[#fafbfd]">
+                  {messages.map(msg => (
+                    <div
+                      key={msg.id}
+                      className={`flex flex-col ${msg.isFromUser ? "items-end" : "items-start"}`}
+                    >
+                      <div
+                        className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line shadow-xs ${
+                          msg.isFromUser
+                            ? "bg-[#7a1c2b] text-white rounded-br-xs"
+                            : "bg-[#fff8f0] text-[#2c1810] border border-[#e6cfa8] rounded-bl-xs"
+                        }`}
                       >
-                        🔍 অর্ডার ট্র্যাকিং পেজে খুঁজুন →
-                      </button>
-                    )}
+                        <p>{msg.text}</p>
 
-                    {/* Active Coupons */}
-                    {Array.isArray(msg.coupons) && msg.coupons.length > 0 && (
-                      <div className="mt-2 space-y-1.5">
-                        {msg.coupons.map(cp => (
-                          <div key={cp.id || cp.code} className="bg-white rounded-xl p-2.5 border border-[#d4a574] flex items-center justify-between gap-2">
-                            <div>
-                              <span className="font-black text-[#7a1c2b] block">{cp.code}</span>
-                              <span className="text-[10px] text-gray-600">
-                                {cp.type === "%" ? `${cp.value}% ছাড়` : `৳${cp.value} ছাড়`} • ন্যূনতম ৳{cp.minOrder || 0}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                try {
-                                  navigator.clipboard?.writeText(cp.code);
-                                  notify && notify(`কুপন "${cp.code}" কপি হয়েছে! 📋`);
-                                } catch (e) {}
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-[#fff8f0] border border-[#7a1c2b]/40 text-[#7a1c2b] text-[10px] font-extrabold cursor-pointer hover:bg-[#7a1c2b] hover:text-white transition"
-                            >
-                              কপি
-                            </button>
+                        {/* Matched Orders */}
+                        {Array.isArray(msg.matchedOrders) && msg.matchedOrders.length > 0 && (
+                          <div className="mt-2 space-y-1.5">
+                            {msg.matchedOrders.map(ord => (
+                              <div key={ord.id} className="bg-white rounded-xl p-2.5 border border-[#d4a574] text-[#2c1810] space-y-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-black text-[#7a1c2b]">#{ord.id}</span>
+                                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                    {ord.status || "Pending"}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-gray-600">
+                                  ক্রেতা: {ord.customerName || ord.customer || "সম্মানিত গ্রাহক"} • মোট: ৳{Number(ord.total || 0).toLocaleString()}
+                                </p>
+                                {ord.trackingId && (
+                                  <p className="text-[11px] font-bold text-[#0f294a]">
+                                    🚚 ট্র্যাকিং: {ord.trackingId}
+                                  </p>
+                                )}
+                              </div>
+                            ))}
                           </div>
-                        ))}
-                      </div>
-                    )}
+                        )}
 
-                    {/* Matched Products */}
-                    {Array.isArray(msg.matchedProducts) && msg.matchedProducts.length > 0 && (
-                      <div className="mt-2 space-y-1.5">
-                        {msg.matchedProducts.map(prod => (
+                        {/* Fallback Order Tracking Page Link */}
+                        {msg.trackQueryFallback && (
                           <button
-                            key={prod.id}
                             type="button"
                             onClick={() => {
                               onClose();
-                              onSelectProduct(prod);
+                              onNavigateOrderTracking(msg.trackQueryFallback);
                             }}
-                            className="w-full text-left bg-white rounded-xl p-2.5 border border-[#d4a574] hover:border-[#7a1c2b] flex items-center justify-between gap-2 cursor-pointer transition"
+                            className="mt-2 w-full py-1.5 px-3 rounded-xl bg-[#0f294a] text-white text-[11px] font-bold cursor-pointer hover:opacity-90 transition"
                           >
-                            <div className="min-w-0">
-                              <span className="font-bold text-[#2c1810] block truncate">{prod.name}</span>
-                              <span className={`text-[10px] font-semibold ${Number(prod.stock) > 0 ? "text-emerald-700" : "text-red-600"}`}>
-                                ৳{Number(prod.price || 0).toLocaleString()} • {Number(prod.stock) > 0 ? `স্টকে আছে (${prod.stock})` : "স্টক শেষ"}
-                              </span>
-                            </div>
-                            <span className="text-[11px] font-black text-[#0f294a] shrink-0">দেখুন →</span>
+                            🔍 অর্ডার ট্র্যাকিং পেজে খুঁজুন →
                           </button>
-                        ))}
-                      </div>
-                    )}
+                        )}
 
-                    {/* Follow-up Suggestion Chips */}
-                    {Array.isArray(msg.followUps) && msg.followUps.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {msg.followUps.map((sug, idx) => (
+                        {/* Active Coupons */}
+                        {Array.isArray(msg.coupons) && msg.coupons.length > 0 && (
+                          <div className="mt-2 space-y-1.5">
+                            {msg.coupons.map(cp => (
+                              <div key={cp.id || cp.code} className="bg-white rounded-xl p-2.5 border border-[#d4a574] flex items-center justify-between gap-2">
+                                <div>
+                                  <span className="font-black text-[#7a1c2b] block">{cp.code}</span>
+                                  <span className="text-[10px] text-gray-600">
+                                    {cp.type === "%" ? `${cp.value}% ছাড়` : `৳${cp.value} ছাড়`} • ন্যূনতম ৳{cp.minOrder || 0}
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    try {
+                                      navigator.clipboard?.writeText(cp.code);
+                                      notify && notify(`কুপন "${cp.code}" কপি হয়েছে! 📋`);
+                                    } catch (e) {}
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-[#fff8f0] border border-[#7a1c2b]/40 text-[#7a1c2b] text-[10px] font-extrabold cursor-pointer hover:bg-[#7a1c2b] hover:text-white transition"
+                                >
+                                  কপি
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Matched Products */}
+                        {Array.isArray(msg.matchedProducts) && msg.matchedProducts.length > 0 && (
+                          <div className="mt-2 space-y-1.5">
+                            {msg.matchedProducts.map(prod => (
+                              <button
+                                key={prod.id}
+                                type="button"
+                                onClick={() => {
+                                  onClose();
+                                  onSelectProduct(prod);
+                                }}
+                                className="w-full text-left bg-white rounded-xl p-2.5 border border-[#d4a574] hover:border-[#7a1c2b] flex items-center justify-between gap-2 cursor-pointer transition"
+                              >
+                                <div className="min-w-0">
+                                  <span className="font-bold text-[#2c1810] block truncate">{prod.name}</span>
+                                  <span className={`text-[10px] font-semibold ${Number(prod.stock) > 0 ? "text-emerald-700" : "text-red-600"}`}>
+                                    ৳{Number(prod.price || 0).toLocaleString()} • {Number(prod.stock) > 0 ? `স্টকে আছে (${prod.stock})` : "স্টক শেষ"}
+                                  </span>
+                                </div>
+                                <span className="text-[11px] font-black text-[#0f294a] shrink-0">দেখুন →</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Follow-up Suggestion Chips */}
+                        {Array.isArray(msg.followUps) && msg.followUps.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {msg.followUps.map((sug, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => sendQuery(sug)}
+                                className="px-2.5 py-1 rounded-full bg-white border border-[#0f294a]/25 text-[#0f294a] hover:bg-[#0f294a] hover:text-white text-[10px] font-bold cursor-pointer transition"
+                              >
+                                {sug}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Inline Support Handoff Buttons */}
+                        {(msg.showSupportActions || msg.showMapAction) && (
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            {msg.showSupportActions && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => onChatModeChange && onChatModeChange("live")}
+                                  className="px-3 py-1.5 rounded-full bg-[#0f294a] text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs cursor-pointer hover:opacity-90 transition"
+                                >
+                                  <span>💬</span>
+                                  <span>অ্যাডমিন লাইভ চ্যাট</span>
+                                </button>
+                                <a
+                                  href={getWaHref(msg.handoffQuery)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-3 py-1.5 rounded-full bg-[#25D366] text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs"
+                                >
+                                  <span>💬</span>
+                                  <span>WhatsApp</span>
+                                </a>
+                                <a
+                                  href={`tel:${storePhone}`}
+                                  className="px-3 py-1.5 rounded-full bg-[#7a1c2b] text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs"
+                                >
+                                  <span>📞</span>
+                                  <span>কল করুন</span>
+                                </a>
+                              </>
+                            )}
+                            {msg.showMapAction && (
+                              <a
+                                href={mapUrls.openUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-3 py-1.5 rounded-full bg-[#0f294a] text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs"
+                              >
+                                <span>🗺️</span>
+                                <span>ম্যাপ দেখুন</span>
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  <div ref={endRef} />
+                </div>
+
+                {/* FAQ Composer */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    sendQuery(inputText);
+                  }}
+                  className="p-2.5 bg-white border-t border-[#e5d5c3] flex items-center gap-2 shrink-0"
+                >
+                  <input
+                    type="text"
+                    value={inputText}
+                    onChange={(e) => setInputText(e.target.value)}
+                    placeholder="প্রশ্ন বা অর্ডার ID লিখুন..."
+                    className="flex-1 bg-[#fffaf5] border border-[#d4a574] rounded-full px-4 py-2 text-xs text-gray-900 placeholder-gray-500 outline-none focus:border-[#0f294a]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!inputText.trim()}
+                    className="w-10 h-10 rounded-full bg-[#0f294a] disabled:opacity-40 text-white flex items-center justify-center font-bold text-sm cursor-pointer transition shrink-0"
+                    title="পাঠান"
+                  >
+                    ➤
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                {/* BUILT-IN REAL-TIME ADMIN LIVE SUPPORT CHAT */}
+                <div className="bg-[#f3f6fa] border-b border-[#e5d5c3] px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                    <span className="text-[11px] font-black text-[#0f294a] truncate">
+                      সাজগোজ অ্যাডমিনের সাথে সরাসরি লাইভ চ্যাট
+                    </span>
+                  </div>
+                  {supportThread?.status && (
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
+                      supportThread.status === "resolved"
+                        ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                        : "bg-amber-100 text-amber-900 border border-amber-300"
+                    }`}>
+                      {supportThread.status === "resolved" ? "✓ সমাধানকৃত" : "● চলমান"}
+                    </span>
+                  )}
+                </div>
+
+                {!fbAuthUser ? (
+                  <div className="flex-1 overflow-y-auto p-5 flex flex-col items-center justify-center text-center bg-[#fafbfd] space-y-4">
+                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#7a1c2b] to-[#0f294a] text-white flex items-center justify-center text-3xl shadow-lg border-2 border-[#d4a574]">
+                      💬
+                    </div>
+                    <div className="space-y-1.5 max-w-xs">
+                      <h4 className="font-black text-sm text-[#7a1c2b]">
+                        হোয়াটসঅ্যাপ ছাড়াই সরাসরি চ্যাট করুন!
+                      </h4>
+                      <p className="text-xs text-gray-600 leading-relaxed">
+                        অ্যাডমিনের সাথে রিয়েল-টাইম লাইভ চ্যাট শুরু করতে এবং আগের মেসেজ হিস্ট্রি নিরাপদে রাখতে আপনার Google অ্যাকাউন্ট দিয়ে ১-ক্লিকে সংযুক্ত হোন।
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isChatGoogleSigningIn}
+                      onClick={() => onConnectGoogleForChat && onConnectGoogleForChat()}
+                      className="w-full max-w-xs py-3 px-4 rounded-full bg-[#7a1c2b] hover:bg-[#611521] disabled:opacity-60 text-white text-xs font-black shadow-md flex items-center justify-center gap-2 cursor-pointer transition"
+                    >
+                      <span>🔐</span>
+                      <span>{isChatGoogleSigningIn ? "সংযুক্ত হচ্ছে..." : "Google দিয়ে লাইভ চ্যাট শুরু করুন"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onChatModeChange && onChatModeChange("faq")}
+                      className="text-[11px] font-bold text-[#0f294a] underline cursor-pointer"
+                    >
+                      ← অটো FAQ বটে ফিরে যান (লগইন ছাড়াই)
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {/* Optional Order Reference & Quick Inquiry Chips */}
+                    <div className="bg-[#fffaf5] border-b border-[#f3e2d0] px-3 py-2 space-y-1.5 shrink-0">
+                      {Array.isArray(customerOrders) && customerOrders.length > 0 && (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-extrabold text-[#7a1c2b] shrink-0">📦 অর্ডার:</span>
+                          <select
+                            value={liveOrderRef}
+                            onChange={(e) => setLiveOrderRef(e.target.value)}
+                            className="flex-1 bg-white border border-[#d4a574] rounded-lg px-2 py-1 text-[11px] font-bold text-gray-800 outline-none"
+                          >
+                            <option value="">সাধারণ জিজ্ঞাসা (অর্ডার ছাড়া)</option>
+                            {customerOrders.slice(0, 12).map(o => (
+                              <option key={o.id} value={o.id}>
+                                #{o.id} • ৳{Number(o.total || 0).toLocaleString()} ({o.status || "Pending"})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                        {liveQuickInquiries.map((qTxt, idx) => (
                           <button
                             key={idx}
                             type="button"
-                            onClick={() => sendQuery(sug)}
-                            className="px-2.5 py-1 rounded-full bg-white border border-[#0f294a]/25 text-[#0f294a] hover:bg-[#0f294a] hover:text-white text-[10px] font-bold cursor-pointer transition"
+                            onClick={() => setLiveInputText(qTxt)}
+                            className="px-2.5 py-1 rounded-full bg-white border border-[#d4a574] text-[#7a1c2b] hover:bg-[#7a1c2b] hover:text-white text-[10px] font-bold whitespace-nowrap cursor-pointer transition shrink-0"
                           >
-                            {sug}
+                            + {qTxt.slice(0, 26)}...
                           </button>
                         ))}
                       </div>
-                    )}
+                    </div>
 
-                    {/* Inline Support Handoff Buttons */}
-                    {(msg.showSupportActions || msg.showMapAction) && (
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
-                        {msg.showSupportActions && (
-                          <>
-                            <a
-                              href={getWaHref(msg.handoffQuery)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="px-3 py-1.5 rounded-full bg-[#25D366] text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs"
+                    {/* Live Messages Feed */}
+                    <div className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-[#fafbfd]">
+                      {supportChatError && (
+                        <div className="bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-bold rounded-xl px-3 py-2">
+                          ⚠️ {supportChatError}
+                        </div>
+                      )}
+                      {supportMessages.length === 0 ? (
+                        <div className="h-full flex flex-col items-center justify-center text-center py-8 px-4 space-y-2">
+                          <span className="text-3xl">👋</span>
+                          <p className="text-xs font-black text-[#0f294a]">
+                            সালাম {fbAuthUser.displayName || "সম্মানিত গ্রাহক"}!
+                          </p>
+                          <p className="text-[11px] text-gray-500 max-w-[240px]">
+                            আপনার অর্ডার, সাইজ, ডেলিভারি বা যেকোনো বিষয়ে নিচে মেসেজ লিখুন — সাজগোজ অ্যাডমিন এখান থেকেই সরাসরি উত্তর দেবেন।
+                          </p>
+                        </div>
+                      ) : (
+                        supportMessages.map(msg => {
+                          const isCustomer = msg.senderRole === "customer";
+                          return (
+                            <div
+                              key={msg.id}
+                              className={`flex flex-col ${isCustomer ? "items-end" : "items-start"}`}
                             >
-                              <span>💬</span>
-                              <span>WhatsApp</span>
-                            </a>
-                            <a
-                              href={`tel:${storePhone}`}
-                              className="px-3 py-1.5 rounded-full bg-[#7a1c2b] text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs"
-                            >
-                              <span>📞</span>
-                              <span>কল করুন</span>
-                            </a>
-                          </>
-                        )}
-                        {msg.showMapAction && (
-                          <a
-                            href={mapUrls.openUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-3 py-1.5 rounded-full bg-[#0f294a] text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs"
-                          >
-                            <span>🗺️</span>
-                            <span>ম্যাপ দেখুন</span>
-                          </a>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-              <div ref={endRef} />
-            </div>
+                              <div
+                                className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-xs ${
+                                  isCustomer
+                                    ? "bg-[#7a1c2b] text-white rounded-br-xs"
+                                    : "bg-[#fff8f0] text-[#2c1810] border border-[#d4a574] rounded-bl-xs"
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                  <span className={`text-[10px] font-black ${isCustomer ? "text-amber-200" : "text-emerald-700"}`}>
+                                    {isCustomer ? (msg.senderName || "আপনি") : `✓ ${msg.senderName || "সাজগোজ সাপোর্ট"}`}
+                                  </span>
+                                  {msg.orderId && (
+                                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                                      isCustomer ? "bg-white/20 text-white" : "bg-[#0f294a] text-white"
+                                    }`}>
+                                      #{msg.orderId}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                                <span className={`block text-[9px] mt-1 text-right ${isCustomer ? "text-white/75" : "text-gray-500"}`}>
+                                  {formatSupportTime(msg.createdAt)}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                      <div ref={liveEndRef} />
+                    </div>
 
-            {/* Composer */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                sendQuery(inputText);
-              }}
-              className="p-2.5 bg-white border-t border-[#e5d5c3] flex items-center gap-2 shrink-0"
-            >
-              <input
-                type="text"
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                placeholder="প্রশ্ন বা অর্ডার ID লিখুন..."
-                className="flex-1 bg-[#fffaf5] border border-[#d4a574] rounded-full px-4 py-2 text-xs text-gray-900 placeholder-gray-500 outline-none focus:border-[#0f294a]"
-              />
-              <button
-                type="submit"
-                disabled={!inputText.trim()}
-                className="w-10 h-10 rounded-full bg-[#0f294a] disabled:opacity-40 text-white flex items-center justify-center font-bold text-sm cursor-pointer transition shrink-0"
-                title="পাঠান"
-              >
-                ➤
-              </button>
-            </form>
+                    {/* Live Chat Composer */}
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        const txt = liveInputText.trim();
+                        if (!txt || isSendingSupportMsg) return;
+                        if (onSendSupportMessage) {
+                          const ok = await onSendSupportMessage(txt, liveOrderRef);
+                          if (ok) setLiveInputText("");
+                        }
+                      }}
+                      className="p-2.5 bg-white border-t border-[#e5d5c3] flex items-center gap-2 shrink-0"
+                    >
+                      <input
+                        type="text"
+                        value={liveInputText}
+                        onChange={(e) => setLiveInputText(e.target.value)}
+                        placeholder="অ্যাডমিনকে সরাসরি মেসেজ লিখুন..."
+                        maxLength={1000}
+                        className="flex-1 bg-[#fffaf5] border border-[#d4a574] rounded-full px-4 py-2 text-xs text-gray-900 placeholder-gray-500 outline-none focus:border-[#7a1c2b]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!liveInputText.trim() || isSendingSupportMsg}
+                        className="w-10 h-10 rounded-full bg-[#7a1c2b] disabled:opacity-40 text-white flex items-center justify-center font-bold text-sm cursor-pointer transition shrink-0"
+                        title="মেসেজ পাঠান"
+                      >
+                        {isSendingSupportMsg ? "…" : "➤"}
+                      </button>
+                    </form>
+                  </>
+                )}
+              </>
+            )}
           </div>
         </div>
       );
@@ -6435,6 +6704,13 @@
         };
       }, []);
 
+      const [fbAuthUser, setFbAuthUser] = useState(() => firebaseAuth?.currentUser || null);
+      const isAdminFbVerified = Boolean(
+        fbAuthUser &&
+        String(fbAuthUser.email || "").trim().toLowerCase() === "nihatfahimbd@gmail.com" &&
+        fbAuthUser.emailVerified
+      );
+
       // 14. Admin-only Real-time SIM SMS Gateway Queue Subscription
       useEffect(() => {
         if (!firestoreDb) return;
@@ -6462,7 +6738,10 @@
         const authInstance = firebaseAuth || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth() : null);
         let unsubAuth = null;
         if (authInstance && typeof authInstance.onAuthStateChanged === "function") {
-          unsubAuth = authInstance.onAuthStateChanged((user) => attachSmsListener(user));
+          unsubAuth = authInstance.onAuthStateChanged((user) => {
+            setFbAuthUser(user || null);
+            attachSmsListener(user);
+          });
         }
         return () => {
           isMounted = false;
@@ -6532,6 +6811,306 @@
       const [isAdminLoggingIn, setIsAdminLoggingIn] = useState(false);
       const [isAdminDrawerOpen, setIsAdminDrawerOpen] = useState(false);
       const [toast, setToast] = useState(null);
+
+      // Real-Time Support Live Chat States & Listeners (Firestore support_chats)
+      const [faqChatMode, setFaqChatMode] = useState("faq"); // "faq" | "live"
+      const [isChatGoogleSigningIn, setIsChatGoogleSigningIn] = useState(false);
+      const [customerSupportThread, setCustomerSupportThread] = useState(null);
+      const [customerSupportMessages, setCustomerSupportMessages] = useState([]);
+      const [customerSupportError, setCustomerSupportError] = useState("");
+      const [isSendingCustomerSupportMsg, setIsSendingCustomerSupportMsg] = useState(false);
+
+      const [adminSupportThreads, setAdminSupportThreads] = useState([]);
+      const [adminSelectedSupportChatId, setAdminSelectedSupportChatId] = useState(null);
+      const [adminSupportMessages, setAdminSupportMessages] = useState([]);
+      const [adminSupportFilter, setAdminSupportFilter] = useState("ALL"); // "ALL" | "UNREAD" | "OPEN" | "RESOLVED"
+      const [adminSupportSearch, setAdminSupportSearch] = useState("");
+      const [adminSupportReplyDraft, setAdminSupportReplyDraft] = useState("");
+      const [isSendingAdminSupportReply, setIsSendingAdminSupportReply] = useState(false);
+      const [adminSupportError, setAdminSupportError] = useState("");
+
+      // Observe Customer Live Chat Thread & Messages
+      useEffect(() => {
+        if (!firestoreDb || !fbAuthUser?.uid) {
+          setCustomerSupportThread(null);
+          setCustomerSupportMessages([]);
+          setCustomerSupportError("");
+          return;
+        }
+        const uid = fbAuthUser.uid;
+        let unsubThread = null;
+        let unsubMsgs = null;
+        try {
+          unsubThread = firestoreDb
+            .collection("support_chats")
+            .doc(uid)
+            .onSnapshot((snap) => {
+              setCustomerSupportError("");
+              setCustomerSupportThread(snap.exists ? { id: snap.id, ...snap.data() } : null);
+            }, (err) => {
+              console.warn("Support chat thread listener note:", err?.code || err);
+              setCustomerSupportError("সাপোর্ট চ্যাট লোড করা যায়নি।");
+            });
+
+          unsubMsgs = firestoreDb
+            .collection("support_chats")
+            .doc(uid)
+            .collection("messages")
+            .orderBy("createdAt", "asc")
+            .onSnapshot((snap) => {
+              const list = [];
+              snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+              setCustomerSupportMessages(list);
+            }, (err) => {
+              console.warn("Support chat messages listener note:", err?.code || err);
+            });
+        } catch (e) {
+          console.warn("Support chat setup note:", e);
+        }
+        return () => {
+          if (unsubThread) try { unsubThread(); } catch (e) {}
+          if (unsubMsgs) try { unsubMsgs(); } catch (e) {}
+        };
+      }, [fbAuthUser?.uid]);
+
+      // Observe Admin Live Support Threads List
+      useEffect(() => {
+        if (!firestoreDb || !isAdminLoggedIn || !isAdminFbVerified) {
+          setAdminSupportThreads([]);
+          return;
+        }
+        let unsub = null;
+        try {
+          unsub = firestoreDb
+            .collection("support_chats")
+            .orderBy("updatedAt", "desc")
+            .onSnapshot((snap) => {
+              setAdminSupportError("");
+              const list = [];
+              snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+              setAdminSupportThreads(list);
+            }, (err) => {
+              console.warn("Admin support inbox note:", err?.code || err);
+              setAdminSupportError("সাপোর্ট ইনবক্স লোড করা যায়নি। ভেরিফায়েড অ্যাডমিন Google অ্যাকাউন্ট দিয়ে সাইন-ইন করুন।");
+            });
+        } catch (e) {
+          console.warn("Admin support inbox setup note:", e);
+        }
+        return () => {
+          if (unsub) try { unsub(); } catch (e) {}
+        };
+      }, [isAdminLoggedIn, isAdminFbVerified]);
+
+      // Observe Selected Admin Chat Messages & Mark Read
+      useEffect(() => {
+        if (!firestoreDb || !isAdminLoggedIn || !isAdminFbVerified || !adminSelectedSupportChatId) {
+          setAdminSupportMessages([]);
+          return;
+        }
+        let unsub = null;
+        try {
+          unsub = firestoreDb
+            .collection("support_chats")
+            .doc(adminSelectedSupportChatId)
+            .collection("messages")
+            .orderBy("createdAt", "asc")
+            .onSnapshot((snap) => {
+              const list = [];
+              snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+              setAdminSupportMessages(list);
+            }, (err) => {
+              console.warn("Admin chat messages note:", err?.code || err);
+            });
+        } catch (e) {}
+        return () => {
+          if (unsub) try { unsub(); } catch (e) {}
+        };
+      }, [isAdminLoggedIn, isAdminFbVerified, adminSelectedSupportChatId]);
+
+      const handleLiveChatGoogleConnect = async () => {
+        setIsChatGoogleSigningIn(true);
+        try {
+          const authInstance = firebaseAuth || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth() : null);
+          if (!authInstance) throw new Error("Firebase Auth প্রস্তুত নয়।");
+          const provider = new firebase.auth.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: "select_account" });
+          const res = await authInstance.signInWithPopup(provider);
+          const u = res?.user;
+          if (u) {
+            setFbAuthUser(u);
+            if (!currentUser) {
+              const normPh = u.phoneNumber ? normalizePhone(u.phoneNumber) : "";
+              const matchedExisting = findExistingManagedUser({ id: `google_${u.uid}`, phone: normPh, email: u.email || "" });
+              if (matchedExisting?.accountStatus !== "blocked" && !matchedExisting?.loginLocked) {
+                const nowIso = new Date().toISOString();
+                const custData = {
+                  ...matchedExisting,
+                  id: matchedExisting?.id || `google_${u.uid}`,
+                  uid: u.uid,
+                  name: matchedExisting?.name || u.displayName || "সাজগোজ গ্রাহক",
+                  email: u.email || matchedExisting?.email || "",
+                  photoUrl: sanitizePhotoUrl(u.photoURL) || matchedExisting?.photoUrl || "",
+                  phone: normPh || matchedExisting?.phone || "",
+                  authProvider: "google",
+                  lastLoginAt: nowIso,
+                  createdAt: matchedExisting?.createdAt || nowIso
+                };
+                await saveCustomerProfile(custData);
+                upsertManagedUserRecord(custData);
+              }
+            }
+            notify("✅ লাইভ চ্যাটের সাথে সফলভাবে সংযুক্ত হয়েছে!");
+          }
+        } catch (err) {
+          console.warn("Live chat Google connect note:", err?.message || err);
+          notify("⚠️ Google সাইন-ইন সম্পন্ন হয়নি। পপআপ ব্লক করা থাকলে অনুমতি দিন।");
+        } finally {
+          setIsChatGoogleSigningIn(false);
+        }
+      };
+
+      const handleCustomerMarkSupportRead = async () => {
+        if (!firestoreDb || !fbAuthUser?.uid) return;
+        try {
+          await firestoreDb.collection("support_chats").doc(fbAuthUser.uid).update({
+            unreadByCustomer: 0,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        } catch (e) {}
+      };
+
+      const handleCustomerSendSupportMessage = async (text, orderId = "") => {
+        if (!firestoreDb || !fbAuthUser?.uid) return false;
+        const cleanText = String(text || "").trim().slice(0, 1000);
+        if (!cleanText) return false;
+        setIsSendingCustomerSupportMsg(true);
+        setCustomerSupportError("");
+        try {
+          const uid = fbAuthUser.uid;
+          const safeName = String(currentUser?.name || fbAuthUser.displayName || "সাজগোজ গ্রাহক").trim().slice(0, 120) || "সাজগোজ গ্রাহক";
+          const safeEmail = String(fbAuthUser.email || currentUser?.email || "").trim().slice(0, 160);
+          const safePhoto = String(sanitizePhotoUrl(fbAuthUser.photoURL || currentUser?.photoUrl || "")).trim().slice(0, 1000);
+          const cleanOrderId = String(orderId || "").trim().slice(0, 128);
+          const threadRef = firestoreDb.collection("support_chats").doc(uid);
+          const msgRef = threadRef.collection("messages").doc();
+          const snap = await threadRef.get();
+          const batch = firestoreDb.batch();
+          const serverTs = firebase.firestore.FieldValue.serverTimestamp();
+
+          if (!snap.exists) {
+            const payload = {
+              userId: uid,
+              customerName: safeName,
+              customerEmail: safeEmail,
+              customerPhotoUrl: safePhoto,
+              lastMessage: cleanText,
+              lastSenderRole: "customer",
+              status: "open",
+              unreadByAdmin: 1,
+              unreadByCustomer: 0,
+              createdAt: serverTs,
+              updatedAt: serverTs
+            };
+            if (cleanOrderId) payload.orderId = cleanOrderId;
+            batch.set(threadRef, payload);
+          } else {
+            const updatePayload = {
+              customerName: safeName,
+              customerEmail: safeEmail,
+              customerPhotoUrl: safePhoto,
+              lastMessage: cleanText,
+              lastSenderRole: "customer",
+              status: "open",
+              unreadByAdmin: firebase.firestore.FieldValue.increment(1),
+              updatedAt: serverTs
+            };
+            if (cleanOrderId) updatePayload.orderId = cleanOrderId;
+            batch.update(threadRef, updatePayload);
+          }
+
+          const msgPayload = {
+            senderId: uid,
+            senderName: safeName,
+            senderRole: "customer",
+            text: cleanText,
+            createdAt: serverTs
+          };
+          if (cleanOrderId) msgPayload.orderId = cleanOrderId;
+          batch.set(msgRef, msgPayload);
+
+          await batch.commit();
+          return true;
+        } catch (err) {
+          console.warn("Customer send support msg error:", err);
+          setCustomerSupportError("মেসেজ পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।");
+          return false;
+        } finally {
+          setIsSendingCustomerSupportMsg(false);
+        }
+      };
+
+      const handleAdminMarkSupportRead = async (chatId) => {
+        if (!firestoreDb || !isAdminFbVerified || !chatId) return;
+        try {
+          await firestoreDb.collection("support_chats").doc(chatId).update({
+            unreadByAdmin: 0,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        } catch (e) {}
+      };
+
+      const handleAdminSendSupportReply = async (chatId, text) => {
+        if (!firestoreDb || !isAdminFbVerified || !chatId) return false;
+        const cleanText = String(text || "").trim().slice(0, 1000);
+        if (!cleanText) return false;
+        setIsSendingAdminSupportReply(true);
+        try {
+          const serverTs = firebase.firestore.FieldValue.serverTimestamp();
+          const threadRef = firestoreDb.collection("support_chats").doc(chatId);
+          const msgRef = threadRef.collection("messages").doc();
+          const batch = firestoreDb.batch();
+          batch.update(threadRef, {
+            lastMessage: cleanText,
+            lastSenderRole: "admin",
+            status: "open",
+            unreadByAdmin: 0,
+            unreadByCustomer: firebase.firestore.FieldValue.increment(1),
+            updatedAt: serverTs
+          });
+          batch.set(msgRef, {
+            senderId: fbAuthUser.uid,
+            senderName: String(fbAuthUser.displayName || "SAJGOJ সাপোর্ট টিম").trim().slice(0, 120),
+            senderRole: "admin",
+            text: cleanText,
+            createdAt: serverTs
+          });
+          await batch.commit();
+          playScannerBeep();
+          notify("✅ কাস্টমারের কাছে রিপ্লাই পাঠানো হয়েছে!");
+          return true;
+        } catch (err) {
+          console.warn("Admin send support reply error:", err);
+          notify("⚠️ রিপ্লাই পাঠানো যায়নি! অ্যাডমিন Google সেশন যাচাই করুন।");
+          return false;
+        } finally {
+          setIsSendingAdminSupportReply(false);
+        }
+      };
+
+      const handleAdminToggleSupportStatus = async (chatId, nextStatus) => {
+        if (!firestoreDb || !isAdminFbVerified || !chatId) return;
+        const safeStatus = nextStatus === "resolved" ? "resolved" : "open";
+        try {
+          await firestoreDb.collection("support_chats").doc(chatId).update({
+            status: safeStatus,
+            unreadByAdmin: 0,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          notify(safeStatus === "resolved" ? "✓ চ্যাটটি সমাধানকৃত হিসেবে মার্ক হয়েছে!" : "🔄 চ্যাটটি পুনরায় চালু হয়েছে!");
+        } catch (err) {
+          notify("⚠️ স্ট্যাটাস আপডেট করা যায়নি।");
+        }
+      };
 
       const handleAdminLogin = (e) => {
         if (e && e.preventDefault) e.preventDefault();
@@ -9841,6 +10420,337 @@
                 })}
               </div>
             )}
+          </div>
+        );
+      };
+
+      // =========================================================================
+      // MASTER HUB: BUILT-IN REAL-TIME CUSTOMER SUPPORT LIVE CHAT (CREAM / BLACK / RED)
+      // =========================================================================
+      const renderAdminSupportChatHub = () => {
+        const allThreads = Array.isArray(adminSupportThreads) ? adminSupportThreads : [];
+        const totalUnread = allThreads.reduce((acc, t) => acc + (Number(t.unreadByAdmin) || 0), 0);
+        const openThreadsCount = allThreads.filter(t => t.status !== "resolved").length;
+        const resolvedThreadsCount = allThreads.filter(t => t.status === "resolved").length;
+        const q = adminSupportSearch.trim().toLowerCase();
+
+        const filteredThreads = allThreads.filter(t => {
+          if (adminSupportFilter === "UNREAD" && !(Number(t.unreadByAdmin) > 0)) return false;
+          if (adminSupportFilter === "OPEN" && t.status === "resolved") return false;
+          if (adminSupportFilter === "RESOLVED" && t.status !== "resolved") return false;
+          if (!q) return true;
+          return (
+            String(t.customerName || "").toLowerCase().includes(q) ||
+            String(t.customerEmail || "").toLowerCase().includes(q) ||
+            String(t.lastMessage || "").toLowerCase().includes(q) ||
+            String(t.orderId || "").toLowerCase().includes(q)
+          );
+        });
+
+        const selectedThread = allThreads.find(t => t.id === adminSelectedSupportChatId) || null;
+        const adminQuickReplies = [
+          "আসসালামু আলাইকুম! সাজগোজ ফ্যাশনে স্বাগতম, কীভাবে সাহায্য করতে পারি?",
+          "আপনার অর্ডারটি নিশ্চিত করা হয়েছে ও শীঘ্রই ডেলিভারির জন্য পাঠানো হবে।",
+          "আপনার পার্সেলটি কুরিয়ারে হস্তান্তর করা হয়েছে। খুব দ্রুত হাতে পাবেন ইনশাআল্লাহ।",
+          "ধন্যবাদ! অন্য কোনো তথ্য লাগলে নির্দ্বিধায় আমাদের জানান।"
+        ];
+
+        const fmtAdminTs = (ts) => {
+          if (!ts) return "এখনই";
+          try {
+            const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+            if (isNaN(d.getTime())) return "";
+            return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ", " + d.toLocaleDateString("bn-BD", { day: "numeric", month: "short" });
+          } catch (e) {
+            return "";
+          }
+        };
+
+        if (!isAdminFbVerified) {
+          return (
+            <div className="bg-[#fffaf5] border-2 border-[#dc2626] rounded-3xl p-8 text-center max-w-xl mx-auto my-6 space-y-4 shadow-sm animate-fadeIn">
+              <div className="w-16 h-16 mx-auto rounded-full bg-[#dc2626] text-white flex items-center justify-center text-3xl shadow">
+                💬
+              </div>
+              <h3 className="text-lg font-black text-[#000000]">লাইভ সাপোর্ট চ্যাট সংযোগ করুন</h3>
+              <p className="text-xs font-semibold text-[#000000]/80 leading-relaxed">
+                কাস্টমারদের রিয়েল-টাইম লাইভ চ্যাট দেখতে এবং সরাসরি উত্তর দিতে অনুগ্রহ করে ভেরিফাইড অ্যাডমিন Google অ্যাকাউন্ট (<strong>nihatfahimbd@gmail.com</strong>) দিয়ে ১-ক্লিকে সংযুক্ত হোন।
+              </p>
+              <button
+                type="button"
+                onClick={handleAdminGoogleSignIn}
+                disabled={isAdminLoggingIn}
+                className="px-6 py-3 rounded-full bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-black shadow cursor-pointer transition"
+              >
+                {isAdminLoggingIn ? "সংযুক্ত হচ্ছে..." : "🔐 Google (nihatfahimbd@gmail.com) দিয়ে সংযুক্ত হোন"}
+              </button>
+            </div>
+          );
+        }
+
+        return (
+          <div className="space-y-4 animate-fadeIn">
+            {/* Header Banner */}
+            <div className="bg-[#fffaf5] border-2 border-[#dc2626] rounded-3xl p-4 sm:p-5 shadow-sm space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("Dashboard")}
+                    className="px-3.5 py-2 rounded-full text-xs font-black border-2 border-[#dc2626] bg-white text-[#000000] hover:bg-[#dc2626] hover:text-white transition cursor-pointer"
+                  >
+                    ← ড্যাশবোর্ড
+                  </button>
+                  <div>
+                    <h3 className="text-base sm:text-xl font-black text-[#000000] flex items-center gap-2">
+                      <span>💬</span>
+                      <span>লাইভ সাপোর্ট চ্যাট ইনবক্স (হোয়াটসঅ্যাপ/FB ছাড়াই)</span>
+                    </h3>
+                    <p className="text-[11px] font-semibold text-[#000000]/75">
+                      ওয়েবসাইট ও মোবাইল অ্যাপ থেকে আসা সব কাস্টমার মেসেজের সরাসরি রিয়েল-টাইম উত্তর দিন
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-3 py-1 rounded-full text-xs font-black bg-white text-[#000000] border border-[#dc2626]">
+                    মোট চ্যাট: {allThreads.length}
+                  </span>
+                  <span className="px-3 py-1 rounded-full text-xs font-black bg-[#fee2e2] text-[#991b1b] border border-[#dc2626]">
+                    🔔 অপঠিত: {totalUnread}
+                  </span>
+                  <span className="px-3 py-1 rounded-full text-xs font-black bg-[#dcfce7] text-[#166534] border border-[#16a34a]">
+                    ✓ সমাধানকৃত: {resolvedThreadsCount}
+                  </span>
+                </div>
+              </div>
+
+              {adminSupportError && (
+                <div className="bg-rose-50 border border-[#dc2626] text-[#991b1b] text-xs font-bold rounded-2xl px-3.5 py-2">
+                  ⚠️ {adminSupportError}
+                </div>
+              )}
+            </div>
+
+            {/* Split Inbox Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              {/* Thread List Column */}
+              <div className={`lg:col-span-5 bg-[#fffaf5] border-2 border-[#dc2626] rounded-3xl p-3.5 flex flex-col gap-3 max-h-[640px] ${selectedThread ? "hidden lg:flex" : "flex"}`}>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: "ALL", label: `সব (${allThreads.length})` },
+                    { id: "UNREAD", label: `অপঠিত (${allThreads.filter(t => Number(t.unreadByAdmin) > 0).length})` },
+                    { id: "OPEN", label: `সক্রিয় (${openThreadsCount})` },
+                    { id: "RESOLVED", label: `সমাধান (${resolvedThreadsCount})` }
+                  ].map(tab => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setAdminSupportFilter(tab.id)}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-black border transition cursor-pointer ${
+                        adminSupportFilter === tab.id
+                          ? "bg-[#dc2626] text-white border-[#dc2626]"
+                          : "bg-white text-[#000000] border-[#dc2626]/50 hover:bg-[#fee2e2]/40"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="text"
+                  value={adminSupportSearch}
+                  onChange={(e) => setAdminSupportSearch(e.target.value)}
+                  placeholder="কাস্টমারের নাম, ইমেইল, মেসেজ বা অর্ডার ID..."
+                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#dc2626]/60 text-xs font-semibold text-[#000000] outline-none focus:ring-2 focus:ring-[#dc2626]"
+                />
+                <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+                  {filteredThreads.length === 0 ? (
+                    <div className="text-center py-10 space-y-2">
+                      <p className="text-3xl">💬</p>
+                      <p className="text-xs font-black text-[#000000]">কোনো লাইভ চ্যাট পাওয়া যায়নি</p>
+                      <p className="text-[11px] text-[#000000]/70">গ্রাহকরা ওয়েবসাইটের Help → লাইভ চ্যাট থেকে বার্তা পাঠালে এখানে আসবে।</p>
+                    </div>
+                  ) : (
+                    filteredThreads.map(th => {
+                      const unread = Number(th.unreadByAdmin || 0);
+                      const isSel = adminSelectedSupportChatId === th.id;
+                      return (
+                        <button
+                          key={th.id}
+                          type="button"
+                          onClick={() => {
+                            setAdminSelectedSupportChatId(th.id);
+                            if (unread > 0) handleAdminMarkSupportRead(th.id);
+                          }}
+                          className={`w-full text-left p-3 rounded-2xl border-2 transition cursor-pointer flex items-start gap-2.5 ${
+                            isSel
+                              ? "bg-[#fee2e2]/65 border-[#dc2626] shadow-xs"
+                              : "bg-white border-[#dc2626]/35 hover:border-[#dc2626]"
+                          }`}
+                        >
+                          <div className="w-10 h-10 rounded-full bg-[#dc2626] text-white font-black text-sm flex items-center justify-center shrink-0">
+                            {(th.customerName || "ক").slice(0, 1)}
+                          </div>
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-black text-xs text-[#000000] truncate">{th.customerName || "সম্মানিত গ্রাহক"}</span>
+                              <span className="text-[10px] font-semibold text-[#000000]/65 shrink-0">{fmtAdminTs(th.updatedAt)}</span>
+                            </div>
+                            <p className="text-[11px] font-semibold text-[#000000]/80 truncate">{th.lastMessage || ""}</p>
+                            <div className="flex items-center justify-between gap-1.5">
+                              <div className="flex items-center gap-1.5">
+                                <span className={`text-[9px] font-black px-2 py-0.5 rounded-full border ${
+                                  th.status === "resolved"
+                                    ? "bg-[#dcfce7] text-[#166534] border-[#16a34a]"
+                                    : "bg-[#fef3c7] text-[#92400e] border-[#f59e0b]"
+                                }`}>
+                                  {th.status === "resolved" ? "সমাধান" : "সক্রিয়"}
+                                </span>
+                                {th.orderId && (
+                                  <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-[#fffaf5] border border-[#dc2626]/50 text-[#000000]">
+                                    #{th.orderId}
+                                  </span>
+                                )}
+                              </div>
+                              {unread > 0 && (
+                                <span className="px-2 py-0.5 rounded-full bg-[#dc2626] text-white text-[10px] font-black">
+                                  {unread} নতুন
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              {/* Active Chat Detail Column */}
+              <div className={`lg:col-span-7 bg-[#fffaf5] border-2 border-[#dc2626] rounded-3xl flex flex-col overflow-hidden h-[600px] lg:h-[640px] ${!selectedThread ? "hidden lg:flex" : "flex"}`}>
+                {!selectedThread ? (
+                  <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-2">
+                    <span className="text-4xl">💬</span>
+                    <h4 className="font-black text-sm text-[#000000]">বাম পাশ থেকে একটি চ্যাট নির্বাচন করুন</h4>
+                    <p className="text-xs text-[#000000]/70 max-w-sm">
+                      গ্রাহকের সাথে সরাসরি কথা বলতে, অর্ডার তথ্য দেখতে এবং দ্রুত উত্তর দিতে যেকোনো কথোপকথনে ক্লিক করুন।
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Chat Conversation Header */}
+                    <div className="bg-white border-b-2 border-[#dc2626]/30 px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => setAdminSelectedSupportChatId(null)}
+                          className="lg:hidden px-2.5 py-1.5 rounded-xl border border-[#dc2626] text-xs font-black text-[#000000] cursor-pointer"
+                        >
+                          ← তালিকা
+                        </button>
+                        <div className="w-9 h-9 rounded-full bg-[#dc2626] text-white font-black text-sm flex items-center justify-center shrink-0">
+                          {(selectedThread.customerName || "ক").slice(0, 1)}
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="font-black text-xs sm:text-sm text-[#000000] truncate">{selectedThread.customerName || "গ্রাহক"}</h4>
+                          <p className="text-[10px] font-semibold text-[#000000]/70 truncate">
+                            {selectedThread.customerEmail || "ইমেইল নেই"}{selectedThread.orderId ? ` • অর্ডার #${selectedThread.orderId}` : ""}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleAdminToggleSupportStatus(selectedThread.id, selectedThread.status === "resolved" ? "open" : "resolved")}
+                        className={`px-3 py-1.5 rounded-full text-[11px] font-black border cursor-pointer transition shrink-0 ${
+                          selectedThread.status === "resolved"
+                            ? "bg-white text-[#000000] border-[#dc2626] hover:bg-[#fee2e2]"
+                            : "bg-[#16a34a] text-white border-[#16a34a] hover:bg-[#15803d]"
+                        }`}
+                      >
+                        {selectedThread.status === "resolved" ? "🔄 পুনরায় খুলুন" : "✓ সমাধান মার্ক করুন"}
+                      </button>
+                    </div>
+
+                    {/* Messages Scroll Feed */}
+                    <div className="flex-1 overflow-y-auto p-4 space-y-2.5 bg-[#fffaf5]">
+                      {adminSupportMessages.length === 0 ? (
+                        <p className="text-center text-xs font-semibold text-[#000000]/60 py-8">মেসেজ লোড হচ্ছে...</p>
+                      ) : (
+                        adminSupportMessages.map(msg => {
+                          const isAdminMsg = msg.senderRole === "admin";
+                          return (
+                            <div key={msg.id} className={`flex flex-col ${isAdminMsg ? "items-end" : "items-start"}`}>
+                              <div className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs shadow-xs border ${
+                                isAdminMsg
+                                  ? "bg-[#dc2626] text-white border-[#dc2626] rounded-br-xs"
+                                  : "bg-white text-[#000000] border-[#dc2626]/45 rounded-bl-xs"
+                              }`}>
+                                <div className="flex items-center justify-between gap-2 mb-0.5">
+                                  <span className={`text-[10px] font-black ${isAdminMsg ? "text-amber-200" : "text-[#991b1b]"}`}>
+                                    {isAdminMsg ? "🏪 আপনি (সাজগোজ অ্যাডমিন)" : `👤 ${msg.senderName || selectedThread.customerName || "গ্রাহক"}`}
+                                  </span>
+                                  {msg.orderId && (
+                                    <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-black/15">
+                                      #{msg.orderId}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="whitespace-pre-wrap break-words font-medium leading-relaxed">{msg.text}</p>
+                                <span className={`block text-[9px] mt-1 text-right ${isAdminMsg ? "text-white/80" : "text-[#000000]/55"}`}>
+                                  {fmtAdminTs(msg.createdAt)}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {/* Quick Replies + Composer */}
+                    <div className="bg-white border-t-2 border-[#dc2626]/30 p-3 space-y-2 shrink-0">
+                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                        {adminQuickReplies.map((tpl, i) => (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => setAdminSupportReplyDraft(tpl)}
+                            className="px-2.5 py-1 rounded-full bg-[#fffaf5] border border-[#dc2626]/50 text-[10px] font-bold text-[#000000] hover:bg-[#fee2e2] whitespace-nowrap cursor-pointer shrink-0"
+                          >
+                            ⚡ {tpl.slice(0, 28)}...
+                          </button>
+                        ))}
+                      </div>
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          const txt = adminSupportReplyDraft.trim();
+                          if (!txt || isSendingAdminSupportReply) return;
+                          const ok = await handleAdminSendSupportReply(selectedThread.id, txt);
+                          if (ok) setAdminSupportReplyDraft("");
+                        }}
+                        className="flex items-center gap-2"
+                      >
+                        <input
+                          type="text"
+                          value={adminSupportReplyDraft}
+                          onChange={(e) => setAdminSupportReplyDraft(e.target.value)}
+                          placeholder="গ্রাহকের কাছে রিপ্লাই লিখুন..."
+                          maxLength={1000}
+                          className="flex-1 bg-[#fffaf5] border border-[#dc2626]/60 rounded-full px-4 py-2.5 text-xs font-semibold text-[#000000] outline-none focus:ring-2 focus:ring-[#dc2626]"
+                        />
+                        <button
+                          type="submit"
+                          disabled={!adminSupportReplyDraft.trim() || isSendingAdminSupportReply}
+                          className="px-5 py-2.5 rounded-full bg-[#dc2626] hover:bg-[#b91c1c] disabled:opacity-45 text-white text-xs font-black cursor-pointer transition shrink-0"
+                        >
+                          {isSendingAdminSupportReply ? "পাঠানো হচ্ছে..." : "পাঠান ➤"}
+                        </button>
+                      </form>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
         );
       };
@@ -22477,6 +23387,23 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-3">
                     <button
                       type="button"
+                      onClick={() => {
+                        setIsProfileModalOpen(false);
+                        setFaqChatMode("live");
+                        setIsFaqChatOpen(true);
+                      }}
+                      className="bg-emerald-500/35 hover:bg-emerald-600 text-white text-xs px-3.5 py-1.5 rounded-full font-bold transition flex items-center gap-1.5 shadow-xs border border-emerald-300/50 cursor-pointer"
+                    >
+                      <span>💬</span>
+                      <span>লাইভ চ্যাট</span>
+                      {Number(customerSupportThread?.unreadByCustomer || 0) > 0 && (
+                        <span className="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none">
+                          {customerSupportThread.unreadByCustomer}
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setProfileTab("settings")}
                       className="bg-white/20 hover:bg-white/30 text-white text-xs px-3.5 py-1.5 rounded-full font-semibold transition flex items-center gap-1 shadow-xs cursor-pointer"
                     >
@@ -25894,6 +26821,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   onClick: () => setActiveTab("QA")
                 },
                 {
+                  id: "SUPPORT_CHAT",
+                  label: "লাইভ সাপোর্ট চ্যাট",
+                  subLabel: "Real-Time Customer Inbox",
+                  icon: "💬",
+                  count: (adminSupportThreads || []).length,
+                  highlightCount: (adminSupportThreads || []).reduce((acc, t) => acc + (Number(t.unreadByAdmin) || 0), 0),
+                  isActive: activeTab === "SUPPORT_CHAT",
+                  onClick: () => setActiveTab("SUPPORT_CHAT")
+                },
+                {
                   id: "Customers",
                   label: "কাস্টমার ও লয়্যালটি হাব",
                   subLabel: "CRM, VIP Club & Reviews",
@@ -26450,11 +27387,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         )}
 
                         {/* CONTEXTUAL MASTER HUB SUB-NAV: CUSTOMERS & LOYALTY HUB */}
-                        {["UserManagement", "QA", "Customers", "Loyalty", "Reviews"].includes(activeTab) && (
+                        {["UserManagement", "QA", "SUPPORT_CHAT", "Customers", "Loyalty", "Reviews"].includes(activeTab) && (
                           <div className="liquid-glass-surface rounded-2xl p-2 flex items-center gap-2 overflow-x-auto scrollbar-hide text-xs font-bold v2-animate-in">
-                            <span className="text-[11px] font-black text-[#000000] px-2.5 whitespace-nowrap">👥 কাস্টমার ও Q&A:</span>
+                            <span className="text-[11px] font-black text-[#000000] px-2.5 whitespace-nowrap">👥 কাস্টমার, চ্যাট ও Q&A:</span>
                             {[
                               { id: "UserManagement", label: "🛡️ User Management", count: derivedManagedUsers.length },
+                              { id: "SUPPORT_CHAT", label: "💬 লাইভ সাপোর্ট চ্যাট", count: (adminSupportThreads || []).reduce((acc, t) => acc + (Number(t.unreadByAdmin) || 0), 0) || (adminSupportThreads || []).length },
                               { id: "QA", label: "❓ Q&A (প্রশ্নোত্তর)", count: (productQuestions || []).length },
                               { id: "Customers", label: "👥 কাস্টমার ডাটাবেস (CRM)" },
                               { id: "Loyalty", label: "👑 মেম্বারশিপ ও VIP ক্লাব" },
@@ -27044,6 +27982,9 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 )}
                 {activeTab === "QA" && (
                   renderAdminQaHub()
+                )}
+                {activeTab === "SUPPORT_CHAT" && (
+                  renderAdminSupportChatHub()
                 )}
                 {activeTab === "Customers" && (
                   renderCustomersMasterHub()
@@ -46229,20 +47170,42 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   navigateHash("/order-tracking/" + encodeURIComponent(q));
                 }}
                 notify={notify}
+                chatMode={faqChatMode}
+                onChatModeChange={(mode) => setFaqChatMode(mode)}
+                fbAuthUser={fbAuthUser}
+                isChatGoogleSigningIn={isChatGoogleSigningIn}
+                onConnectGoogleForChat={handleLiveChatGoogleConnect}
+                supportThread={customerSupportThread}
+                supportMessages={customerSupportMessages}
+                supportChatError={customerSupportError}
+                isSendingSupportMsg={isSendingCustomerSupportMsg}
+                onSendSupportMessage={handleCustomerSendSupportMessage}
+                onMarkSupportRead={handleCustomerMarkSupportRead}
+                customerOrders={orders.filter(o => {
+                  const uPh = normalizePhone(currentUser?.phone);
+                  const oPh = normalizePhone(o.phone || o.customerPhone);
+                  const uEm = String(fbAuthUser?.email || currentUser?.email || "").toLowerCase();
+                  return (uPh && oPh === uPh) || (uEm && String(o.customerEmail || "").toLowerCase() === uEm);
+                })}
               />
 
               <button
                 type="button"
                 onClick={() => setIsFaqChatOpen(prev => !prev)}
                 className={`fixed ${activeTab === "Storefront" ? "bottom-20 right-4" : "bottom-5 right-5"} z-40 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full bg-gradient-to-r from-[#0f294a] via-[#1b3f72] to-[#7a1c2b] text-white flex items-center gap-2 shadow-2xl border-2 border-[#d4a574] hover:scale-105 transition duration-300 cursor-pointer`}
-                title="সাজগোজ Help (কল, WhatsApp ও শপিং)"
-                aria-label="Help খুলুন"
+                title="সাজগোজ Help ও সরাসরি লাইভ চ্যাট"
+                aria-label="Help ও লাইভ চ্যাট খুলুন"
               >
                 <span className="relative flex items-center justify-center text-xl leading-none">
-                  🤖
+                  💬
                   <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white animate-pulse"></span>
                 </span>
-                <span className="text-xs font-black tracking-wide">Help</span>
+                <span className="text-xs font-black tracking-wide">Help / চ্যাট</span>
+                {Number(customerSupportThread?.unreadByCustomer || 0) > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#dc2626] text-white text-[10px] font-black leading-none border border-white">
+                    {customerSupportThread.unreadByCustomer}
+                  </span>
+                )}
               </button>
             </>
           )}
