@@ -46,6 +46,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -71,6 +73,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,7 +111,9 @@ fun AdminProductsTab(
   categories: List<Category> = emptyList(),
   onAddClick: () -> Unit,
   onEditClick: (Product) -> Unit,
-  onDeleteClick: (String) -> Unit
+  onDeleteClick: (String) -> Unit,
+  onOpenBarcodeScanner: (() -> Unit)? = null,
+  onQuickUpdateStock: ((Product, Int) -> Unit)? = null
 ) {
   var searchQuery by remember { mutableStateOf("") }
   var selectedCategory by remember { mutableStateOf("All") }
@@ -245,6 +250,35 @@ fun AdminProductsTab(
                 color = AdminV2CyanDeep
               )
             }
+          }
+        }
+
+        if (onOpenBarcodeScanner != null) {
+          OutlinedButton(
+            onClick = onOpenBarcodeScanner,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, AdminV2CyanDeep),
+            colors = ButtonDefaults.outlinedButtonColors(
+              containerColor = Color(0xFFF0F9FF),
+              contentColor = AdminV2CyanDeep
+            ),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(min = 48.dp)
+              .testTag("product_barcode_scan_button")
+          ) {
+            Icon(
+              imageVector = Icons.Default.QrCodeScanner,
+              contentDescription = "বারকোড স্ক্যান করুন",
+              modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+              text = "বারকোড স্ক্যান → দ্রুত স্টক আপডেট",
+              fontSize = 12.sp,
+              fontWeight = FontWeight.ExtraBold
+            )
           }
         }
 
@@ -396,6 +430,9 @@ fun AdminProductsTab(
           ProductAdminRowCard(
             product = product,
             isConfirmingDelete = isConfirming,
+            onAdjustStock = if (onQuickUpdateStock != null) {
+              { nextStock -> onQuickUpdateStock(product, nextStock.coerceAtLeast(0)) }
+            } else null,
             onEditClick = { onEditClick(product) },
             onRequestDelete = {
               pendingDeleteId = if (isConfirming) null else product.id
@@ -452,6 +489,7 @@ private fun HealthFilterPill(
 private fun ProductAdminRowCard(
   product: Product,
   isConfirmingDelete: Boolean,
+  onAdjustStock: ((Int) -> Unit)? = null,
   onEditClick: () -> Unit,
   onRequestDelete: () -> Unit,
   onCancelDelete: () -> Unit,
@@ -680,6 +718,76 @@ private fun ProductAdminRowCard(
               tint = AdminV2Rose,
               modifier = Modifier.size(18.dp)
             )
+          }
+        }
+      }
+
+      if (onAdjustStock != null) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Text(
+            text = "কুইক স্টক পরিবর্তন:",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AdminInkSecondary
+          )
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+          ) {
+            IconButton(
+              onClick = { onAdjustStock((product.stock - 1).coerceAtLeast(0)) },
+              enabled = product.stock > 0,
+              modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .size(48.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFFFEF2F2))
+                .testTag("product_stock_minus_${product.id}")
+            ) {
+              Icon(
+                imageVector = Icons.Default.Remove,
+                contentDescription = "স্টক ১ কমান ${product.name}",
+                tint = AdminV2Rose,
+                modifier = Modifier.size(16.dp)
+              )
+            }
+
+            Surface(
+              shape = RoundedCornerShape(10.dp),
+              color = stockAccent.copy(alpha = 0.12f),
+              border = BorderStroke(1.dp, stockAccent.copy(alpha = 0.35f))
+            ) {
+              Text(
+                text = "${product.stock} পিস",
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = stockAccent,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+              )
+            }
+
+            IconButton(
+              onClick = { onAdjustStock(product.stock + 1) },
+              modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .size(48.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(AdminV2EmeraldSoft)
+                .testTag("product_stock_plus_${product.id}")
+            ) {
+              Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "স্টক ১ বাড়ান ${product.name}",
+                tint = AdminV2Emerald,
+                modifier = Modifier.size(16.dp)
+              )
+            }
           }
         }
       }

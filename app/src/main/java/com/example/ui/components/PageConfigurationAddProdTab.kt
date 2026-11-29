@@ -52,18 +52,17 @@ fun AddProductPageConfigControls(
   var activeGroup by remember { mutableStateOf(AddProdConfigGroup.COLORS_BG) }
 
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .horizontalScroll(rememberScrollState()),
-      horizontalArrangement = Arrangement.spacedBy(6.dp)
+    FlowRow(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
       AddProdConfigGroup.entries.forEach { grp ->
         val sel = grp == activeGroup
         Surface(
           shape = RoundedCornerShape(50),
-          color = if (sel) AdminV2CyanDeep else Color(0xFFF1F5F9),
-          border = BorderStroke(1.dp, if (sel) AdminV2CyanDeep else Color(0xFFCBD5E1)),
+          color = if (sel) AdminHubPrimaryRed else AdminHubCreamNested,
+          border = BorderStroke(1.2.dp, AdminHubRedBorder),
           modifier = Modifier
             .clip(RoundedCornerShape(50))
             .clickable { activeGroup = grp }
@@ -72,7 +71,7 @@ fun AddProductPageConfigControls(
             text = grp.label,
             fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold,
-            color = if (sel) Color.White else AdminInkPrimary,
+            color = if (sel) Color.White else AdminHubBlackText,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
           )
         }
@@ -110,21 +109,21 @@ fun AddProductPageConfigControls(
       }
 
       AddProdConfigGroup.TYPOGRAPHY -> {
-        Text("ফন্ট ফ্যামিলি (Font Family):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminInkPrimary)
+        Text("ফন্ট ফ্যামিলি (Font Family):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
           PAGE_FONT_CHOICES.forEach { (key, label) ->
             val sel = ap.fontFamily.equals(key, ignoreCase = true)
             Surface(
               shape = RoundedCornerShape(10.dp),
-              color = if (sel) AdminV2CyanDeep else Color(0xFFF8FAFC),
-              border = BorderStroke(1.dp, if (sel) AdminV2CyanDeep else Color(0xFFCBD5E1)),
+              color = if (sel) AdminHubPrimaryRed else AdminHubCreamNested,
+              border = BorderStroke(1.2.dp, AdminHubRedBorder),
               modifier = Modifier.clickable { onUpdate(ap.copy(fontFamily = key)) }
             ) {
               Text(
                 text = label,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (sel) Color.White else AdminInkPrimary,
+                color = if (sel) Color.White else AdminHubBlackText,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
               )
             }
@@ -191,7 +190,7 @@ fun AddProductPageConfigControls(
           onCheckedChange = { onUpdate(ap.copy(showChannelsStrip = it)) },
           testTag = "ap_show_channels_switch"
         )
-        Text("ফর্ম ব্লক পজিশন (Reorder Blocks):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminInkPrimary)
+        Text("ফর্ম ব্লক পজিশন (Reorder Blocks):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
         ap.blockOrder.forEachIndexed { idx, blkKey ->
           val isHidden = ap.hiddenBlocks.contains(blkKey)
           PageOrderItemRow(

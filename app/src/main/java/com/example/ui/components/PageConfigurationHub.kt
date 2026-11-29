@@ -101,15 +101,16 @@ fun PageConfigurationHub(
   Column(
     modifier = Modifier
       .fillMaxSize()
+      .background(AdminHubCreamBg)
       .verticalScroll(rememberScrollState()),
     verticalArrangement = Arrangement.spacedBy(12.dp)
   ) {
     // Master Developer Hub Banner
     Surface(
       shape = RoundedCornerShape(18.dp),
-      color = Color.White,
-      border = BorderStroke(1.2.dp, Color(0xFF7DD3FC)),
-      shadowElevation = 4.dp,
+      color = AdminHubCreamBg,
+      border = BorderStroke(1.8.dp, AdminHubRedBorder),
+      shadowElevation = 3.dp,
       modifier = Modifier
         .fillMaxWidth()
         .testTag("page_configuration_hub")
@@ -118,7 +119,7 @@ fun PageConfigurationHub(
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .background(adminIndigoSkyBrush())
+            .background(AdminHubCreamNested)
             .padding(horizontal = 14.dp, vertical = 12.dp),
           horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically
@@ -128,10 +129,10 @@ fun PageConfigurationHub(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.weight(1f)
           ) {
-            Icon(Icons.Default.Tune, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(Icons.Default.Tune, contentDescription = null, tint = AdminHubPrimaryRed, modifier = Modifier.size(22.dp))
             Column {
-              Text("Page Configuration (Developer Studio)", fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color.White)
-              Text("হোম পেজ, ডিটেলস পেজ, অ্যাড প্রোডাক্ট ও মাস্টার — লাইভ ভিউ সহ", fontSize = 11.sp, color = Color.White.copy(alpha = 0.9f))
+              Text("Page Configuration (Developer Studio)", fontSize = 15.sp, fontWeight = FontWeight.Black, color = AdminHubBlackText)
+              Text("হোম পেজ, ডিটেলস পেজ, অ্যাড প্রোডাক্ট ও মাস্টার — লাইভ ভিউ সহ", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AdminHubBlackText)
             }
           }
         }
@@ -145,7 +146,7 @@ fun PageConfigurationHub(
         ) {
           Button(
             onClick = { persist(draft) },
-            colors = ButtonDefaults.buttonColors(containerColor = AdminV2CyanDeep, contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(containerColor = AdminHubPrimaryRed, contentColor = Color.White),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
               .weight(1.2f)
@@ -160,48 +161,48 @@ fun PageConfigurationHub(
           OutlinedButton(
             onClick = { persist(PageConfiguration(), "ডিফল্ট কনফিগারেশন রিসেট করা হয়েছে") },
             shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, Color(0xFFEF4444)),
+            border = BorderStroke(1.5.dp, AdminHubRedBorder),
             modifier = Modifier
               .weight(0.8f)
               .heightIn(min = 48.dp)
               .testTag("page_config_reset_button")
           ) {
-            Icon(Icons.Default.Refresh, contentDescription = null, tint = Color(0xFFDC2626), modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.Refresh, contentDescription = null, tint = AdminHubBlackText, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(4.dp))
-            Text("রিসেট", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFDC2626))
+            Text("রিসেট", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
           }
         }
       }
     }
 
-    // 4 Primary Tabs
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .horizontalScroll(rememberScrollState()),
-      horizontalArrangement = Arrangement.spacedBy(8.dp)
+    // Wrapped Primary Tabs (never clipped on mobile)
+    @OptIn(ExperimentalLayoutApi::class)
+    FlowRow(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
       PageConfigMainTab.entries.forEach { tab ->
         val sel = tab == activeTab
         Surface(
-          shape = RoundedCornerShape(14.dp),
-          color = if (sel) AdminV2CyanDeep else Color.White,
-          border = BorderStroke(1.2.dp, if (sel) AdminV2CyanDeep else Color(0xFFCBD5E1)),
+          shape = RoundedCornerShape(12.dp),
+          color = if (sel) AdminHubPrimaryRed else AdminHubCreamNested,
+          border = BorderStroke(1.5.dp, AdminHubRedBorder),
           modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(12.dp))
             .clickable { activeTab = tab }
             .testTag("page_config_tab_${tab.name.lowercase()}")
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
           ) {
             Text(
               text = tab.title,
-              fontSize = 12.5.sp,
+              fontSize = 12.sp,
               fontWeight = FontWeight.ExtraBold,
-              color = if (sel) Color.White else AdminInkPrimary
+              color = if (sel) Color.White else AdminHubBlackText
             )
           }
         }
@@ -243,8 +244,8 @@ fun PageConfigurationHub(
       fun ControlsSection() {
         Surface(
           shape = RoundedCornerShape(16.dp),
-          color = Color.White,
-          border = BorderStroke(1.dp, Color(0xFFD6E8F5)),
+          color = AdminHubCreamBg,
+          border = BorderStroke(1.5.dp, AdminHubRedBorder),
           modifier = Modifier.fillMaxWidth()
         ) {
           Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -331,21 +332,21 @@ private fun MasterSystemConfigTab(
 ) {
   val m = pc.master
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Text("গ্লোবাল ফন্ট নির্বাচন (One-Click Apply to Both Pages):", fontSize = 12.5.sp, fontWeight = FontWeight.Black, color = AdminInkPrimary)
+    Text("গ্লোবাল ফন্ট নির্বাচন (One-Click Apply to Both Pages):", fontSize = 12.5.sp, fontWeight = FontWeight.Black, color = AdminHubBlackText)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
       PAGE_FONT_CHOICES.forEach { (key, label) ->
         val sel = m.globalFontFamily.equals(key, ignoreCase = true)
         Surface(
           shape = RoundedCornerShape(10.dp),
-          color = if (sel) AdminV2CyanDeep else Color(0xFFF8FAFC),
-          border = BorderStroke(1.dp, if (sel) AdminV2CyanDeep else Color(0xFFCBD5E1)),
+          color = if (sel) AdminHubPrimaryRed else AdminHubCreamNested,
+          border = BorderStroke(1.2.dp, AdminHubRedBorder),
           modifier = Modifier.clickable { onApplyFontEverywhere(key) }
         ) {
           Text(
             text = label,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
-            color = if (sel) Color.White else AdminInkPrimary,
+            color = if (sel) Color.White else AdminHubBlackText,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
           )
         }
@@ -413,8 +414,8 @@ private fun DeveloperJsonEditorTab(
 
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-      Icon(Icons.Default.Code, contentDescription = null, tint = AdminV2CyanDeep, modifier = Modifier.size(18.dp))
-      Text("Developer JSON Schema (Web ↔ Android Sync Ready)", fontSize = 12.5.sp, fontWeight = FontWeight.Black, color = AdminInkPrimary)
+      Icon(Icons.Default.Code, contentDescription = null, tint = AdminHubPrimaryRed, modifier = Modifier.size(18.dp))
+      Text("Developer JSON Schema (Web ↔ Android Sync Ready)", fontSize = 12.5.sp, fontWeight = FontWeight.Black, color = AdminHubBlackText)
     }
 
     OutlinedTextField(
@@ -422,7 +423,8 @@ private fun DeveloperJsonEditorTab(
       onValueChange = onJsonChange,
       minLines = 10,
       maxLines = 16,
-      textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp),
+      textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = AdminHubBlackText),
+      colors = creamOutlinedTextFieldColors(),
       shape = RoundedCornerShape(12.dp),
       modifier = Modifier
         .fillMaxWidth()
@@ -439,17 +441,18 @@ private fun DeveloperJsonEditorTab(
           clipboard.setText(AnnotatedString(rawJson))
           copied = true
         },
+        border = BorderStroke(1.2.dp, AdminHubRedBorder),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.weight(1f).heightIn(min = 48.dp)
       ) {
-        Icon(if (copied) Icons.Default.Check else Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+        Icon(if (copied) Icons.Default.Check else Icons.Default.ContentCopy, contentDescription = null, tint = AdminHubBlackText, modifier = Modifier.size(16.dp))
         Spacer(modifier = Modifier.width(6.dp))
-        Text(if (copied) "কপি হয়েছে!" else "Copy JSON", fontWeight = FontWeight.Bold)
+        Text(if (copied) "কপি হয়েছে!" else "Copy JSON", fontWeight = FontWeight.Bold, color = AdminHubBlackText)
       }
 
       Button(
         onClick = onImportJson,
-        colors = ButtonDefaults.buttonColors(containerColor = AdminV2CyanDeep, contentColor = Color.White),
+        colors = ButtonDefaults.buttonColors(containerColor = AdminHubPrimaryRed, contentColor = Color.White),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("import_json_apply_btn")
       ) {

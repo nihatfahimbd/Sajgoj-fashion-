@@ -88,6 +88,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
+import com.example.ui.components.WalletHistoryVariant
+import com.example.ui.components.WalletHistoryView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -910,67 +912,15 @@ fun CustomerProfileScreen(
             }
 
             item {
-              Text(
-                text = "📜 Wallet লেনদেনের ইতিহাস (${managedProfile?.walletHistory?.size ?: 0})",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Black,
-                color = RoyalMaroon
+              WalletHistoryView(
+                transactions = managedProfile?.walletHistory.orEmpty(),
+                variant = WalletHistoryVariant.CUSTOMER,
+                emptyMessage = "এখনও কোনো Wallet লেনদেন হয়নি। অর্ডার ক্যান্সেল/রিটার্ন রিফান্ড বা অ্যাডমিন ক্রেডিট হলে এখানে দেখাবে।",
+                onOrderClick = { oid ->
+                  val matched = orders.find { it.id == oid }
+                  if (matched != null) onOpenOrderInvoice(matched) else selectedTab = CustomerProfileTab.ORDERS
+                }
               )
-            }
-
-            val wHistory = managedProfile?.walletHistory.orEmpty()
-            if (wHistory.isEmpty()) {
-              item {
-                Card(
-                  shape = RoundedCornerShape(14.dp),
-                  colors = CardDefaults.cardColors(containerColor = Color.White),
-                  border = BorderStroke(1.dp, BorderGold),
-                  modifier = Modifier.fillMaxWidth()
-                ) {
-                  Text(
-                    text = "এখনও কোনো Wallet লেনদেন হয়নি।",
-                    fontSize = 12.5.sp,
-                    color = Color(0xFF64748B),
-                    modifier = Modifier.padding(16.dp)
-                  )
-                }
-              }
-            } else {
-              items(wHistory, key = { it.id.ifBlank { "${it.timestampMs}_${it.amount}" } }) { tx ->
-                val isDebit = tx.type == "debit"
-                Card(
-                  shape = RoundedCornerShape(12.dp),
-                  colors = CardDefaults.cardColors(containerColor = Color.White),
-                  border = BorderStroke(1.dp, BorderGold.copy(alpha = 0.7f)),
-                  modifier = Modifier.fillMaxWidth()
-                ) {
-                  Row(
-                    modifier = Modifier
-                      .fillMaxWidth()
-                      .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                  ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                      Text(tx.note.ifBlank { tx.type }, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = DarkEspresso)
-                      val dtStr = remember(tx.timestampMs) {
-                        if (tx.timestampMs > 0L) {
-                          SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date(tx.timestampMs))
-                        } else ""
-                      }
-                      if (dtStr.isNotBlank()) {
-                        Text(dtStr, fontSize = 10.5.sp, color = Color(0xFF64748B))
-                      }
-                    }
-                    Text(
-                      text = if (isDebit) "-৳${tx.amount}" else "+৳${tx.amount}",
-                      fontSize = 14.sp,
-                      fontWeight = FontWeight.Black,
-                      color = if (isDebit) AccentRed else AccentGreen
-                    )
-                  }
-                }
-              }
             }
 
             // Customer Password Change Card

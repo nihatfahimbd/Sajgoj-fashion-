@@ -76,6 +76,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import com.example.data.model.BannerItem
+import com.example.data.model.BlockCustomStyle
 import com.example.data.model.CartItem
 import com.example.data.model.Category
 import com.example.data.model.ComboPack
@@ -106,7 +107,9 @@ import com.example.ui.components.StorefrontCompactSearchStrip
 import com.example.ui.components.StorefrontReelsBlockCard
 import com.example.ui.components.VoucherCenterDialog
 import com.example.ui.components.orderCategoriesByHomePage
+import com.example.ui.components.resolveBlockCustomStyle
 import com.example.ui.components.resolveBlockGridConfig
+import com.example.ui.components.resolvePageFontFamily
 import com.example.ui.sortStorefrontProducts
 import com.example.ui.theme.AccentGreen
 import com.example.ui.theme.AntiqueGold
@@ -695,6 +698,7 @@ fun StorefrontScreen(
                       if (hp.showVoucherStrip) {
                         VoucherStripCard(
                           homePage = hp,
+                          customStyle = sec.customStyle,
                           onOpenVoucher = { tab ->
                             voucherCenterTab = tab
                             showVoucherCenter = true
@@ -708,6 +712,7 @@ fun StorefrontScreen(
                           categories = categories,
                           selectedCategory = selectedCategory,
                           homePage = hp,
+                          customStyle = sec.customStyle,
                           onCategorySelected = onCategorySelected
                         )
                       }
@@ -753,14 +758,17 @@ fun StorefrontScreen(
             } else if (section.type == "google_map") {
               if (config.showGoogleMap && !mapRenderedInFooter) {
                 item(key = "sec_${section.id}") {
-                  StorefrontGoogleMapCard(config = config)
+                  StorefrontGoogleMapCard(config = config, customStyle = section.customStyle)
                 }
               }
             } else if (section.type == "footer_block") {
               item(key = "sec_${section.id}") {
+                val mapCustomStyle = homeSections.find { it.type == "google_map" }?.customStyle ?: BlockCustomStyle()
                 StorefrontFooterCard(
                   config = config,
                   showGoogleMapAboveCopyright = config.showGoogleMap && mapSectionEnabled,
+                  customStyle = section.customStyle,
+                  mapCustomStyle = mapCustomStyle,
                   onOpenTopic = { topic -> onOpenFooterTopic(topic) },
                   onOpenWhatsApp = { openWhatsApp() }
                 )
@@ -1097,20 +1105,15 @@ private fun StorefrontProductBlockCard(
     "best_deals" -> "DEAL"
     else -> null
   }
-  val blockBg = if (design.useCustomBlockBg) parseColorHex(design.blockBgColor, Color.White) else Color.White
-  val blockBorder = if (design.useCustomBlockBg) parseColorHex(design.blockBorderColor, BorderGold) else BorderGold.copy(alpha = 0.7f)
-  val titleBg = parseColorHex(design.blockTitleBg, NavyBlue)
-  val titleText = parseColorHex(design.blockTitleText, Color.White)
-  val seeMoreBg = parseColorHex(design.seeMoreBg, NavyBlue)
-  val seeMoreText = parseColorHex(design.seeMoreText, Color.White)
-  val blockRadius = homePage.blockRadiusPx.coerceIn(0, 32).dp
-  val blockBorderW = homePage.blockBorderWidthPx.coerceIn(0, 4).dp
+  val bs = remember(section.customStyle, design, homePage) {
+    resolveBlockCustomStyle(section.customStyle, design, homePage)
+  }
   val headerPillShape = RoundedCornerShape(homePage.blockHeaderRadiusPx.coerceIn(0, 32).dp)
 
   Surface(
-    shape = RoundedCornerShape(blockRadius),
-    color = blockBg,
-    border = if (blockBorderW > 0.dp) BorderStroke(blockBorderW, blockBorder) else null,
+    shape = RoundedCornerShape(bs.radius),
+    color = bs.bgColor,
+    border = if (bs.borderWidth > 0.dp) BorderStroke(bs.borderWidth, bs.borderColor) else null,
     shadowElevation = 1.dp,
     modifier = Modifier
       .fillMaxWidth()
@@ -1125,7 +1128,7 @@ private fun StorefrontProductBlockCard(
       val titlePill: @Composable () -> Unit = {
         Surface(
           shape = headerPillShape,
-          color = titleBg,
+          color = bs.titleBgColor,
           shadowElevation = 2.dp
         ) {
           Row(
@@ -1133,12 +1136,13 @@ private fun StorefrontProductBlockCard(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp)
           ) {
-            Text(text = section.icon.ifBlank { "✨" }, fontSize = 14.sp, color = titleText)
+            Text(text = section.icon.ifBlank { "✨" }, fontSize = bs.titleSize, color = bs.titleColor)
             Text(
               text = section.title,
-              fontSize = 14.sp,
+              fontFamily = bs.fontFamily,
+              fontSize = bs.titleSize,
               fontWeight = FontWeight.Black,
-              color = titleText,
+              color = bs.titleColor,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis
             )
@@ -1155,7 +1159,7 @@ private fun StorefrontProductBlockCard(
               Surface(
                 shape = headerPillShape,
                 color = CreamSurface,
-                border = BorderStroke(1.dp, NavyBlue.copy(alpha = 0.35f)),
+                border = BorderStroke(1.dp, bs.accentColor.copy(alpha = 0.45f)),
                 modifier = Modifier
                   .clip(headerPillShape)
                   .clickable { onOpenFullCollection() }
@@ -1163,16 +1167,17 @@ private fun StorefrontProductBlockCard(
               ) {
                 Text(
                   text = "সকল ফিল্টার ›",
+                  fontFamily = bs.fontFamily,
                   fontSize = 10.sp,
                   fontWeight = FontWeight.Bold,
-                  color = NavyBlue,
+                  color = bs.accentColor,
                   modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                 )
               }
             }
             Surface(
               shape = headerPillShape,
-              color = seeMoreBg,
+              color = bs.accentColor,
               shadowElevation = 2.dp,
               modifier = Modifier
                 .clip(headerPillShape)
@@ -1181,9 +1186,10 @@ private fun StorefrontProductBlockCard(
             ) {
               Text(
                 text = if (isExpanded) "কম দেখুন ▴" else "আরো দেখুন ›",
+                fontFamily = bs.fontFamily,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Black,
-                color = seeMoreText,
+                color = bs.seeMoreTextColor,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
               )
             }
@@ -1205,6 +1211,17 @@ private fun StorefrontProductBlockCard(
           Spacer(modifier = Modifier.width(8.dp))
           actionsRow()
         }
+      }
+
+      if (section.subtitle.isNotBlank()) {
+        Text(
+          text = section.subtitle,
+          fontFamily = bs.fontFamily,
+          fontSize = bs.textSize,
+          color = bs.textColor,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis
+        )
       }
 
       // Live B2G1 cart progress pill (counts strictly Admin-selected eligible items)
@@ -1364,16 +1381,27 @@ private fun CardShapePromo(
   section: HomeSectionConfig,
   onClick: () -> Unit
 ) {
+  val cs = section.customStyle
+  val promoShape = RoundedCornerShape((if (cs.radiusPx >= 0) cs.radiusPx else 16).coerceIn(0, 36).dp)
+  val promoBorderW = (if (cs.borderWidthPx >= 0) cs.borderWidthPx else 2).coerceIn(0, 8).dp
+  val promoBorderCol = cs.borderColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, AntiqueGold) } ?: AntiqueGold
+  val customBg = cs.bgColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, RoyalMaroon) }
+  val promoFont = if (cs.fontFamily.isNotBlank()) resolvePageFontFamily(cs.fontFamily) else null
+  val titleCol = cs.titleColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.White) } ?: Color.White
+  val textCol = cs.textColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, CreamSurface) } ?: CreamSurface
+  val accentCol = cs.accentColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, AntiqueGold) } ?: AntiqueGold
+  val titleSz = (if (cs.titleSizePx in 10..32) cs.titleSizePx else 15).sp
+  val textSz = (if (cs.textSizePx in 9..24) cs.textSizePx else 11).sp
+
   Box(
     modifier = Modifier
       .fillMaxWidth()
-      .clip(RoundedCornerShape(16.dp))
-      .background(
-        Brush.horizontalGradient(
-          listOf(RoyalMaroon, DarkEspresso, Color(0xFF4A0E0E))
-        )
+      .clip(promoShape)
+      .then(
+        if (customBg != null) Modifier.background(customBg)
+        else Modifier.background(Brush.horizontalGradient(listOf(RoyalMaroon, DarkEspresso, Color(0xFF4A0E0E))))
       )
-      .border(1.5.dp, AntiqueGold, RoundedCornerShape(16.dp))
+      .then(if (promoBorderW > 0.dp) Modifier.border(promoBorderW, promoBorderCol, promoShape) else Modifier)
       .clickable { onClick() }
       .padding(14.dp)
       .testTag("promo_banner_${section.id}")
@@ -1390,28 +1418,31 @@ private fun CardShapePromo(
         if (section.badge.isNotBlank()) {
           Surface(
             shape = RoundedCornerShape(8.dp),
-            color = AntiqueGold
+            color = accentCol
           ) {
             Text(
               text = section.badge,
+              fontFamily = promoFont,
               fontSize = 9.sp,
               fontWeight = FontWeight.Black,
-              color = DarkEspresso,
+              color = if (cs.accentColor.isNotBlank()) Color.White else DarkEspresso,
               modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
             )
           }
         }
         Text(
           text = "${section.icon} ${section.title}",
-          fontSize = 15.sp,
+          fontFamily = promoFont,
+          fontSize = titleSz,
           fontWeight = FontWeight.Black,
-          color = Color.White
+          color = titleCol
         )
         if (section.subtitle.isNotBlank()) {
           Text(
             text = section.subtitle,
-            fontSize = 11.sp,
-            color = CreamSurface,
+            fontFamily = promoFont,
+            fontSize = textSz,
+            color = textCol,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
           )
@@ -1422,13 +1453,14 @@ private fun CardShapePromo(
 
       Surface(
         shape = RoundedCornerShape(12.dp),
-        color = AntiqueGold
+        color = accentCol
       ) {
         Text(
           text = "${section.bannerButtonText.ifBlank { "অফার দেখুন" }} →",
+          fontFamily = promoFont,
           fontSize = 11.sp,
           fontWeight = FontWeight.Black,
-          color = DarkEspresso,
+          color = if (cs.accentColor.isNotBlank()) Color.White else DarkEspresso,
           modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
         )
       }
@@ -1439,18 +1471,24 @@ private fun CardShapePromo(
 @Composable
 private fun VoucherStripCard(
   homePage: HomePageConfig = HomePageConfig(),
+  customStyle: BlockCustomStyle = BlockCustomStyle(),
   onOpenVoucher: (String) -> Unit
 ) {
   if (!homePage.showVoucherStrip) return
 
-  val borderW = homePage.voucherBorderWidthPx.coerceIn(0, 4).dp
-  val blockRadius = homePage.voucherRadiusPx.coerceIn(0, 32).dp
-  val innerBg = parseColorHex(homePage.voucherInnerBg, Color(0xFFF97316))
-  val innerBorder = parseColorHex(homePage.voucherInnerBorder, Color.White)
-  val amtCol = parseColorHex(homePage.voucherAmountColor, Color.Black)
-  val subCol = parseColorHex(homePage.voucherSubColor, Color.Black)
-  val ctaStart = parseColorHex(homePage.voucherCtaBg, Color(0xFF0B0F19))
-  val ctaEnd = parseColorHex(homePage.voucherCtaBgEnd, ctaStart)
+  val borderW = (if (customStyle.borderWidthPx >= 0) customStyle.borderWidthPx else homePage.voucherBorderWidthPx).coerceIn(0, 8).dp
+  val blockRadius = (if (customStyle.radiusPx >= 0) customStyle.radiusPx else homePage.voucherRadiusPx).coerceIn(0, 36).dp
+  val innerBg = customStyle.bgColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFFF97316)) }
+    ?: parseColorHex(homePage.voucherInnerBg, Color(0xFFF97316))
+  val innerBorder = customStyle.borderColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.White) }
+    ?: parseColorHex(homePage.voucherInnerBorder, Color.White)
+  val amtCol = customStyle.titleColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.Black) }
+    ?: parseColorHex(homePage.voucherAmountColor, Color.Black)
+  val subCol = customStyle.textColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.Black) }
+    ?: parseColorHex(homePage.voucherSubColor, Color.Black)
+  val ctaStart = customStyle.accentColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFF0B0F19)) }
+    ?: parseColorHex(homePage.voucherCtaBg, Color(0xFF0B0F19))
+  val ctaEnd = if (customStyle.accentColor.isNotBlank()) ctaStart else parseColorHex(homePage.voucherCtaBgEnd, ctaStart)
   val ctaText = parseColorHex(homePage.voucherCtaText, Color.White)
   val ctaBorder = parseColorHex(homePage.voucherCtaBorder, Color.White)
   val ctaRadius = homePage.voucherCtaRadiusPx.coerceIn(0, 32).dp
@@ -1541,15 +1579,18 @@ private fun CategorySliderCard(
   categories: List<Category>,
   selectedCategory: String,
   homePage: HomePageConfig = HomePageConfig(),
+  customStyle: BlockCustomStyle = BlockCustomStyle(),
   onCategorySelected: (String) -> Unit
 ) {
   if (!homePage.showCategorySlider) return
 
-  val blockStart = parseColorHex(homePage.catSliderBlockBg, Color.White)
-  val blockEnd = parseColorHex(homePage.catSliderBlockBgEnd, blockStart)
-  val blockBorder = parseColorHex(homePage.catSliderBlockBorder, Color.White)
-  val blockRadius = homePage.catSliderBlockRadiusPx.coerceIn(0, 32).dp
-  val blockBorderW = homePage.catSliderBorderWidthPx.coerceIn(0, 4).dp
+  val customBlockBg = customStyle.bgColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.White) }
+  val blockStart = customBlockBg ?: parseColorHex(homePage.catSliderBlockBg, Color.White)
+  val blockEnd = customBlockBg ?: parseColorHex(homePage.catSliderBlockBgEnd, blockStart)
+  val blockBorder = customStyle.borderColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.White) }
+    ?: parseColorHex(homePage.catSliderBlockBorder, Color.White)
+  val blockRadius = (if (customStyle.radiusPx >= 0) customStyle.radiusPx else homePage.catSliderBlockRadiusPx).coerceIn(0, 36).dp
+  val blockBorderW = (if (customStyle.borderWidthPx >= 0) customStyle.borderWidthPx else homePage.catSliderBorderWidthPx).coerceIn(0, 8).dp
   val cardStart = parseColorHex(homePage.catCardBg, Color(0xFFFF7B7B))
   val cardEnd = parseColorHex(homePage.catCardBgEnd, cardStart)
   val cardBorder = parseColorHex(homePage.catCardBorder, Color.White)
@@ -1557,8 +1598,10 @@ private fun CategorySliderCard(
   val iconBoxBg = parseColorHex(homePage.catIconBoxBg, Color.White)
   val iconBoxBorder = parseColorHex(homePage.catIconBoxBorder, Color.White)
   val labelBg = parseColorHex(homePage.catLabelBg, Color.White)
-  val textColor = parseColorHex(homePage.catTextColor, Color.Black)
-  val badgeBg = parseColorHex(homePage.catBadgeBg, Color(0xFF0B0F19))
+  val textColor = customStyle.textColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.Black) }
+    ?: parseColorHex(homePage.catTextColor, Color.Black)
+  val badgeBg = customStyle.accentColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFF0B0F19)) }
+    ?: parseColorHex(homePage.catBadgeBg, Color(0xFF0B0F19))
   val badgeText = parseColorHex(homePage.catBadgeText, Color.White)
   val activeBorder = parseColorHex(homePage.catActiveBorderColor, Color.Black)
 
@@ -1850,6 +1893,8 @@ private fun EmptySearchResultBox() {
 private fun StorefrontFooterCard(
   config: StoreConfig,
   showGoogleMapAboveCopyright: Boolean = false,
+  customStyle: BlockCustomStyle = BlockCustomStyle(),
+  mapCustomStyle: BlockCustomStyle = BlockCustomStyle(),
   onOpenTopic: (String) -> Unit = {},
   onOpenWhatsApp: () -> Unit = {}
 ) {
@@ -1857,14 +1902,19 @@ private fun StorefrontFooterCard(
   var showMapPreviewDialog by remember { mutableStateOf(false) }
   val hp = config.pageConfig.homePage
 
-  val fBgStart = parseColorHex(hp.footerBg, Color.White)
-  val fBgEnd = parseColorHex(hp.footerBgEnd, Color(0xFFBAE6FD))
-  val fBorder = parseColorHex(hp.footerBorderColor, Color.White)
-  val fBorderW = hp.footerBorderWidthPx.coerceIn(0, 4).dp
-  val fRadius = hp.footerRadiusPx.coerceIn(0, 32).dp
-  val fText = parseColorHex(hp.footerTextColor, Color.Black)
-  val fHeading = parseColorHex(hp.footerHeadingColor, Color.Black)
-  val fLink = parseColorHex(hp.footerLinkColor, RoyalMaroon)
+  val customFooterBg = customStyle.bgColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.White) }
+  val fBgStart = customFooterBg ?: parseColorHex(hp.footerBg, Color.White)
+  val fBgEnd = customFooterBg ?: parseColorHex(hp.footerBgEnd, Color(0xFFBAE6FD))
+  val fBorder = customStyle.borderColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.White) }
+    ?: parseColorHex(hp.footerBorderColor, Color.White)
+  val fBorderW = (if (customStyle.borderWidthPx >= 0) customStyle.borderWidthPx else hp.footerBorderWidthPx).coerceIn(0, 8).dp
+  val fRadius = (if (customStyle.radiusPx >= 0) customStyle.radiusPx else hp.footerRadiusPx).coerceIn(0, 36).dp
+  val fText = customStyle.textColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.Black) }
+    ?: parseColorHex(hp.footerTextColor, Color.Black)
+  val fHeading = customStyle.titleColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.Black) }
+    ?: parseColorHex(hp.footerHeadingColor, Color.Black)
+  val fLink = customStyle.accentColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, RoyalMaroon) }
+    ?: parseColorHex(hp.footerLinkColor, RoyalMaroon)
 
   val tBgStart = parseColorHex(hp.trustCardBg, Color(0xFFF87171))
   val tBgEnd = parseColorHex(hp.trustCardBgEnd, Color(0xFFEF4444))
@@ -2189,7 +2239,7 @@ private fun StorefrontFooterCard(
     }
 
     if (showGoogleMapAboveCopyright && config.showGoogleMap) {
-      StorefrontGoogleMapCard(config = config, insideFooter = true)
+      StorefrontGoogleMapCard(config = config, insideFooter = true, customStyle = mapCustomStyle)
     }
 
     // Copyright Bar
@@ -2341,16 +2391,25 @@ private fun openStoreGoogleMap(context: Context, config: StoreConfig, directions
 @Composable
 private fun StorefrontGoogleMapCard(
   config: StoreConfig,
-  insideFooter: Boolean = false
+  insideFooter: Boolean = false,
+  customStyle: BlockCustomStyle = BlockCustomStyle()
 ) {
   val context = LocalContext.current
   var showLiveMapDialog by remember { mutableStateOf(false) }
   val embedUrl = remember(config.googleMapQuery, config.address) { buildStoreMapEmbedUrl(config) }
+  val mapBg = customStyle.bgColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.White) } ?: Color.White
+  val mapBorder = customStyle.borderColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, BorderGold) } ?: BorderGold
+  val mapBorderW = (if (customStyle.borderWidthPx >= 0) customStyle.borderWidthPx else 1).coerceIn(0, 8).dp
+  val mapRadius = (if (customStyle.radiusPx >= 0) customStyle.radiusPx else 16).coerceIn(0, 36).dp
+  val mapFont = if (customStyle.fontFamily.isNotBlank()) resolvePageFontFamily(customStyle.fontFamily) else null
+  val mapTitleCol = customStyle.titleColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, DarkEspresso) } ?: DarkEspresso
+  val mapTextCol = customStyle.textColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, DarkEspresso.copy(alpha = 0.82f)) } ?: DarkEspresso.copy(alpha = 0.82f)
+  val mapAccentCol = customStyle.accentColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, NavyBlue) } ?: NavyBlue
 
   Surface(
-    shape = RoundedCornerShape(16.dp),
-    color = Color.White,
-    border = BorderStroke(1.2.dp, BorderGold),
+    shape = RoundedCornerShape(mapRadius),
+    color = mapBg,
+    border = if (mapBorderW > 0.dp) BorderStroke(mapBorderW, mapBorder) else null,
     shadowElevation = 2.dp,
     modifier = Modifier
       .fillMaxWidth()
@@ -2372,29 +2431,33 @@ private fun StorefrontGoogleMapCard(
         ) {
           Text(
             text = "📍 Google Map Location",
+            fontFamily = mapFont,
             fontSize = 10.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = RoyalMaroon
+            color = if (customStyle.accentColor.isNotBlank()) mapAccentCol else RoyalMaroon
           )
           Text(
             text = "আমাদের শোরুমে সরাসরি আসুন",
-            fontSize = 13.5.sp,
+            fontFamily = mapFont,
+            fontSize = (if (customStyle.titleSizePx in 10..32) customStyle.titleSizePx else 14).sp,
             fontWeight = FontWeight.Black,
-            color = DarkEspresso,
+            color = mapTitleCol,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
           )
           Text(
             text = config.address,
-            fontSize = 11.sp,
+            fontFamily = mapFont,
+            fontSize = (if (customStyle.textSizePx in 9..24) customStyle.textSizePx else 11).sp,
             fontWeight = FontWeight.SemiBold,
-            color = DarkEspresso.copy(alpha = 0.82f),
+            color = mapTextCol,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             lineHeight = 14.sp
           )
           Text(
             text = "🕒 ১০:০০–২১:৩০ • 📞 ${config.phone}",
+            fontFamily = mapFont,
             fontSize = 10.5.sp,
             fontWeight = FontWeight.SemiBold,
             color = AntiqueGoldDark,

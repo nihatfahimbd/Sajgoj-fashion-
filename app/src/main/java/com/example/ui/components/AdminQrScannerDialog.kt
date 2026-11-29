@@ -43,8 +43,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -59,6 +61,7 @@ import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -73,6 +76,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -89,6 +93,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -110,11 +115,21 @@ import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
+private data class StockScanLogEntry(
+  val productName: String,
+  val sku: String,
+  val oldStock: Int,
+  val newStock: Int,
+  val reason: String
+)
+
 @Composable
 fun AdminQrScannerDialog(
   products: List<Product>,
   orders: List<Order>,
   posInventory: Map<String, PosInventoryItem> = emptyMap(),
+  initialStockUpdateMode: Boolean = false,
+  onUpdateProductStock: ((Product, Int) -> Unit)? = null,
   onDismiss: () -> Unit,
   onEditProduct: (Product) -> Unit,
   onViewInvoice: (Order) -> Unit,
@@ -153,12 +168,34 @@ fun AdminQrScannerDialog(
   var cameraErrorMessage by remember { mutableStateOf<String?>(null) }
   var boundCamera by remember { mutableStateOf<Camera?>(null) }
 
+  var stockScanMode by remember(initialStockUpdateMode) { mutableStateOf("PROMPT") }
+  var autoStepQty by remember { mutableIntStateOf(1) }
+  var autoAppliedBanner by remember { mutableStateOf<String?>(null) }
+  var recentStockUpdates by remember { mutableStateOf<List<StockScanLogEntry>>(emptyList()) }
+
+  val applyQuickStockUpdate: (Product, Int, String) -> Unit = { targetProduct, nextStock, reason ->
+    val safeNext = nextStock.coerceAtLeast(0)
+    val liveProd = products.find { it.id == targetProduct.id } ?: targetProduct
+    onUpdateProductStock?.invoke(liveProd, safeNext)
+    recentStockUpdates = (listOf(
+      StockScanLogEntry(
+        productName = liveProd.name,
+        sku = liveProd.sku.ifBlank { liveProd.id },
+        oldStock = liveProd.stock,
+        newStock = safeNext,
+        reason = reason
+      )
+    ) + recentStockUpdates).take(6)
+    onShowToast("${liveProd.name}: স্টক ${liveProd.stock} → $safeNext পিস আপডেট হয়েছে ✓")
+  }
+
   val performLookup: (String, Boolean) -> Unit = { code, fromCamera ->
     val clean = code.trim()
     if (clean.isNotEmpty()) {
       rawScannedValue = clean
       val resolved = AdminQrLookupHelper.lookup(clean, products, orders)
       lookupResult = resolved
+      autoAppliedBanner = null
       if (fromCamera) {
         torchEnabled = false
         boundCamera?.cameraControl?.enableTorch(false)
@@ -166,8 +203,20 @@ fun AdminQrScannerDialog(
       when (resolved) {
         is AdminQrLookupResult.OrderMatch ->
           onShowToast("অর্ডার #${resolved.order.id} পাওয়া গেছে")
-        is AdminQrLookupResult.ProductMatch ->
-          onShowToast("প্রোডাক্ট পাওয়া গেছে: ${resolved.product.name}")
+        is AdminQrLookupResult.ProductMatch -> {
+          val liveProd = products.find { it.id == resolved.product.id } ?: resolved.product
+          if (onUpdateProductStock != null && stockScanMode == "AUTO_IN") {
+            val nextStock = liveProd.stock + autoStepQty
+            applyQuickStockUpdate(liveProd, nextStock, "অটো +$autoStepQty")
+            autoAppliedBanner = "অটো স্টক আপডেট: ${liveProd.stock} → $nextStock পিস (+$autoStepQty)"
+          } else if (onUpdateProductStock != null && stockScanMode == "AUTO_OUT") {
+            val nextStock = (liveProd.stock - autoStepQty).coerceAtLeast(0)
+            applyQuickStockUpdate(liveProd, nextStock, "অটো -$autoStepQty")
+            autoAppliedBanner = "অটো স্টক আপডেট: ${liveProd.stock} → $nextStock পিস (-$autoStepQty)"
+          } else {
+            onShowToast("প্রোডাক্ট পাওয়া গেছে: ${liveProd.name}")
+          }
+        }
         is AdminQrLookupResult.NotFound ->
           onShowToast("কোড '$clean' এর সাথে কোনো পণ্য বা অর্ডার মেলেনি")
       }
@@ -227,13 +276,21 @@ fun AdminQrScannerDialog(
               }
               Column {
                 Text(
-                  text = "অ্যাডমিন QR ও বারকোড স্ক্যানার",
+                  text = if (initialStockUpdateMode) {
+                    "বারকোড স্ক্যান — দ্রুত স্টক আপডেট"
+                  } else {
+                    "অ্যাডমিন QR ও বারকোড স্ক্যানার"
+                  },
                   fontSize = 15.5.sp,
                   fontWeight = FontWeight.Black,
                   color = Color.White
                 )
                 Text(
-                  text = "প্রোডাক্ট SKU বা পার্সেল ট্র্যাকিং QR মুহূর্তেই দেখুন",
+                  text = if (initialStockUpdateMode) {
+                    "প্রোডাক্ট লেবেল স্ক্যান করে মুহূর্তেই স্টক বাড়ান বা কমান"
+                  } else {
+                    "প্রোডাক্ট SKU বা পার্সেল ট্র্যাকিং QR মুহূর্তেই দেখুন"
+                  },
                   fontSize = 11.sp,
                   color = Color.White.copy(alpha = 0.92f)
                 )
@@ -264,6 +321,100 @@ fun AdminQrScannerDialog(
             .padding(16.dp),
           verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+          // 0. Quick Stock Scan Mode Strip (when stock updates are supported)
+          if (onUpdateProductStock != null) {
+            Surface(
+              shape = RoundedCornerShape(16.dp),
+              color = AdminV2IceSurface,
+              border = BorderStroke(1.dp, AdminCardBorderWarm),
+              modifier = Modifier.fillMaxWidth()
+            ) {
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+              ) {
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                  horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                  val modes = listOf(
+                    Triple("PROMPT", "🎛️ কাস্টম এডিট", AdminV2CyanDeep),
+                    Triple("AUTO_IN", "📥 অটো +$autoStepQty", AdminV2Emerald),
+                    Triple("AUTO_OUT", "📤 অটো -$autoStepQty", AdminV2Rose)
+                  )
+                  modes.forEach { (key, label, accent) ->
+                    val chosen = stockScanMode == key
+                    Surface(
+                      shape = RoundedCornerShape(12.dp),
+                      color = if (chosen) accent else Color.White,
+                      border = BorderStroke(1.dp, if (chosen) accent else AdminCardBorderSoft),
+                      modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { stockScanMode = key }
+                        .testTag("admin_qr_mode_${key.lowercase()}")
+                    ) {
+                      Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                      ) {
+                        Text(
+                          text = label,
+                          fontSize = 11.sp,
+                          fontWeight = FontWeight.ExtraBold,
+                          color = if (chosen) Color.White else AdminInkPrimary
+                        )
+                      }
+                    }
+                  }
+                }
+
+                if (stockScanMode != "PROMPT") {
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                  ) {
+                    Text(
+                      text = "প্রতি স্ক্যানে পরিমাণ:",
+                      fontSize = 11.sp,
+                      fontWeight = FontWeight.Bold,
+                      color = AdminInkSecondary
+                    )
+                    listOf(1, 5, 10).forEach { step ->
+                      val active = autoStepQty == step
+                      Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (active) AdminV2CyanDeep else Color.White,
+                        border = BorderStroke(1.dp, if (active) AdminV2CyanDeep else AdminCardBorderSoft),
+                        modifier = Modifier
+                          .heightIn(min = 40.dp)
+                          .clip(RoundedCornerShape(10.dp))
+                          .clickable { autoStepQty = step }
+                      ) {
+                        Box(
+                          contentAlignment = Alignment.Center,
+                          modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                          Text(
+                            text = if (stockScanMode == "AUTO_IN") "+$step" else "-$step",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (active) Color.White else AdminInkPrimary
+                          )
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+
           // 1. Live Camera Scanner Viewport OR Result View
           if (lookupResult == null) {
             when {
@@ -333,10 +484,18 @@ fun AdminQrScannerDialog(
                       product = liveProduct,
                       matchedBy = currentResult.matchedBy,
                       posItem = posInventory[liveProduct.id],
+                      autoAppliedBanner = autoAppliedBanner,
+                      onUpdateStock = if (onUpdateProductStock != null) {
+                        { nextStock ->
+                          autoAppliedBanner = null
+                          applyQuickStockUpdate(liveProduct, nextStock, "ম্যানুয়াল এডিট")
+                        }
+                      } else null,
                       onEditProduct = { onEditProduct(liveProduct) },
                       onScanAgain = {
                         lookupResult = null
                         rawScannedValue = ""
+                        autoAppliedBanner = null
                       }
                     )
                   }
@@ -502,6 +661,62 @@ fun AdminQrScannerDialog(
                 overflow = TextOverflow.Ellipsis
               )
             }
+
+            if (recentStockUpdates.isNotEmpty()) {
+              HorizontalDivider(color = AdminCardBorderSoft)
+              Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                  text = "সাম্প্রতিক বারকোড স্টক আপডেট (${recentStockUpdates.size})",
+                  fontSize = 11.5.sp,
+                  fontWeight = FontWeight.ExtraBold,
+                  color = AdminInkPrimary
+                )
+                recentStockUpdates.forEach { entry ->
+                  Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = AdminV2IceSurface,
+                    border = BorderStroke(1.dp, AdminCardBorderSoft),
+                    modifier = Modifier.fillMaxWidth()
+                  ) {
+                    Row(
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                      horizontalArrangement = Arrangement.SpaceBetween,
+                      verticalAlignment = Alignment.CenterVertically
+                    ) {
+                      Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                          text = entry.productName,
+                          fontSize = 11.sp,
+                          fontWeight = FontWeight.Bold,
+                          color = AdminInkPrimary,
+                          maxLines = 1,
+                          overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                          text = "${entry.sku} • ${entry.reason}",
+                          fontSize = 9.5.sp,
+                          color = AdminInkMuted
+                        )
+                      }
+                      Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = AdminV2EmeraldSoft
+                      ) {
+                        Text(
+                          text = "${entry.oldStock} → ${entry.newStock}",
+                          fontSize = 11.sp,
+                          fontWeight = FontWeight.ExtraBold,
+                          color = Color(0xFF065F46),
+                          modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -550,7 +765,11 @@ private fun CameraQrViewfinder(
         Barcode.FORMAT_EAN_13,
         Barcode.FORMAT_EAN_8,
         Barcode.FORMAT_UPC_A,
-        Barcode.FORMAT_UPC_E
+        Barcode.FORMAT_UPC_E,
+        Barcode.FORMAT_ITF,
+        Barcode.FORMAT_CODABAR,
+        Barcode.FORMAT_DATA_MATRIX,
+        Barcode.FORMAT_PDF417
       )
       .build()
     val barcodeScanner = BarcodeScanning.getClient(options)
@@ -823,9 +1042,14 @@ private fun ScannedProductResultCard(
   product: Product,
   matchedBy: String,
   posItem: PosInventoryItem?,
+  autoAppliedBanner: String? = null,
+  onUpdateStock: ((Int) -> Unit)? = null,
   onEditProduct: () -> Unit,
   onScanAgain: () -> Unit
 ) {
+  var stockInput by remember(product.id, product.stock) { mutableStateOf(product.stock.toString()) }
+  var savedBadge by remember(product.id) { mutableStateOf(false) }
+
   Surface(
     shape = RoundedCornerShape(18.dp),
     color = AdminV2IceSurface,
@@ -883,6 +1107,34 @@ private fun ScannedProductResultCard(
         }
       }
 
+      if (!autoAppliedBanner.isNullOrBlank()) {
+        Surface(
+          shape = RoundedCornerShape(12.dp),
+          color = AdminV2EmeraldSoft,
+          border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+          ) {
+            Icon(
+              imageVector = Icons.Default.CheckCircle,
+              contentDescription = null,
+              tint = AdminV2Emerald,
+              modifier = Modifier.size(16.dp)
+            )
+            Text(
+              text = autoAppliedBanner,
+              fontSize = 11.5.sp,
+              fontWeight = FontWeight.ExtraBold,
+              color = Color(0xFF065F46)
+            )
+          }
+        }
+      }
+
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -929,6 +1181,134 @@ private fun ScannedProductResultCard(
                 color = AdminInkMuted,
                 textDecoration = TextDecoration.LineThrough
               )
+            }
+          }
+        }
+      }
+
+      // Quick Inline Stock Update Panel
+      if (onUpdateStock != null) {
+        Surface(
+          shape = RoundedCornerShape(14.dp),
+          color = Color.White,
+          border = BorderStroke(1.dp, AdminCardBorderWarm),
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("admin_qr_quick_stock_panel")
+        ) {
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(11.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Text(
+                text = "📦 দ্রুত স্টক আপডেট",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = AdminInkPrimary
+              )
+              if (savedBadge) {
+                Text(
+                  text = "স্টক সেভ হয়েছে ✓",
+                  fontSize = 10.5.sp,
+                  fontWeight = FontWeight.ExtraBold,
+                  color = AdminV2Emerald
+                )
+              }
+            }
+
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+              horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              listOf(-5, -1, 1, 5, 10).forEach { delta ->
+                val isNeg = delta < 0
+                val label = if (delta > 0) "+$delta" else "$delta"
+                OutlinedButton(
+                  onClick = {
+                    val next = (product.stock + delta).coerceAtLeast(0)
+                    stockInput = next.toString()
+                    savedBadge = true
+                    onUpdateStock(next)
+                  },
+                  shape = RoundedCornerShape(10.dp),
+                  border = BorderStroke(
+                    1.dp,
+                    if (isNeg) Color(0xFFFCA5A5) else Color(0xFFA7F3D0)
+                  ),
+                  colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (isNeg) Color(0xFFFEF2F2) else AdminV2EmeraldSoft,
+                    contentColor = if (isNeg) AdminV2Rose else Color(0xFF065F46)
+                  ),
+                  contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                  modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("admin_qr_stock_delta_${if (delta > 0) "plus_$delta" else "minus_${-delta}"}")
+                ) {
+                  Text(text = label, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                }
+              }
+            }
+
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              OutlinedTextField(
+                value = stockInput,
+                onValueChange = { raw ->
+                  val digits = raw.filter { it.isDigit() }
+                  stockInput = digits
+                  savedBadge = false
+                },
+                label = { Text("সরাসরি স্টক সংখ্যা", fontSize = 11.sp) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                shape = RoundedCornerShape(12.dp),
+                colors = adminOutlinedTextFieldColors(),
+                modifier = Modifier
+                  .weight(1f)
+                  .testTag("admin_qr_stock_input")
+              )
+
+              Button(
+                onClick = {
+                  val parsed = stockInput.toIntOrNull()
+                  if (parsed != null) {
+                    val safe = parsed.coerceAtLeast(0)
+                    stockInput = safe.toString()
+                    savedBadge = true
+                    onUpdateStock(safe)
+                  }
+                },
+                enabled = stockInput.toIntOrNull() != null,
+                colors = ButtonDefaults.buttonColors(
+                  containerColor = AdminV2Emerald,
+                  contentColor = Color.White
+                ),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier
+                  .heightIn(min = 48.dp)
+                  .testTag("admin_qr_save_stock_button")
+              ) {
+                Icon(
+                  imageVector = Icons.Default.CheckCircle,
+                  contentDescription = null,
+                  modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("স্টক সেভ", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+              }
             }
           }
         }
@@ -1007,7 +1387,12 @@ private fun ScannedProductResultCard(
             modifier = Modifier.size(16.dp)
           )
           Spacer(modifier = Modifier.width(4.dp))
-          Text("আবার স্ক্যান", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = AdminV2CyanDeep)
+          Text(
+            text = if (onUpdateStock != null) "পরের লেবেল স্ক্যান" else "আবার স্ক্যান",
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = AdminV2CyanDeep
+          )
         }
       }
     }

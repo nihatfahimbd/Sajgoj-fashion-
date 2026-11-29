@@ -16,6 +16,7 @@ const STATIC_ASSETS = [
   './index.html',
   './200.html',
   './app.min.js',
+  './framer-motion.min.js',
   './manifest.webmanifest',
   './pwa-192x192.png',
   './pwa-512x512.png',

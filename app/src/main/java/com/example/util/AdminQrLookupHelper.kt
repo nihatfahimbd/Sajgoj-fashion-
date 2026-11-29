@@ -60,6 +60,11 @@ object AdminQrLookupHelper {
           products.find { it.sku.equals(jsonSku, ignoreCase = true) }?.let {
             return AdminQrLookupResult.ProductMatch(it, "QR কোড (SKU)")
           }
+          products.find { p ->
+            p.variations.any { v -> v.sku.isNotBlank() && v.sku.equals(jsonSku, ignoreCase = true) }
+          }?.let {
+            return AdminQrLookupResult.ProductMatch(it, "QR কোড (ভ্যারিয়েন্ট SKU)")
+          }
         }
       } catch (_: Exception) {
         // Fallback to plain token / URL matching below
@@ -118,6 +123,25 @@ object AdminQrLookupHelper {
 
     products.find { it.id.equals(clean, ignoreCase = true) }?.let {
       return AdminQrLookupResult.ProductMatch(it, "প্রোডাক্ট ID")
+    }
+
+    products.find { p ->
+      p.variations.any { v -> v.sku.isNotBlank() && v.sku.equals(clean, ignoreCase = true) }
+    }?.let {
+      return AdminQrLookupResult.ProductMatch(it, "ভ্যারিয়েন্ট SKU")
+    }
+
+    val compact = clean.replace("-", "").replace(" ", "")
+    if (compact.isNotEmpty()) {
+      products.find { p ->
+        (p.sku.isNotBlank() && p.sku.replace("-", "").replace(" ", "").equals(compact, ignoreCase = true)) ||
+          p.id.replace("-", "").replace(" ", "").equals(compact, ignoreCase = true) ||
+          p.variations.any { v ->
+            v.sku.isNotBlank() && v.sku.replace("-", "").replace(" ", "").equals(compact, ignoreCase = true)
+          }
+      }?.let {
+        return AdminQrLookupResult.ProductMatch(it, "প্রোডাক্ট বারকোড")
+      }
     }
 
     VisualImageSearchHelper.findProductByScanPayload(clean, products)?.let {

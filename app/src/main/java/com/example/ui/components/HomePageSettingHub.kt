@@ -104,6 +104,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.BannerItem
+import com.example.data.model.BlockCustomStyle
 import com.example.data.model.Category
 import com.example.data.model.HomePageConfig
 import com.example.data.model.HomeSectionConfig
@@ -139,6 +140,7 @@ fun HomePageSettingHub(
 ) {
   var subTab by remember { mutableStateOf("BLOCKS") } // BLOCKS, BANNERS, HEADER, DESIGN, FOOTER_PAGES
   var expandedEditorSectionId by remember { mutableStateOf<String?>("best_deals") }
+  var customizingSectionId by remember { mutableStateOf<String?>(null) }
   var sectionProductQueries by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
   var creatorType by remember { mutableStateOf<String?>(null) }
 
@@ -160,18 +162,21 @@ fun HomePageSettingHub(
   val enabledCount = remember(homeSections) { homeSections.count { it.enabled } }
   val activeBannerCount = remember(banners) { banners.count { it.isActive } }
 
-  Column(modifier = modifier.fillMaxSize()) {
-    // 1. Vibrant Cobalt-Sky Gradient Hero Card with Crisp White Text
-    AdminVibrantHeroCard(
+  Column(
+    modifier = modifier
+      .fillMaxSize()
+      .background(AdminHubCreamBg)
+  ) {
+    // 1. Cream/Black/Red Hero Card
+    CreamRedHeroCard(
       title = "হোম পেজ বিল্ডার",
-      subtitle = "সেকশন অর্ডার, গ্রিড লেআউট, ব্যানার ও লাইভ থিম",
+      subtitle = "সেকশন অর্ডার, গ্রিড লেআউট, ব্যানার ও ব্লক কাস্টমাইজেশন",
       icon = Icons.Outlined.DashboardCustomize,
-      brush = adminIndigoSkyBrush(),
       trailingContent = {
         Surface(
           shape = RoundedCornerShape(12.dp),
-          color = Color.White.copy(alpha = 0.22f),
-          border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f)),
+          color = AdminHubCreamNested,
+          border = BorderStroke(1.5.dp, AdminHubRedBorder),
           modifier = Modifier
             .heightIn(min = 42.dp)
             .clip(RoundedCornerShape(12.dp))
@@ -186,38 +191,36 @@ fun HomePageSettingHub(
             Icon(
               imageVector = Icons.Default.Refresh,
               contentDescription = "ডিফল্ট রিসেট",
-              tint = Color.White,
+              tint = AdminHubPrimaryRed,
               modifier = Modifier.size(16.dp)
             )
             Text(
               text = "রিসেট",
               fontSize = 11.5.sp,
               fontWeight = FontWeight.ExtraBold,
-              color = Color.White
+              color = AdminHubBlackText
             )
           }
         }
       },
       bottomContent = {
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+        FlowRow(
+          modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalAlignment = Alignment.CenterVertically
+          verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-          AdminHeroGlassChip(
+          CreamRedHeroChip(
             text = "$enabledCount/${homeSections.size} সেকশন চালু",
-            dotColor = Color(0xFF6EE7B7)
+            dotColor = Color(0xFF16A34A)
           )
-          AdminHeroGlassChip(
+          CreamRedHeroChip(
             text = "$activeBannerCount ব্যানার লাইভ",
-            dotColor = Color(0xFFBAE6FD)
+            dotColor = AdminHubPrimaryRed
           )
           if (storeConfig.isAnnouncementEnabled) {
-            AdminHeroGlassChip(
+            CreamRedHeroChip(
               text = "নোটিশ চালু",
-              dotColor = Color(0xFFFDE68A)
+              dotColor = Color(0xFFD97706)
             )
           }
         }
@@ -226,51 +229,50 @@ fun HomePageSettingHub(
 
     Spacer(modifier = Modifier.height(10.dp))
 
-    // 2. Crisp Snow-White Segmented Tab Track with Bright Gradient Active Pill
+    // 2. Cream & Red Wrapped Sub-Tab Selector (no clipped tabs)
     Surface(
       shape = RoundedCornerShape(16.dp),
-      color = Color.White,
-      border = BorderStroke(1.2.dp, Color(0xFFBAE6FD)),
-      shadowElevation = 3.dp,
+      color = AdminHubCreamBg,
+      border = BorderStroke(1.5.dp, AdminHubRedBorder),
+      shadowElevation = 2.dp,
       modifier = Modifier.fillMaxWidth()
     ) {
-      Row(
+      FlowRow(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(5.dp)
-          .horizontalScroll(rememberScrollState()),
+          .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(6.dp)
       ) {
-        HomeSubTabPill(
+        CreamRedSubTabPill(
           label = "সেকশন (${homeSections.size})",
           icon = Icons.Outlined.GridView,
           selected = subTab == "BLOCKS",
           onClick = { subTab = "BLOCKS" },
           modifier = Modifier.testTag("home_setting_subtab_BLOCKS")
         )
-        HomeSubTabPill(
+        CreamRedSubTabPill(
           label = "ব্যানার (${banners.size})",
           icon = Icons.Outlined.Collections,
           selected = subTab == "BANNERS",
           onClick = { subTab = "BANNERS" },
           modifier = Modifier.testTag("home_setting_subtab_BANNERS")
         )
-        HomeSubTabPill(
+        CreamRedSubTabPill(
           label = "হেডার",
           icon = Icons.Outlined.WebAsset,
           selected = subTab == "HEADER",
           onClick = { subTab = "HEADER" },
           modifier = Modifier.testTag("home_setting_subtab_HEADER")
         )
-        HomeSubTabPill(
+        CreamRedSubTabPill(
           label = "ডিজাইন",
           icon = Icons.Outlined.Palette,
           selected = subTab == "DESIGN",
           onClick = { subTab = "DESIGN" },
           modifier = Modifier.testTag("home_setting_subtab_DESIGN")
         )
-        HomeSubTabPill(
+        CreamRedSubTabPill(
           label = "পেজ ও কনটেন্ট",
           icon = Icons.Outlined.Description,
           selected = subTab == "FOOTER_PAGES",
@@ -303,12 +305,12 @@ fun HomePageSettingHub(
             item(key = "block_creator_card") {
               Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = Color.White,
+                color = AdminHubCreamBg,
                 border = BorderStroke(
-                  1.dp,
-                  if (creatorType != null) AdminV2CyanDeep else Color(0xFFD6E8F5)
+                  if (creatorType != null) 2.dp else 1.5.dp,
+                  AdminHubRedBorder
                 ),
-                shadowElevation = if (creatorType != null) 5.dp else 2.dp,
+                shadowElevation = if (creatorType != null) 4.dp else 2.dp,
                 modifier = Modifier.fillMaxWidth()
               ) {
                 Column(
@@ -326,12 +328,12 @@ fun HomePageSettingHub(
                         text = "নতুন সেকশন বা ব্যানার যোগ করুন",
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = AdminInkPrimary
+                        color = AdminHubBlackText
                       )
                       Text(
                         text = "যেকোনো কার্ডে ট্যাপ করে হোম পেজে নতুন ব্লক যুক্ত করুন",
                         fontSize = 11.sp,
-                        color = AdminInkMuted
+                        color = AdminHubBlackText
                       )
                     }
                     if (creatorType != null) {
@@ -342,7 +344,7 @@ fun HomePageSettingHub(
                         Icon(
                           imageVector = Icons.Default.Close,
                           contentDescription = "বন্ধ করুন",
-                          tint = AdminInkMuted,
+                          tint = AdminHubBlackText,
                           modifier = Modifier.size(18.dp)
                         )
                       }
@@ -359,7 +361,7 @@ fun HomePageSettingHub(
                       icon = Icons.Outlined.Category,
                       title = "ক্যাটাগরি",
                       subtitle = "ব্লক যোগ",
-                      accentColor = AdminV2CyanDeep,
+                      accentColor = AdminHubPrimaryRed,
                       selected = creatorType == "category_products",
                       onClick = {
                         if (creatorType == "category_products") {
@@ -378,7 +380,7 @@ fun HomePageSettingHub(
                       icon = Icons.Outlined.Campaign,
                       title = "প্রোমো ব্যানার",
                       subtitle = "অফার বিজ্ঞাপন",
-                      accentColor = AdminV2Amber,
+                      accentColor = AdminHubPrimaryRed,
                       selected = creatorType == "promo_banner",
                       onClick = {
                         if (creatorType == "promo_banner") {
@@ -397,7 +399,7 @@ fun HomePageSettingHub(
                       icon = Icons.Outlined.AutoAwesome,
                       title = "কাস্টম ব্লক",
                       subtitle = "নিজস্ব সংগ্রহ",
-                      accentColor = AdminV2Emerald,
+                      accentColor = AdminHubPrimaryRed,
                       selected = creatorType == "custom_products",
                       onClick = {
                         if (creatorType == "custom_products") {
@@ -423,7 +425,7 @@ fun HomePageSettingHub(
                       modifier = Modifier.padding(top = 12.dp),
                       verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                      HorizontalDivider(color = Color(0xFFE2EFF8))
+                      HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.35f))
 
                       OutlinedTextField(
                         value = newTitle,
@@ -431,7 +433,7 @@ fun HomePageSettingHub(
                         label = { Text("ব্লক / ব্যানারের নাম *", fontSize = 11.5.sp) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
-                        colors = adminOutlinedTextFieldColors(),
+                        colors = creamOutlinedTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                       )
 
@@ -441,7 +443,7 @@ fun HomePageSettingHub(
                         label = { Text("বিবরণ / সাবটাইটেল", fontSize = 11.5.sp) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
-                        colors = adminOutlinedTextFieldColors(),
+                        colors = creamOutlinedTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                       )
 
@@ -450,7 +452,7 @@ fun HomePageSettingHub(
                           text = if (creatorType == "category_products") "মেইন ক্যাটাগরি নির্বাচন করুন:" else "ব্যানার লিংক ক্যাটাগরি:",
                           fontSize = 11.5.sp,
                           fontWeight = FontWeight.Bold,
-                          color = AdminInkPrimary
+                          color = AdminHubBlackText
                         )
                         Row(
                           modifier = Modifier
@@ -460,7 +462,7 @@ fun HomePageSettingHub(
                         ) {
                           categories.filter { it.type != "parent" }.forEach { cat ->
                             val chosen = newCategory == cat.name
-                            ChoiceChipPill(
+                            CreamRedChoiceChip(
                               label = "${cat.icon} ${cat.name}",
                               selected = chosen,
                               onClick = {
@@ -481,7 +483,7 @@ fun HomePageSettingHub(
                           label = { Text("বাটন টেক্সট (যেমন: অফার দেখুন)", fontSize = 11.5.sp) },
                           singleLine = true,
                           shape = RoundedCornerShape(12.dp),
-                          colors = adminOutlinedTextFieldColors(),
+                          colors = creamOutlinedTextFieldColors(),
                           modifier = Modifier.fillMaxWidth()
                         )
                       } else {
@@ -489,29 +491,28 @@ fun HomePageSettingHub(
                           text = "ডিসপ্লে গ্রিড সেটআপ:",
                           fontSize = 11.5.sp,
                           fontWeight = FontWeight.Bold,
-                          color = AdminInkPrimary
+                          color = AdminHubBlackText
                         )
                         FlowRow(
                           horizontalArrangement = Arrangement.spacedBy(6.dp),
                           verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                           listOf(2 to "২ কলাম", 3 to "৩ কলাম", 4 to "৪ কলাম").forEach { (cols, label) ->
-                            ChoiceChipPill(
+                            CreamRedChoiceChip(
                               label = label,
                               selected = newColumnsPerRow == cols,
                               onClick = { newColumnsPerRow = cols }
                             )
                           }
                           listOf("slider" to "স্লাইডার", "grid" to "গ্রিড").forEach { (styleKey, styleLabel) ->
-                            ChoiceChipPill(
+                            CreamRedChoiceChip(
                               label = styleLabel,
                               selected = newDisplayStyle == styleKey,
-                              accentColor = AdminV2CyanDeep,
                               onClick = { newDisplayStyle = styleKey }
                             )
                           }
                           (1..4).forEach { r ->
-                            ChoiceChipPill(
+                            CreamRedChoiceChip(
                               label = "${r} লাইন",
                               selected = newRowCount == r,
                               onClick = {
@@ -558,7 +559,7 @@ fun HomePageSettingHub(
                               creatorType = null
                             }
                           },
-                          colors = ButtonDefaults.buttonColors(containerColor = AdminV2CyanDeep, contentColor = Color.White),
+                          colors = ButtonDefaults.buttonColors(containerColor = AdminHubPrimaryRed, contentColor = Color.White),
                           shape = RoundedCornerShape(12.dp),
                           modifier = Modifier
                             .weight(1f)
@@ -572,11 +573,11 @@ fun HomePageSettingHub(
 
                         OutlinedButton(
                           onClick = { creatorType = null },
-                          border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                          border = BorderStroke(1.2.dp, AdminHubRedBorder),
                           shape = RoundedCornerShape(12.dp),
                           modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                          Text("বাতিল", fontSize = 12.sp, color = AdminInkPrimary, fontWeight = FontWeight.Bold)
+                          Text("বাতিল", fontSize = 12.sp, color = AdminHubBlackText, fontWeight = FontWeight.Bold)
                         }
                       }
                     }
@@ -585,7 +586,7 @@ fun HomePageSettingHub(
               }
             }
 
-            // Dynamic Ordered Section Cards
+            // Dynamic Ordered Section Cards (Cream Background + Black Text + Red Border + Per-Block Customize)
             itemsIndexed(homeSections, key = { _, s -> s.id }) { index, section ->
               val isProductBlock = section.type in setOf(
                 "new_products", "hot_sale", "b2g1_offers", "best_deals", "all_products", "category_products", "custom_products"
@@ -594,42 +595,32 @@ fun HomePageSettingHub(
               val gridCfg = remember(section) { resolveBlockGridConfig(section) }
               val layoutSummary = "${gridCfg.cols} কলাম × ${gridCfg.rows} লাইন • ${if (gridCfg.isSlider) "স্লাইডার" else "গ্রিড"}"
               val isExpanded = expandedEditorSectionId == section.id
+              val isCustomizerOpen = customizingSectionId == section.id
+              val hasCustomStyle = section.customStyle != BlockCustomStyle()
               val blockSearch = sectionProductQueries[section.id].orEmpty()
 
-              val borderColor by animateColorAsState(
-                targetValue = when {
-                  isExpanded -> AdminV2CyanDeep
-                  section.enabled -> Color(0xFFD6E8F5)
-                  else -> Color(0xFFE2E8F0)
-                },
-                label = "block_border_color"
-              )
               val cardBg by animateColorAsState(
-                targetValue = if (section.enabled) Color.White else Color(0xFFFAFBFD),
+                targetValue = if (section.enabled) AdminHubCreamBg else AdminHubCreamNested.copy(alpha = 0.7f),
                 label = "block_bg_color"
               )
 
               Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = cardBg,
-                border = BorderStroke(if (isExpanded) 1.5.dp else 1.dp, borderColor),
-                shadowElevation = if (isExpanded) 6.dp else 2.dp,
+                border = BorderStroke(if (isExpanded || isCustomizerOpen) 2.dp else 1.5.dp, AdminHubRedBorder),
+                shadowElevation = if (isExpanded || isCustomizerOpen) 4.dp else 2.dp,
                 modifier = Modifier
                   .fillMaxWidth()
                   .testTag("home_setting_block_${section.id}")
               ) {
                 Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                  // Left Semantic Status Accent Strip
+                  // Left Red Status Accent Strip
                   Box(
                     modifier = Modifier
-                      .width(4.dp)
+                      .width(5.dp)
                       .fillMaxHeight()
                       .background(
-                        if (section.enabled) {
-                          Brush.verticalGradient(listOf(AdminV2Cyan, AdminV2Emerald))
-                        } else {
-                          Brush.verticalGradient(listOf(Color(0xFFCBD5E1), Color(0xFFE2E8F0)))
-                        }
+                        if (section.enabled) AdminHubPrimaryRed else AdminHubRedBorder.copy(alpha = 0.4f)
                       )
                   )
 
@@ -653,16 +644,14 @@ fun HomePageSettingHub(
                           modifier = Modifier
                             .size(40.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(
-                              if (section.enabled) adminRoyalGlossBrush()
-                              else Brush.linearGradient(listOf(Color(0xFF94A3B8), Color(0xFFCBD5E1)))
-                            ),
+                            .background(AdminHubCreamNested)
+                            .border(1.5.dp, AdminHubRedBorder, RoundedCornerShape(12.dp)),
                           contentAlignment = Alignment.Center
                         ) {
                           Icon(
                             imageVector = sectionVectorIcon(section.type),
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = if (section.enabled) AdminHubPrimaryRed else AdminHubBlackText,
                             modifier = Modifier.size(20.dp)
                           )
                         }
@@ -674,7 +663,7 @@ fun HomePageSettingHub(
                           ) {
                             Surface(
                               shape = RoundedCornerShape(7.dp),
-                              color = if (section.enabled) AdminV2CyanDeep else Color(0xFF94A3B8)
+                              color = if (section.enabled) AdminHubPrimaryRed else Color(0xFF525252)
                             ) {
                               Text(
                                 text = (index + 1).toString().padStart(2, '0'),
@@ -688,7 +677,7 @@ fun HomePageSettingHub(
                               text = section.title,
                               fontSize = 13.5.sp,
                               fontWeight = FontWeight.ExtraBold,
-                              color = if (section.enabled) AdminInkPrimary else AdminInkSecondary,
+                              color = AdminHubBlackText,
                               maxLines = 1,
                               overflow = TextOverflow.Ellipsis
                             )
@@ -714,10 +703,10 @@ fun HomePageSettingHub(
                               "category_products" -> "$layoutSummary • ${section.categoryName}"
                               "promo_banner" -> "প্রমোশন ব্যানার • ${section.bannerLinkCategory}"
                               else -> section.subtitle.ifBlank { section.type }
-                            },
+                            } + if (hasCustomStyle) " • 🎨 কাস্টম" else "",
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Medium,
-                            color = AdminInkMuted,
+                            color = AdminHubBlackText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                           )
@@ -733,7 +722,7 @@ fun HomePageSettingHub(
                           checkedThumbColor = Color.White,
                           checkedTrackColor = AccentGreen,
                           uncheckedThumbColor = Color.White,
-                          uncheckedTrackColor = Color(0xFFCBD5E1)
+                          uncheckedTrackColor = Color(0xFF94A3B8)
                         ),
                         modifier = Modifier.testTag("toggle_section_${section.id}")
                       )
@@ -741,121 +730,139 @@ fun HomePageSettingHub(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Clean Action Footer Rail: Reorder Stepper | Customize Pill | Delete
-                    Row(
+                    // Action Footer Rail: Reorder Stepper | Customize Design Pill | Config/Product Pill | Delete
+                    FlowRow(
                       modifier = Modifier.fillMaxWidth(),
-                      horizontalArrangement = Arrangement.SpaceBetween,
-                      verticalAlignment = Alignment.CenterVertically
+                      horizontalArrangement = Arrangement.spacedBy(8.dp),
+                      verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                      Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                      // Grouped Reorder Stepper
+                      Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = AdminHubCreamNested,
+                        border = BorderStroke(1.2.dp, AdminHubRedBorder)
                       ) {
-                        // Grouped Reorder Stepper
-                        Surface(
-                          shape = RoundedCornerShape(10.dp),
-                          color = Color(0xFFF4F9FD),
-                          border = BorderStroke(1.dp, Color(0xFFD6E8F5))
-                        ) {
-                          Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                              onClick = { onMoveSection(section.id, -1) },
-                              enabled = index > 0,
-                              modifier = Modifier
-                                .size(36.dp)
-                                .testTag("move_up_${section.id}")
-                            ) {
-                              Icon(
-                                imageVector = Icons.Default.ArrowUpward,
-                                contentDescription = "উপরে নিন",
-                                tint = if (index > 0) AdminV2CyanDeep else Color(0xFFCBD5E1),
-                                modifier = Modifier.size(16.dp)
-                              )
-                            }
-                            Box(
-                              modifier = Modifier
-                                .width(1.dp)
-                                .height(18.dp)
-                                .background(Color(0xFFD6E8F5))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                          IconButton(
+                            onClick = { onMoveSection(section.id, -1) },
+                            enabled = index > 0,
+                            modifier = Modifier
+                              .size(38.dp)
+                              .testTag("move_up_${section.id}")
+                          ) {
+                            Icon(
+                              imageVector = Icons.Default.ArrowUpward,
+                              contentDescription = "উপরে নিন",
+                              tint = if (index > 0) AdminHubPrimaryRed else Color(0xFFCBD5E1),
+                              modifier = Modifier.size(16.dp)
                             )
-                            IconButton(
-                              onClick = { onMoveSection(section.id, 1) },
-                              enabled = index < homeSections.lastIndex,
-                              modifier = Modifier
-                                .size(36.dp)
-                                .testTag("move_down_${section.id}")
-                            ) {
-                              Icon(
-                                imageVector = Icons.Default.ArrowDownward,
-                                contentDescription = "নিচে নিন",
-                                tint = if (index < homeSections.lastIndex) AdminV2CyanDeep else Color(0xFFCBD5E1),
-                                modifier = Modifier.size(16.dp)
-                              )
-                            }
+                          }
+                          Box(
+                            modifier = Modifier
+                              .width(1.dp)
+                              .height(18.dp)
+                              .background(AdminHubRedBorder.copy(alpha = 0.5f))
+                          )
+                          IconButton(
+                            onClick = { onMoveSection(section.id, 1) },
+                            enabled = index < homeSections.lastIndex,
+                            modifier = Modifier
+                              .size(38.dp)
+                              .testTag("move_down_${section.id}")
+                          ) {
+                            Icon(
+                              imageVector = Icons.Default.ArrowDownward,
+                              contentDescription = "নিচে নিন",
+                              tint = if (index < homeSections.lastIndex) AdminHubPrimaryRed else Color(0xFFCBD5E1),
+                              modifier = Modifier.size(16.dp)
+                            )
                           }
                         }
+                      }
 
-                        if (isLayoutConfigurable || section.type == "promo_banner") {
-                          Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isExpanded) AdminV2CyanDeep else Color(0xFFF0F9FF),
-                            border = BorderStroke(
-                              1.dp,
-                              if (isExpanded) AdminV2CyanDeep else Color(0xFFBAE6FD)
-                            ),
-                            modifier = Modifier
-                              .heightIn(min = 38.dp)
-                              .clip(RoundedCornerShape(10.dp))
-                              .clickable {
-                                expandedEditorSectionId = if (isExpanded) null else section.id
-                              }
-                              .testTag("manage_block_${section.id}")
-                          ) {
-                            Row(
-                              modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                              verticalAlignment = Alignment.CenterVertically,
-                              horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                              Icon(
-                                imageVector = Icons.Outlined.Tune,
-                                contentDescription = null,
-                                tint = if (isExpanded) Color.White else AdminV2CyanDeep,
-                                modifier = Modifier.size(14.dp)
-                              )
-                              Text(
-                                text = when {
-                                  isExpanded -> "বন্ধ করুন"
-                                  isProductBlock -> "কাস্টমাইজ ও প্রোডাক্ট"
-                                  section.type == "reels_showcase" || section.type == "combo_packs" -> "গ্রিড ও কলাম"
-                                  else -> "ব্যানার এডিট"
-                                },
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isExpanded) Color.White else AdminInkPrimary
-                              )
-                              Icon(
-                                imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = if (isExpanded) Color.White else AdminV2CyanDeep,
-                                modifier = Modifier.size(15.dp)
-                              )
+                      // Per-Block Customize Button (Available on EVERY block)
+                      Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isCustomizerOpen) AdminHubPrimaryRed else Color.White,
+                        border = BorderStroke(1.5.dp, AdminHubRedBorder),
+                        modifier = Modifier
+                          .heightIn(min = 38.dp)
+                          .clip(RoundedCornerShape(10.dp))
+                          .clickable {
+                            if (isCustomizerOpen) {
+                              customizingSectionId = null
+                            } else {
+                              customizingSectionId = section.id
+                              expandedEditorSectionId = null
                             }
                           }
-                        } else {
-                          Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (section.enabled) Color(0xFFECFDF5) else Color(0xFFF1F5F9),
-                            border = BorderStroke(
-                              1.dp,
-                              if (section.enabled) Color(0xFFA7F3D0) else Color(0xFFE2E8F0)
-                            )
+                          .testTag("customize_block_${section.id}")
+                      ) {
+                        Row(
+                          modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                          verticalAlignment = Alignment.CenterVertically,
+                          horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                          Icon(
+                            imageVector = Icons.Outlined.Palette,
+                            contentDescription = "কাস্টমাইজ",
+                            tint = if (isCustomizerOpen) Color.White else AdminHubPrimaryRed,
+                            modifier = Modifier.size(15.dp)
+                          )
+                          Text(
+                            text = if (isCustomizerOpen) "ডিজাইন বন্ধ" else "কাস্টমাইজ",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isCustomizerOpen) Color.White else AdminHubBlackText
+                          )
+                        }
+                      }
+
+                      if (isLayoutConfigurable || section.type == "promo_banner") {
+                        Surface(
+                          shape = RoundedCornerShape(10.dp),
+                          color = if (isExpanded) AdminHubPrimaryRed else AdminHubCreamNested,
+                          border = BorderStroke(1.2.dp, AdminHubRedBorder),
+                          modifier = Modifier
+                            .heightIn(min = 38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                              if (isExpanded) {
+                                expandedEditorSectionId = null
+                              } else {
+                                expandedEditorSectionId = section.id
+                                customizingSectionId = null
+                              }
+                            }
+                            .testTag("manage_block_${section.id}")
+                        ) {
+                          Row(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                           ) {
+                            Icon(
+                              imageVector = Icons.Outlined.Tune,
+                              contentDescription = null,
+                              tint = if (isExpanded) Color.White else AdminHubBlackText,
+                              modifier = Modifier.size(14.dp)
+                            )
                             Text(
-                              text = if (section.enabled) "সক্রিয়" else "নিষ্ক্রিয়",
-                              fontSize = 10.5.sp,
-                              color = if (section.enabled) Color(0xFF065F46) else AdminInkMuted,
+                              text = when {
+                                isExpanded -> "বন্ধ করুন"
+                                isProductBlock -> "কনফিগার ও প্রোডাক্ট"
+                                section.type == "reels_showcase" || section.type == "combo_packs" -> "গ্রিড ও কলাম"
+                                else -> "ব্যানার এডিট"
+                              },
+                              fontSize = 11.sp,
                               fontWeight = FontWeight.Bold,
-                              modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                              color = if (isExpanded) Color.White else AdminHubBlackText
+                            )
+                            Icon(
+                              imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                              contentDescription = null,
+                              tint = if (isExpanded) Color.White else AdminHubBlackText,
+                              modifier = Modifier.size(15.dp)
                             )
                           }
                         }
@@ -867,23 +874,42 @@ fun HomePageSettingHub(
                       if (!isStructuralSection) {
                         Surface(
                           shape = RoundedCornerShape(10.dp),
-                          color = Color(0xFFFFF1F2),
-                          border = BorderStroke(1.dp, Color(0xFFFECDD3))
+                          color = Color.White,
+                          border = BorderStroke(1.2.dp, AdminHubRedBorder)
                         ) {
                           IconButton(
                             onClick = { onDeleteSection(section.id) },
                             modifier = Modifier
-                              .size(36.dp)
+                              .size(38.dp)
                               .testTag("delete_section_${section.id}")
                           ) {
                             Icon(
                               imageVector = Icons.Outlined.DeleteOutline,
                               contentDescription = "ব্লক মুছুন",
-                              tint = AccentRed,
+                              tint = AdminHubPrimaryRed,
                               modifier = Modifier.size(17.dp)
                             )
                           }
                         }
+                      }
+                    }
+
+                    // Per-Block Design Customizer Drawer
+                    AnimatedVisibility(
+                      visible = isCustomizerOpen,
+                      enter = expandVertically(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+                      exit = shrinkVertically() + fadeOut()
+                    ) {
+                      Column(modifier = Modifier.padding(top = 12.dp)) {
+                        BlockDesignCustomizerPanel(
+                          section = section,
+                          onUpdateStyle = { nextStyle ->
+                            onUpdateSection(section.id) { it.copy(customStyle = nextStyle) }
+                          },
+                          onResetStyle = {
+                            onUpdateSection(section.id) { it.copy(customStyle = BlockCustomStyle()) }
+                          }
+                        )
                       }
                     }
 
@@ -897,7 +923,7 @@ fun HomePageSettingHub(
                         modifier = Modifier.padding(top = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                       ) {
-                        HorizontalDivider(color = Color(0xFFE2EFF8))
+                        HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.35f))
 
                         var editTitle by remember(section.id, section.title) { mutableStateOf(section.title) }
                         var editSubtitle by remember(section.id, section.subtitle) { mutableStateOf(section.subtitle) }
@@ -914,7 +940,7 @@ fun HomePageSettingHub(
                             label = { Text("আইকন", fontSize = 10.sp) },
                             singleLine = true,
                             shape = RoundedCornerShape(10.dp),
-                            colors = adminOutlinedTextFieldColors(),
+                            colors = creamOutlinedTextFieldColors(),
                             modifier = Modifier.width(66.dp)
                           )
                           OutlinedTextField(
@@ -923,7 +949,7 @@ fun HomePageSettingHub(
                             label = { Text("ব্লকের শিরোনাম", fontSize = 10.sp) },
                             singleLine = true,
                             shape = RoundedCornerShape(10.dp),
-                            colors = adminOutlinedTextFieldColors(),
+                            colors = creamOutlinedTextFieldColors(),
                             modifier = Modifier.weight(1f)
                           )
                           Button(
@@ -938,7 +964,7 @@ fun HomePageSettingHub(
                                 }
                               }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = AdminV2CyanDeep, contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = AdminHubPrimaryRed, contentColor = Color.White),
                             shape = RoundedCornerShape(10.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                             modifier = Modifier.heightIn(min = 48.dp)
@@ -953,7 +979,7 @@ fun HomePageSettingHub(
                           label = { Text("সাবটাইটেল / বিবরণ (ঐচ্ছিক)", fontSize = 10.5.sp) },
                           singleLine = true,
                           shape = RoundedCornerShape(10.dp),
-                          colors = adminOutlinedTextFieldColors(),
+                          colors = creamOutlinedTextFieldColors(),
                           modifier = Modifier.fillMaxWidth()
                         )
 
@@ -965,7 +991,7 @@ fun HomePageSettingHub(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                           ) {
                             categories.filter { it.type != "parent" }.forEach { cat ->
-                              ChoiceChipPill(
+                              CreamRedChoiceChip(
                                 label = "${cat.icon} ${cat.name}",
                                 selected = section.categoryName == cat.name,
                                 onClick = {
@@ -981,8 +1007,8 @@ fun HomePageSettingHub(
                         if (isLayoutConfigurable) {
                           Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = Color(0xFFF4FAFF),
-                            border = BorderStroke(1.dp, Color(0xFFD0E7F7)),
+                            color = AdminHubCreamNested,
+                            border = BorderStroke(1.2.dp, AdminHubRedBorder),
                             modifier = Modifier.fillMaxWidth()
                           ) {
                             Column(
@@ -998,18 +1024,18 @@ fun HomePageSettingHub(
                                   text = "কলাম ও গ্রিড ডিসপ্লে",
                                   fontSize = 12.sp,
                                   fontWeight = FontWeight.ExtraBold,
-                                  color = AdminInkPrimary
+                                  color = AdminHubBlackText
                                 )
                                 Surface(
                                   shape = RoundedCornerShape(8.dp),
                                   color = Color.White,
-                                  border = BorderStroke(1.dp, Color(0xFFBAE6FD))
+                                  border = BorderStroke(1.2.dp, AdminHubRedBorder)
                                 ) {
                                   Text(
                                     text = layoutSummary,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = AdminV2CyanDeep,
+                                    color = AdminHubBlackText,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                   )
                                 }
@@ -1034,10 +1060,10 @@ fun HomePageSettingHub(
                                   text = "কলাম:",
                                   fontSize = 10.5.sp,
                                   fontWeight = FontWeight.Bold,
-                                  color = AdminInkSecondary
+                                  color = AdminHubBlackText
                                 )
                                 listOf(2 to "২টি", 3 to "৩টি", 4 to "৪টি").forEach { (cols, label) ->
-                                  ChoiceChipPill(
+                                  CreamRedChoiceChip(
                                     label = label,
                                     selected = gridCfg.cols == cols,
                                     onClick = {
@@ -1059,10 +1085,9 @@ fun HomePageSettingHub(
                                 Spacer(modifier = Modifier.width(4.dp))
 
                                 listOf("slider" to "স্লাইডার", "grid" to "গ্রিড").forEach { (styleKey, styleLabel) ->
-                                  ChoiceChipPill(
+                                  CreamRedChoiceChip(
                                     label = styleLabel,
                                     selected = (if (gridCfg.isSlider) "slider" else "grid") == styleKey,
-                                    accentColor = AdminV2CyanDeep,
                                     onClick = {
                                       onUpdateSection(section.id) { sec ->
                                         val nextRows = if (styleKey == "slider") 1 else maxOf(gridCfg.rows, 2)
@@ -1095,10 +1120,10 @@ fun HomePageSettingHub(
                                   text = "লাইন:",
                                   fontSize = 10.5.sp,
                                   fontWeight = FontWeight.Bold,
-                                  color = AdminInkSecondary
+                                  color = AdminHubBlackText
                                 )
                                 (1..4).forEach { r ->
-                                  ChoiceChipPill(
+                                  CreamRedChoiceChip(
                                     label = "${r} লাইন",
                                     selected = gridCfg.rows == r,
                                     onClick = {
@@ -1136,7 +1161,7 @@ fun HomePageSettingHub(
                               Icon(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = "Search",
-                                tint = AdminV2CyanDeep,
+                                tint = AdminHubPrimaryRed,
                                 modifier = Modifier.size(18.dp)
                               )
                             },
@@ -1148,7 +1173,7 @@ fun HomePageSettingHub(
                             },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
-                            colors = adminOutlinedTextFieldColors(),
+                            colors = creamOutlinedTextFieldColors(),
                             modifier = Modifier
                               .fillMaxWidth()
                               .testTag("block_search_${section.id}")
@@ -1172,10 +1197,10 @@ fun HomePageSettingHub(
                               }
                               Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (isSelected) Color(0xFFF0F9FF) else Color(0xFFFAFAFC),
+                                color = if (isSelected) AdminHubCreamNested else Color.White,
                                 border = BorderStroke(
-                                  1.dp,
-                                  if (isSelected) AdminV2CyanDeep else Color(0xFFE2E8F0)
+                                  1.2.dp,
+                                  AdminHubRedBorder
                                 ),
                                 modifier = Modifier
                                   .fillMaxWidth()
@@ -1206,14 +1231,14 @@ fun HomePageSettingHub(
                                         text = prod.name,
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = AdminInkPrimary,
+                                        color = AdminHubBlackText,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                       )
                                       Text(
                                         text = "${prod.category} • SKU: ${prod.sku} • ৳${prod.price}",
                                         fontSize = 10.sp,
-                                        color = AdminInkMuted,
+                                        color = AdminHubBlackText,
                                         maxLines = 1
                                       )
                                     }
@@ -1221,14 +1246,14 @@ fun HomePageSettingHub(
 
                                   Surface(
                                     shape = RoundedCornerShape(9.dp),
-                                    color = if (isSelected) AdminV2Emerald else Color(0xFFE0F2FE),
-                                    border = if (isSelected) null else BorderStroke(1.dp, Color(0xFFBAE6FD))
+                                    color = if (isSelected) AdminHubPrimaryRed else Color.White,
+                                    border = BorderStroke(1.2.dp, AdminHubRedBorder)
                                   ) {
                                     Text(
                                       text = if (isSelected) "✓ যুক্ত" else "+ যোগ",
                                       fontSize = 10.5.sp,
                                       fontWeight = FontWeight.Bold,
-                                      color = if (isSelected) Color.White else AdminV2CyanDeep,
+                                      color = if (isSelected) Color.White else AdminHubBlackText,
                                       modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                     )
                                   }
@@ -1248,18 +1273,14 @@ fun HomePageSettingHub(
 
         "BANNERS" -> {
           Column(modifier = Modifier.fillMaxSize()) {
-            Box(
-              modifier = Modifier
-                .fillMaxWidth()
-                .shadow(4.dp, RoundedCornerShape(18.dp), spotColor = AdminV2CyanDeep.copy(alpha = 0.25f))
-                .clip(RoundedCornerShape(18.dp))
-                .background(adminRoyalGlossBrush())
-                .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+            CreamRedHubCard(
+              containerColor = AdminHubCreamBg,
+              borderColor = AdminHubRedBorder,
+              borderWidth = 1.5.dp,
+              contentPadding = 14.dp
             ) {
               Row(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .padding(14.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
               ) {
@@ -1268,18 +1289,19 @@ fun HomePageSettingHub(
                     text = "হিরো ব্যানার স্লাইডার (${banners.size})",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color.White
+                    color = AdminHubBlackText
                   )
                   Text(
                     text = "স্টোরফ্রন্টের শীর্ষ ব্যানার চালু/বন্ধ ও নতুন ব্যানার যোগ করুন",
                     fontSize = 11.sp,
-                    color = Color.White.copy(alpha = 0.90f)
+                    color = AdminHubBlackText
                   )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Surface(
                   shape = RoundedCornerShape(12.dp),
-                  color = Color.White,
+                  color = AdminHubPrimaryRed,
+                  border = BorderStroke(1.2.dp, AdminHubRedBorder),
                   shadowElevation = 2.dp,
                   modifier = Modifier
                     .heightIn(min = 44.dp)
@@ -1291,8 +1313,8 @@ fun HomePageSettingHub(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                   ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = AdminV2CyanDeep, modifier = Modifier.size(16.dp))
-                    Text("নতুন ব্যানার", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = AdminV2CyanDeep)
+                    Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                    Text("নতুন ব্যানার", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
                   }
                 }
               }
@@ -1331,11 +1353,8 @@ fun HomePageSettingHub(
               itemsIndexed(banners) { _, b ->
                 Surface(
                   shape = RoundedCornerShape(16.dp),
-                  color = Color.White,
-                  border = BorderStroke(
-                    1.dp,
-                    if (b.isActive) Color(0xFFBAE6FD) else Color(0xFFE2E8F0)
-                  ),
+                  color = AdminHubCreamBg,
+                  border = BorderStroke(1.5.dp, AdminHubRedBorder),
                   shadowElevation = 2.dp,
                   modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1364,7 +1383,7 @@ fun HomePageSettingHub(
                           text = b.title.ifBlank { "(শুধু ছবি — টাইটেল নেই)" },
                           fontSize = 13.sp,
                           fontWeight = FontWeight.ExtraBold,
-                          color = if (b.title.isBlank()) AdminInkMuted else AdminInkPrimary,
+                          color = AdminHubBlackText,
                           maxLines = 1,
                           overflow = TextOverflow.Ellipsis
                         )
@@ -1372,7 +1391,7 @@ fun HomePageSettingHub(
                           Text(
                             text = b.subtitle,
                             fontSize = 11.sp,
-                            color = AdminInkMuted,
+                            color = AdminHubBlackText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                           )
@@ -1385,13 +1404,13 @@ fun HomePageSettingHub(
                           if (b.buttonText.isNotBlank()) {
                             Surface(
                               shape = RoundedCornerShape(6.dp),
-                              color = Color(0xFFF0F9FF),
-                              border = BorderStroke(1.dp, Color(0xFFBAE6FD))
+                              color = AdminHubCreamNested,
+                              border = BorderStroke(1.dp, AdminHubRedBorder)
                             ) {
                               Text(
                                 text = b.buttonText,
                                 fontSize = 10.sp,
-                                color = AdminV2CyanDeep,
+                                color = AdminHubBlackText,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                               )
@@ -1400,7 +1419,7 @@ fun HomePageSettingHub(
                           Text(
                             text = if (b.link.isNotBlank()) "🔗 ${b.link}" else "লিংক নেই",
                             fontSize = 10.sp,
-                            color = if (b.link.isNotBlank()) Color(0xFF059669) else AdminInkMuted,
+                            color = AdminHubBlackText,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1414,7 +1433,7 @@ fun HomePageSettingHub(
                           checkedThumbColor = Color.White,
                           checkedTrackColor = AccentGreen,
                           uncheckedThumbColor = Color.White,
-                          uncheckedTrackColor = Color(0xFFCBD5E1)
+                          uncheckedTrackColor = Color(0xFF94A3B8)
                         )
                       )
                     }
@@ -1428,7 +1447,7 @@ fun HomePageSettingHub(
                       OutlinedButton(
                         onClick = { onToggleBannerOverlay(b.id) },
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, if (b.showOverlay) Color(0xFF94A3B8) else Color(0xFFF59E0B)),
+                        border = BorderStroke(1.2.dp, AdminHubRedBorder),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         modifier = Modifier
                           .weight(1f)
@@ -1438,7 +1457,7 @@ fun HomePageSettingHub(
                         Icon(
                           imageVector = if (b.showOverlay) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                           contentDescription = null,
-                          tint = if (b.showOverlay) AdminInkPrimary else Color(0xFFD97706),
+                          tint = AdminHubPrimaryRed,
                           modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -1446,7 +1465,7 @@ fun HomePageSettingHub(
                           text = if (b.showOverlay) "Hide Overlay" else "Show Overlay",
                           fontSize = 10.5.sp,
                           fontWeight = FontWeight.Bold,
-                          color = if (b.showOverlay) AdminInkPrimary else Color(0xFFD97706),
+                          color = AdminHubBlackText,
                           maxLines = 1
                         )
                       }
@@ -1454,7 +1473,7 @@ fun HomePageSettingHub(
                       OutlinedButton(
                         onClick = { onEditBannerClick(b) },
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+                        border = BorderStroke(1.2.dp, AdminHubRedBorder),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         modifier = Modifier
                           .heightIn(min = 42.dp)
@@ -1463,17 +1482,17 @@ fun HomePageSettingHub(
                         Icon(
                           imageVector = Icons.Outlined.Edit,
                           contentDescription = "এডিট",
-                          tint = AdminV2CyanDeep,
+                          tint = AdminHubBlackText,
                           modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("এডিট", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = AdminV2CyanDeep)
+                        Text("এডিট", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
                       }
 
                       OutlinedButton(
                         onClick = { onDeleteBanner(b.id) },
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
+                        border = BorderStroke(1.2.dp, AdminHubRedBorder),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         modifier = Modifier
                           .heightIn(min = 42.dp)
@@ -1482,11 +1501,11 @@ fun HomePageSettingHub(
                         Icon(
                           imageVector = Icons.Outlined.DeleteOutline,
                           contentDescription = "ডিলিট",
-                          tint = AccentRed,
+                          tint = AdminHubPrimaryRed,
                           modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("ডিলিট", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = AccentRed)
+                        Text("ডিলিট", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
                       }
                     }
                   }
@@ -1516,11 +1535,11 @@ fun HomePageSettingHub(
               .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
           ) {
-            // Bright Live Mini Storefront Header Preview
+            // Live Mini Storefront Header Preview
             val previewAnnBg = if (storeConfig.design.useCustomHeaderColors) {
-              parseColorHex(storeConfig.design.announcementBg, AdminV2CyanDeep)
+              parseColorHex(storeConfig.design.announcementBg, AdminHubPrimaryRed)
             } else {
-              AdminV2CyanDeep
+              AdminHubPrimaryRed
             }
             val previewAnnTxt = if (storeConfig.design.useCustomHeaderColors) {
               parseColorHex(storeConfig.design.announcementTextColor, Color.White)
@@ -1528,15 +1547,15 @@ fun HomePageSettingHub(
               Color.White
             }
             val previewCartBg = if (storeConfig.design.useCustomHeaderColors) {
-              parseColorHex(storeConfig.design.cartBg, AdminV2CyanDeep)
+              parseColorHex(storeConfig.design.cartBg, AdminHubPrimaryRed)
             } else {
-              AdminV2CyanDeep
+              AdminHubPrimaryRed
             }
             Surface(
               shape = RoundedCornerShape(18.dp),
-              color = Color.White,
-              border = BorderStroke(1.2.dp, Color(0xFFBAE6FD)),
-              shadowElevation = 3.dp,
+              color = AdminHubCreamBg,
+              border = BorderStroke(1.5.dp, AdminHubRedBorder),
+              shadowElevation = 2.dp,
               modifier = Modifier.fillMaxWidth()
             ) {
               Column(
@@ -1547,11 +1566,11 @@ fun HomePageSettingHub(
                   text = "লাইভ হেডার প্রিভিউ",
                   fontSize = 12.sp,
                   fontWeight = FontWeight.ExtraBold,
-                  color = AdminV2CyanDeep
+                  color = AdminHubBlackText
                 )
                 Surface(
                   shape = RoundedCornerShape(12.dp),
-                  border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+                  border = BorderStroke(1.2.dp, AdminHubRedBorder),
                   modifier = Modifier.fillMaxWidth()
                 ) {
                   Column {
@@ -1559,11 +1578,7 @@ fun HomePageSettingHub(
                       Box(
                         modifier = Modifier
                           .fillMaxWidth()
-                          .background(
-                            Brush.horizontalGradient(
-                              listOf(previewAnnBg, AdminV2Cyan)
-                            )
-                          )
+                          .background(previewAnnBg)
                           .padding(horizontal = 10.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                       ) {
@@ -1590,13 +1605,13 @@ fun HomePageSettingHub(
                           text = storeName.ifBlank { "SAJGOJ FASHION" },
                           fontSize = 13.5.sp,
                           fontWeight = FontWeight.Black,
-                          color = AdminInkPrimary,
+                          color = AdminHubBlackText,
                           maxLines = 1
                         )
                         Text(
                           text = tagline.ifBlank { "রয়েল বুটিক ও জুয়েলারি কালেকশন" },
                           fontSize = 10.sp,
-                          color = AdminV2CyanDeep,
+                          color = AdminHubBlackText,
                           fontWeight = FontWeight.SemiBold,
                           maxLines = 1
                         )
@@ -1621,8 +1636,8 @@ fun HomePageSettingHub(
 
             Surface(
               shape = RoundedCornerShape(18.dp),
-              color = Color.White,
-              border = BorderStroke(1.dp, Color(0xFFD6E8F5)),
+              color = AdminHubCreamBg,
+              border = BorderStroke(1.5.dp, AdminHubRedBorder),
               shadowElevation = 2.dp,
               modifier = Modifier.fillMaxWidth()
             ) {
@@ -1634,13 +1649,13 @@ fun HomePageSettingHub(
                   text = "ব্র্যান্ড ও অ্যানাউন্সমেন্ট সেটিংস",
                   fontSize = 14.sp,
                   fontWeight = FontWeight.ExtraBold,
-                  color = AdminInkPrimary
+                  color = AdminHubBlackText
                 )
 
                 Surface(
                   shape = RoundedCornerShape(12.dp),
-                  color = if (isAnnouncementEnabled) Color(0xFFF0F9FF) else Color(0xFFF8FAFC),
-                  border = BorderStroke(1.dp, if (isAnnouncementEnabled) Color(0xFFBAE6FD) else Color(0xFFE2E8F0)),
+                  color = AdminHubCreamNested,
+                  border = BorderStroke(1.2.dp, AdminHubRedBorder),
                   modifier = Modifier.fillMaxWidth()
                 ) {
                   Row(
@@ -1654,7 +1669,7 @@ fun HomePageSettingHub(
                       text = "অ্যানাউন্সমেন্ট বার প্রদর্শন করুন",
                       fontSize = 12.sp,
                       fontWeight = FontWeight.Bold,
-                      color = AdminInkPrimary
+                      color = AdminHubBlackText
                     )
                     Switch(
                       checked = isAnnouncementEnabled,
@@ -1670,7 +1685,7 @@ fun HomePageSettingHub(
                   label = { Text("অ্যানাউন্সমেন্ট নোটিশ টেক্সট") },
                   singleLine = true,
                   shape = RoundedCornerShape(12.dp),
-                  colors = adminOutlinedTextFieldColors(),
+                  colors = creamOutlinedTextFieldColors(),
                   modifier = Modifier.fillMaxWidth()
                 )
 
@@ -1680,7 +1695,7 @@ fun HomePageSettingHub(
                   label = { Text("স্টোর ব্র্যান্ড নাম") },
                   singleLine = true,
                   shape = RoundedCornerShape(12.dp),
-                  colors = adminOutlinedTextFieldColors(),
+                  colors = creamOutlinedTextFieldColors(),
                   modifier = Modifier.fillMaxWidth()
                 )
 
@@ -1690,14 +1705,14 @@ fun HomePageSettingHub(
                   label = { Text("ট্যাগলাইন / স্লোগান") },
                   singleLine = true,
                   shape = RoundedCornerShape(12.dp),
-                  colors = adminOutlinedTextFieldColors(),
+                  colors = creamOutlinedTextFieldColors(),
                   modifier = Modifier.fillMaxWidth()
                 )
 
-                GlossyGradientButton(
+                CreamRedPrimaryButton(
                   text = if (headerSavedBanner) "হেডার সেটিংস সেভ হয়েছে" else "হেডার সেটিংস সেভ করুন",
                   icon = if (headerSavedBanner) Icons.Default.Check else Icons.Outlined.Storefront,
-                  brush = if (headerSavedBanner) adminEmeraldTealBrush() else adminIndigoSkyBrush(),
+                  containerColor = if (headerSavedBanner) Color(0xFF059669) else AdminHubPrimaryRed,
                   onClick = {
                     onSaveStoreConfig(
                       storeConfig.copy(
@@ -1732,8 +1747,8 @@ fun HomePageSettingHub(
 
             Surface(
               shape = RoundedCornerShape(16.dp),
-              color = Color.White,
-              border = BorderStroke(1.dp, Color(0xFFD6E8F5)),
+              color = AdminHubCreamBg,
+              border = BorderStroke(1.5.dp, AdminHubRedBorder),
               modifier = Modifier.fillMaxWidth()
             ) {
               Column(modifier = Modifier.padding(12.dp)) {
@@ -1778,8 +1793,8 @@ fun HomePageSettingHub(
           ) {
             Surface(
               shape = RoundedCornerShape(16.dp),
-              color = Color.White,
-              border = BorderStroke(1.dp, Color(0xFFD6E8F5)),
+              color = AdminHubCreamBg,
+              border = BorderStroke(1.5.dp, AdminHubRedBorder),
               modifier = Modifier.fillMaxWidth()
             ) {
               Column(modifier = Modifier.padding(14.dp)) {
@@ -1804,97 +1819,6 @@ fun HomePageSettingHub(
 }
 
 @Composable
-private fun HomeStatusChip(
-  dotColor: Color,
-  text: String,
-  bgColor: Color,
-  borderColor: Color,
-  textColor: Color
-) {
-  Surface(
-    shape = RoundedCornerShape(50),
-    color = bgColor,
-    border = BorderStroke(1.dp, borderColor)
-  ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-      Box(
-        modifier = Modifier
-          .size(6.dp)
-          .clip(CircleShape)
-          .background(dotColor)
-      )
-      Text(
-        text = text,
-        fontSize = 10.5.sp,
-        fontWeight = FontWeight.Bold,
-        color = textColor,
-        maxLines = 1
-      )
-    }
-  }
-}
-
-@Composable
-private fun HomeSubTabPill(
-  label: String,
-  icon: ImageVector,
-  selected: Boolean,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier
-) {
-  val shape = RoundedCornerShape(12.dp)
-  Box(
-    modifier = modifier
-      .heightIn(min = 42.dp)
-      .then(
-        if (selected) {
-          Modifier.shadow(4.dp, shape, spotColor = AdminV2CyanDeep.copy(alpha = 0.25f))
-        } else {
-          Modifier
-        }
-      )
-      .clip(shape)
-      .then(
-        if (selected) {
-          Modifier
-            .background(adminRoyalGlossBrush())
-            .border(1.dp, Color(0xFF7DD3FC).copy(alpha = 0.7f), shape)
-        } else {
-          Modifier
-            .background(Color(0xFFF4FAFF))
-            .border(1.dp, Color(0xFFD6E8F5), shape)
-        }
-      )
-      .clickable(onClick = onClick)
-      .padding(horizontal = 12.dp, vertical = 8.dp),
-    contentAlignment = Alignment.Center
-  ) {
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-      Icon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = if (selected) Color.White else AdminV2CyanDeep,
-        modifier = Modifier.size(16.dp)
-      )
-      Text(
-        text = label,
-        fontSize = 11.5.sp,
-        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
-        color = if (selected) Color.White else AdminInkPrimary,
-        maxLines = 1
-      )
-    }
-  }
-}
-
-@Composable
 private fun CreatorQuickTile(
   icon: ImageVector,
   title: String,
@@ -1906,10 +1830,10 @@ private fun CreatorQuickTile(
 ) {
   Surface(
     shape = RoundedCornerShape(14.dp),
-    color = if (selected) accentColor.copy(alpha = 0.14f) else Color(0xFFF7FBFE),
+    color = if (selected) AdminHubCreamNested else Color.White,
     border = BorderStroke(
-      width = if (selected) 1.6.dp else 1.dp,
-      color = if (selected) accentColor else Color(0xFFBAE6FD)
+      width = if (selected) 2.dp else 1.3.dp,
+      color = AdminHubRedBorder
     ),
     shadowElevation = if (selected) 3.dp else 1.dp,
     modifier = modifier
@@ -1940,47 +1864,16 @@ private fun CreatorQuickTile(
         text = title,
         fontSize = 11.sp,
         fontWeight = FontWeight.ExtraBold,
-        color = AdminInkPrimary,
+        color = AdminHubBlackText,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
       )
       Text(
         text = subtitle,
         fontSize = 9.5.sp,
-        color = AdminInkMuted,
+        color = AdminHubBlackText,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
-      )
-    }
-  }
-}
-
-@Composable
-private fun ChoiceChipPill(
-  label: String,
-  selected: Boolean,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
-  accentColor: Color = AdminV2CyanDeep
-) {
-  Surface(
-    shape = RoundedCornerShape(10.dp),
-    color = if (selected) accentColor else Color.White,
-    border = BorderStroke(1.dp, if (selected) accentColor else Color(0xFFD0E5F4)),
-    modifier = modifier
-      .heightIn(min = 36.dp)
-      .clip(RoundedCornerShape(10.dp))
-      .clickable(onClick = onClick)
-  ) {
-    Box(
-      contentAlignment = Alignment.Center,
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-    ) {
-      Text(
-        text = label,
-        fontSize = 10.5.sp,
-        fontWeight = FontWeight.Bold,
-        color = if (selected) Color.White else AdminInkPrimary
       )
     }
   }
@@ -1997,7 +1890,7 @@ private fun MiniLayoutPreviewDiagram(
   Surface(
     shape = RoundedCornerShape(10.dp),
     color = Color.White,
-    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+    border = BorderStroke(1.2.dp, AdminHubRedBorder),
     modifier = Modifier.fillMaxWidth()
   ) {
     Column(
@@ -2015,8 +1908,8 @@ private fun MiniLayoutPreviewDiagram(
                 .weight(1f)
                 .height(if (isSlider) 26.dp else 20.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(Color(0xFFE0F2FE))
-                .border(1.dp, Color(0xFFBAE6FD), RoundedCornerShape(6.dp))
+                .background(AdminHubCreamNested)
+                .border(1.dp, AdminHubRedBorder, RoundedCornerShape(6.dp))
             )
           }
           if (isSlider) {
@@ -2025,7 +1918,8 @@ private fun MiniLayoutPreviewDiagram(
                 .width(12.dp)
                 .height(26.dp)
                 .clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp))
-                .background(Color(0xFFF1F5F9))
+                .background(AdminHubCreamChip)
+                .border(1.dp, AdminHubRedBorder, RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp))
             )
           }
         }

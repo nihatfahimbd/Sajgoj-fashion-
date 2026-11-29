@@ -700,3 +700,294 @@ fun AdminV2FulfillmentRingCard(
     }
   }
 }
+
+// ============================================================================
+// Admin Design System for 4 Configuration Hubs:
+// Cream Background (#FFFAF5 / #FFF3E4) + Black Text (#000000) + Red Border (#DC2626)
+// ============================================================================
+
+val AdminHubCreamBg = Color(0xFFFFFAF5)
+val AdminHubCreamNested = Color(0xFFFFF3E4)
+val AdminHubCreamChip = Color(0xFFFFEFE0)
+val AdminHubRedBorder = Color(0xFFDC2626)
+val AdminHubRedBorderSoft = Color(0xFFEF4444)
+val AdminHubPrimaryRed = Color(0xFFDC2626)
+val AdminHubBlackText = Color(0xFF000000)
+val AdminHubBlackSubtle = Color(0xFF1A1A1A)
+
+@Composable
+fun creamOutlinedTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
+  focusedTextColor = AdminHubBlackText,
+  unfocusedTextColor = AdminHubBlackText,
+  disabledTextColor = AdminHubBlackSubtle,
+  focusedContainerColor = Color.White,
+  unfocusedContainerColor = Color.White,
+  disabledContainerColor = AdminHubCreamNested,
+  focusedBorderColor = AdminHubRedBorder,
+  unfocusedBorderColor = AdminHubRedBorderSoft,
+  focusedLabelColor = AdminHubBlackText,
+  unfocusedLabelColor = AdminHubBlackText,
+  focusedPlaceholderColor = Color(0xFF525252),
+  unfocusedPlaceholderColor = Color(0xFF525252),
+  focusedLeadingIconColor = AdminHubPrimaryRed,
+  unfocusedLeadingIconColor = AdminHubBlackText,
+  focusedTrailingIconColor = AdminHubPrimaryRed,
+  unfocusedTrailingIconColor = AdminHubBlackText,
+  cursorColor = AdminHubPrimaryRed
+)
+
+@Composable
+fun CreamRedHubCard(
+  modifier: Modifier = Modifier,
+  containerColor: Color = AdminHubCreamBg,
+  borderColor: Color = AdminHubRedBorder,
+  borderWidth: Dp = 1.5.dp,
+  cornerRadius: Dp = 18.dp,
+  elevation: Dp = 2.dp,
+  contentPadding: Dp = 14.dp,
+  content: @Composable ColumnScope.() -> Unit
+) {
+  Surface(
+    shape = RoundedCornerShape(cornerRadius),
+    color = containerColor,
+    border = BorderStroke(borderWidth, borderColor),
+    shadowElevation = elevation,
+    modifier = modifier.fillMaxWidth()
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(contentPadding),
+      content = content
+    )
+  }
+}
+
+@Composable
+fun CreamRedHeroCard(
+  title: String,
+  subtitle: String,
+  icon: ImageVector,
+  modifier: Modifier = Modifier,
+  trailingContent: (@Composable () -> Unit)? = null,
+  bottomContent: (@Composable () -> Unit)? = null
+) {
+  CreamRedHubCard(
+    modifier = modifier,
+    containerColor = AdminHubCreamBg,
+    borderColor = AdminHubRedBorder,
+    borderWidth = 1.8.dp,
+    cornerRadius = 20.dp,
+    elevation = 3.dp,
+    contentPadding = 14.dp
+  ) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Row(
+          modifier = Modifier.weight(1f),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+          Box(
+            modifier = Modifier
+              .size(44.dp)
+              .clip(RoundedCornerShape(12.dp))
+              .background(AdminHubCreamNested)
+              .border(1.5.dp, AdminHubRedBorder, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+          ) {
+            Icon(
+              imageVector = icon,
+              contentDescription = null,
+              tint = AdminHubPrimaryRed,
+              modifier = Modifier.size(22.dp)
+            )
+          }
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = title,
+              fontSize = 16.sp,
+              fontWeight = FontWeight.Black,
+              color = AdminHubBlackText,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis
+            )
+            Text(
+              text = subtitle,
+              fontSize = 11.5.sp,
+              fontWeight = FontWeight.SemiBold,
+              color = AdminHubBlackText,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis
+            )
+          }
+        }
+        if (trailingContent != null) {
+          Spacer(modifier = Modifier.size(8.dp))
+          trailingContent()
+        }
+      }
+      if (bottomContent != null) {
+        bottomContent()
+      }
+    }
+  }
+}
+
+@Composable
+fun CreamRedHeroChip(
+  text: String,
+  dotColor: Color = Color(0xFF16A34A),
+  modifier: Modifier = Modifier
+) {
+  Surface(
+    shape = RoundedCornerShape(50),
+    color = AdminHubCreamNested,
+    border = BorderStroke(1.2.dp, AdminHubRedBorder),
+    modifier = modifier
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+      Box(
+        modifier = Modifier
+          .size(7.dp)
+          .clip(CircleShape)
+          .background(dotColor)
+      )
+      Text(
+        text = text,
+        fontSize = 10.5.sp,
+        fontWeight = FontWeight.Bold,
+        color = AdminHubBlackText,
+        maxLines = 1
+      )
+    }
+  }
+}
+
+@Composable
+fun CreamRedSubTabPill(
+  label: String,
+  icon: ImageVector? = null,
+  selected: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier
+) {
+  Surface(
+    shape = RoundedCornerShape(12.dp),
+    color = if (selected) AdminHubPrimaryRed else AdminHubCreamNested,
+    border = BorderStroke(1.5.dp, AdminHubRedBorder),
+    shadowElevation = if (selected) 2.dp else 0.dp,
+    modifier = modifier
+      .heightIn(min = 40.dp)
+      .clip(RoundedCornerShape(12.dp))
+      .clickable(onClick = onClick)
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+      if (icon != null) {
+        Icon(
+          imageVector = icon,
+          contentDescription = null,
+          tint = if (selected) Color.White else AdminHubBlackText,
+          modifier = Modifier.size(15.dp)
+        )
+      }
+      Text(
+        text = label,
+        fontSize = 11.5.sp,
+        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+        color = if (selected) Color.White else AdminHubBlackText,
+        maxLines = 1
+      )
+    }
+  }
+}
+
+@Composable
+fun CreamRedChoiceChip(
+  label: String,
+  selected: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier
+) {
+  Surface(
+    shape = RoundedCornerShape(10.dp),
+    color = if (selected) AdminHubPrimaryRed else Color.White,
+    border = BorderStroke(1.2.dp, AdminHubRedBorder),
+    modifier = modifier
+      .heightIn(min = 36.dp)
+      .clip(RoundedCornerShape(10.dp))
+      .clickable(onClick = onClick)
+  ) {
+    Box(
+      contentAlignment = Alignment.Center,
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+    ) {
+      Text(
+        text = label,
+        fontSize = 10.5.sp,
+        fontWeight = FontWeight.Bold,
+        color = if (selected) Color.White else AdminHubBlackText,
+        maxLines = 1
+      )
+    }
+  }
+}
+
+@Composable
+fun CreamRedPrimaryButton(
+  text: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  icon: ImageVector? = null,
+  containerColor: Color = AdminHubPrimaryRed
+) {
+  Surface(
+    shape = RoundedCornerShape(12.dp),
+    color = containerColor,
+    border = BorderStroke(1.5.dp, AdminHubRedBorder),
+    shadowElevation = 2.dp,
+    modifier = modifier
+      .heightIn(min = 48.dp)
+      .clip(RoundedCornerShape(12.dp))
+      .clickable(onClick = onClick)
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 14.dp, vertical = 10.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.Center
+    ) {
+      if (icon != null) {
+        Icon(
+          imageVector = icon,
+          contentDescription = null,
+          tint = Color.White,
+          modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.size(7.dp))
+      }
+      Text(
+        text = text,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.ExtraBold,
+        color = Color.White,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+      )
+    }
+  }
+}
+

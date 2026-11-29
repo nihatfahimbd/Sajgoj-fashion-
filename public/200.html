@@ -63,6 +63,8 @@
   <!-- React & ReactDOM (cdnjs for fast edge delivery) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" crossorigin></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Framer Motion (React 18 global bundle) -->
+  <script src="./framer-motion.min.js"></script>
   <!-- PropTypes & Recharts for Interactive Dashboard Charts -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prop-types/15.8.1/prop-types.min.js" crossorigin></script>
   <script src="https://cdn.jsdelivr.net/npm/recharts@2.12.7/umd/Recharts.js" crossorigin></script>
@@ -105,6 +107,87 @@
     }
     .animate-fadeIn {
       animation: fadeIn 0.25s ease-out forwards;
+    }
+
+    @keyframes umRowEnter {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .um-row-enter {
+      animation: umRowEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+      will-change: transform, opacity;
+    }
+    .um-row-enter:hover {
+      transform: translateY(-2px);
+    }
+
+    @keyframes umBackdropEnter {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .um-backdrop-enter {
+      animation: umBackdropEnter 0.22s ease-out both;
+    }
+
+    @keyframes umModalEnter {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .um-modal-enter {
+      animation: umModalEnter 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+      will-change: transform, opacity;
+    }
+
+    @keyframes umTabEnter {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .um-tab-enter {
+      animation: umTabEnter 0.22s ease-out both;
+    }
+
+    @keyframes umListItemEnter {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .um-list-item-enter {
+      animation: umListItemEnter 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .um-row-enter,
+      .um-backdrop-enter,
+      .um-modal-enter,
+      .um-tab-enter,
+      .um-list-item-enter {
+        animation: none !important;
+        transition: none !important;
+      }
     }
 
     /* Safe exact theme helper classes (no wildcard hover collision) */
@@ -703,6 +786,118 @@
     .admin-premium-workspace .v2-card-hover:hover {
       transform: translateY(-4px);
       box-shadow: 0 18px 34px -12px rgba(15, 41, 74, 0.22), 0 6px 14px -4px rgba(15, 23, 42, 0.08) !important;
+    }
+
+    /* ========================================================= */
+    /* ADMIN CREAM / BLACK / RED HUB PALETTE (4 DESIGN & SYS HUBS) */
+    /* Strictly Cream bg (#fffaf5), Black text (#000), Red border (#dc2626) */
+    /* ========================================================= */
+    .admin-premium-workspace .admin-cream-red-hub {
+      color: #000000 !important;
+    }
+    .admin-premium-workspace .admin-cream-red-hub [class*="bg-black"]:not(.keep-custom-preview):not(.keep-custom-preview *):not([data-hub-btn="primary"]):not([data-swatch]),
+    .admin-premium-workspace .admin-cream-red-hub [class*="bg-[#14070a]"]:not(.keep-custom-preview):not(.keep-custom-preview *):not([data-hub-btn="primary"]):not([data-swatch]),
+    .admin-premium-workspace .admin-cream-red-hub [class*="bg-[#1a0a0e]"]:not(.keep-custom-preview):not(.keep-custom-preview *):not([data-hub-btn="primary"]):not([data-swatch]),
+    .admin-premium-workspace .admin-cream-red-hub [class*="bg-emerald-950"]:not(.keep-custom-preview):not(.keep-custom-preview *):not([data-hub-btn="primary"]):not([data-swatch]),
+    .admin-premium-workspace .admin-cream-red-hub [class*="bg-red-950"]:not(.keep-custom-preview):not(.keep-custom-preview *):not([data-hub-btn="primary"]):not([data-swatch]),
+    .admin-premium-workspace .admin-cream-red-hub [class*="bg-amber-950"]:not(.keep-custom-preview):not(.keep-custom-preview *):not([data-hub-btn="primary"]):not([data-swatch]),
+    .admin-premium-workspace .admin-cream-red-hub [class*="bg-blue-950"]:not(.keep-custom-preview):not(.keep-custom-preview *):not([data-hub-btn="primary"]):not([data-swatch]),
+    .admin-premium-workspace .admin-cream-red-hub [class*="bg-purple-950"]:not(.keep-custom-preview):not(.keep-custom-preview *):not([data-hub-btn="primary"]):not([data-swatch]),
+    .admin-premium-workspace .admin-cream-red-hub [class*="bg-sky-950"]:not(.keep-custom-preview):not(.keep-custom-preview *):not([data-hub-btn="primary"]):not([data-swatch]),
+    .admin-premium-workspace .admin-cream-red-hub [class*="from-[#0e2046]"]:not(.keep-custom-preview):not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub .liquid-glass-surface:not(.keep-custom-preview):not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub .admin-hub-card:not(.keep-custom-preview):not(.keep-custom-preview *) {
+      background: #fffaf5 !important;
+      background-image: none !important;
+      color: #000000 !important;
+      border: 1.5px solid #dc2626 !important;
+      box-shadow: 0 6px 20px -10px rgba(220, 38, 38, 0.16) !important;
+    }
+    .admin-premium-workspace .admin-cream-red-hub .admin-hub-subcard:not(.keep-custom-preview):not(.keep-custom-preview *) {
+      background: #fff3e4 !important;
+      background-image: none !important;
+      color: #000000 !important;
+      border: 1.5px solid #dc2626 !important;
+    }
+    .admin-premium-workspace .admin-cream-red-hub h1:not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub h2:not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub h3:not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub h4:not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub h5:not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub h6:not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub p:not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub label:not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub span:not(.keep-custom-preview *):not([data-hub-btn="primary"] *):not([data-status-pill]):not([data-status-pill] *):not([data-swatch]):not(.bg-emerald-600):not(.bg-emerald-700):not(.bg-[#dc2626]):not(.bg-[#7a1c2b]):not(.bg-red-600):not(.bg-blue-600):not(.bg-[#1877F2]):not(.bg-[#e2136e]):not(.bg-[#f7941d]):not(.bg-[#8c3494]):not(.bg-[#1e3a8a]):not(.bg-emerald-600 *):not(.bg-emerald-700 *):not(.bg-[#dc2626] *):not(.bg-[#7a1c2b] *):not(.bg-red-600 *):not(.bg-blue-600 *):not(.bg-amber-500):not(.bg-amber-500 *):not(.red-black-tab-active *),
+    .admin-premium-workspace .admin-cream-red-hub code:not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub pre:not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub th:not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub td:not(.keep-custom-preview *) {
+      color: #000000 !important;
+    }
+    .admin-premium-workspace .admin-cream-red-hub input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub textarea:not(.keep-custom-preview *),
+    .admin-premium-workspace .admin-cream-red-hub select:not(.keep-custom-preview *) {
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      color: #000000 !important;
+      border: 1.5px solid #dc2626 !important;
+    }
+    .admin-premium-workspace .admin-cream-red-hub input::placeholder,
+    .admin-premium-workspace .admin-cream-red-hub textarea::placeholder {
+      color: #525252 !important;
+      opacity: 1 !important;
+    }
+    .admin-premium-workspace .admin-cream-red-hub button:not(.keep-custom-preview *):not([data-hub-btn="primary"]):not([data-swatch]):not(.bg-emerald-600):not(.bg-emerald-700):not(.bg-[#dc2626]):not(.bg-[#7a1c2b]):not(.bg-red-600):not(.bg-[#1877F2]):not(.bg-amber-500):not(.bg-amber-400):not(.bg-cyan-600):not([class*="from-[#dc2626]"]):not(.red-black-tab-active) {
+      background: #fffaf5 !important;
+      background-image: none !important;
+      color: #000000 !important;
+      border: 1.5px solid #dc2626 !important;
+    }
+    .admin-premium-workspace .admin-cream-red-hub button:not(.keep-custom-preview *):not([data-hub-btn="primary"]):not([data-swatch]):not(.bg-emerald-600):not(.bg-emerald-700):not(.bg-[#dc2626]):not(.bg-[#7a1c2b]):not(.bg-red-600):not(.bg-[#1877F2]):not(.bg-amber-500):not(.bg-amber-400):not(.bg-cyan-600):not([class*="from-[#dc2626]"]):not(.red-black-tab-active):hover {
+      background: #fee2e2 !important;
+      color: #000000 !important;
+      border-color: #b91c1c !important;
+    }
+    .admin-premium-workspace .admin-cream-red-hub [data-hub-btn="primary"],
+    .admin-premium-workspace .admin-cream-red-hub [data-hub-btn="primary"] *,
+    .admin-premium-workspace .admin-cream-red-hub .bg-emerald-600,
+    .admin-premium-workspace .admin-cream-red-hub .bg-emerald-600 *,
+    .admin-premium-workspace .admin-cream-red-hub .bg-emerald-700,
+    .admin-premium-workspace .admin-cream-red-hub .bg-emerald-700 *,
+    .admin-premium-workspace .admin-cream-red-hub .bg-\[\#dc2626\],
+    .admin-premium-workspace .admin-cream-red-hub .bg-\[\#dc2626\] *,
+    .admin-premium-workspace .admin-cream-red-hub .bg-\[\#7a1c2b\],
+    .admin-premium-workspace .admin-cream-red-hub .bg-\[\#7a1c2b\] *,
+    .admin-premium-workspace .admin-cream-red-hub .bg-red-600,
+    .admin-premium-workspace .admin-cream-red-hub .bg-red-600 *,
+    .admin-premium-workspace .admin-cream-red-hub .bg-\[\#1877F2\],
+    .admin-premium-workspace .admin-cream-red-hub .bg-\[\#1877F2\] *,
+    .admin-premium-workspace .admin-cream-red-hub button[class*="from-[#dc2626]"],
+    .admin-premium-workspace .admin-cream-red-hub button[class*="from-[#dc2626]"] * {
+      color: #ffffff !important;
+    }
+    .admin-premium-workspace .admin-cream-red-hub .red-black-tab {
+      background: #fffaf5 !important;
+      color: #000000 !important;
+      border: 1.5px solid #dc2626 !important;
+    }
+    .admin-premium-workspace .admin-cream-red-hub .red-black-tab * {
+      color: #000000 !important;
+    }
+    .admin-premium-workspace .admin-cream-red-hub .red-black-tab-active {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+      color: #ffffff !important;
+      border: 1.5px solid #991b1b !important;
+    }
+    .admin-premium-workspace .admin-cream-red-hub .red-black-tab-active *,
+    .admin-premium-workspace .admin-cream-red-hub .red-black-tab-active span {
+      color: #ffffff !important;
+    }
+    .admin-premium-workspace .admin-cream-red-hub .red-black-tab-active .bg-white\/80,
+    .admin-premium-workspace .admin-cream-red-hub .red-black-tab-active .bg-white {
+      background: #fffaf5 !important;
+      color: #000000 !important;
+      border-color: #dc2626 !important;
     }
 
     /* ========================================================= */

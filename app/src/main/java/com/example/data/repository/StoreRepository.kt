@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.example.R
 import com.example.data.BangladeshLocations
 import com.example.data.model.BannerItem
+import com.example.data.model.BlockCustomStyle
 import com.example.data.model.CartItem
 import com.example.data.model.Category
 import com.example.data.model.ComboPack
@@ -3134,6 +3135,24 @@ class StoreRepository(private val context: Context) {
             "strip" -> "strip"
             else -> "slider"
           }
+          val csObj = o.optJSONObject("customStyle")
+          val parsedCustomStyle = if (csObj != null) {
+            BlockCustomStyle(
+              bgColor = csObj.optString("bgColor", ""),
+              borderColor = csObj.optString("borderColor", ""),
+              borderWidthPx = if (csObj.has("borderWidthPx")) csObj.optInt("borderWidthPx", -1) else -1,
+              radiusPx = if (csObj.has("radiusPx")) csObj.optInt("radiusPx", -1) else -1,
+              fontFamily = csObj.optString("fontFamily", ""),
+              titleSizePx = csObj.optInt("titleSizePx", 0),
+              textSizePx = csObj.optInt("textSizePx", 0),
+              titleColor = csObj.optString("titleColor", ""),
+              textColor = csObj.optString("textColor", ""),
+              titleBgColor = csObj.optString("titleBgColor", ""),
+              accentColor = csObj.optString("accentColor", "")
+            )
+          } else {
+            BlockCustomStyle()
+          }
           add(
             normalizeSectionConfig(
               HomeSectionConfig(
@@ -3154,7 +3173,8 @@ class StoreRepository(private val context: Context) {
                 imageUrl = o.optString("imageUrl", ""),
                 bannerButtonText = o.optString("bannerButtonText", "অফার দেখুন"),
                 bannerLinkCategory = o.optString("bannerLinkCategory", "All"),
-                maxItems = o.optInt("maxItems", 12)
+                maxItems = o.optInt("maxItems", 12),
+                customStyle = parsedCustomStyle
               )
             )
           )
@@ -3226,6 +3246,22 @@ class StoreRepository(private val context: Context) {
           put("bannerButtonText", s.bannerButtonText)
           put("bannerLinkCategory", s.bannerLinkCategory)
           put("maxItems", s.maxItems)
+          put(
+            "customStyle",
+            JSONObject().apply {
+              put("bgColor", s.customStyle.bgColor)
+              put("borderColor", s.customStyle.borderColor)
+              put("borderWidthPx", s.customStyle.borderWidthPx)
+              put("radiusPx", s.customStyle.radiusPx)
+              put("fontFamily", s.customStyle.fontFamily)
+              put("titleSizePx", s.customStyle.titleSizePx)
+              put("textSizePx", s.customStyle.textSizePx)
+              put("titleColor", s.customStyle.titleColor)
+              put("textColor", s.customStyle.textColor)
+              put("titleBgColor", s.customStyle.titleBgColor)
+              put("accentColor", s.customStyle.accentColor)
+            }
+          )
         }
       )
     }

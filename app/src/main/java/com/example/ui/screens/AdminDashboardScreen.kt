@@ -137,9 +137,12 @@ import com.example.ui.components.AdminDeliveryTrackingTab
 import com.example.ui.components.AdminEmeraldGradEnd
 import com.example.ui.components.AdminEmeraldGradStart
 import com.example.ui.components.AdminHeroGlassChip
+import com.example.ui.components.AdminHubCreamBg
+import com.example.ui.components.AdminHubRedBorder
 import com.example.ui.components.AdminInkMuted
 import com.example.ui.components.AdminInkPrimary
 import com.example.ui.components.AdminInkSecondary
+import com.example.ui.components.CreamRedSubTabPill
 import com.example.ui.components.AdminNavyGradStart
 import com.example.ui.components.AdminProductsTab
 import com.example.ui.components.AdminRoyalGradEnd
@@ -306,6 +309,7 @@ fun AdminDashboardScreen(
   var returnTargetOrder by remember { mutableStateOf<Order?>(null) }
   var viewingReturnSlip by remember { mutableStateOf<ReturnRecord?>(null) }
   var showQrScannerDialog by remember { mutableStateOf(false) }
+  var scannerForProductStock by remember { mutableStateOf(false) }
 
   if (!isAdminLoggedIn) {
     // V2 Frosted Ocean & Ice-White Admin Login Screen
@@ -445,11 +449,20 @@ fun AdminDashboardScreen(
   val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
   val scope = rememberCoroutineScope()
 
+  val isCreamRedConfigHub = currentTab in setOf(
+    AdminTab.HOME_PAGE_SETTING,
+    AdminTab.PAGE_CONFIG,
+    AdminTab.SETTINGS
+  )
+
   // Responsive V2 Shell: Persistent Left Sidebar on Wide Screens, ModalNavigationDrawer + 1-tap Segment Strip on Compact
   BoxWithConstraints(
     modifier = modifier
       .fillMaxSize()
-      .background(adminCanvasBrush())
+      .then(
+        if (isCreamRedConfigHub) Modifier.background(AdminHubCreamBg)
+        else Modifier.background(adminCanvasBrush())
+      )
   ) {
     val isWideLayout = maxWidth >= 600.dp
 
@@ -461,14 +474,17 @@ fun AdminDashboardScreen(
           activeBlocksCount = activeBlocksCount,
           showMenuButton = !isWideLayout,
           onOpenDrawer = { scope.launch { drawerState.open() } },
-          onOpenQrScanner = { showQrScannerDialog = true },
+          onOpenQrScanner = {
+            scannerForProductStock = false
+            showQrScannerDialog = true
+          },
           onLogout = onLogout
         )
 
         if (!isWideLayout) {
-          // Frosted Ice Sub Navigation Strip for 1-tap mobile switching
+          // Frosted Ice / Cream-Red Sub Navigation Strip for 1-tap mobile switching
           Surface(
-            color = Color.White.copy(alpha = 0.88f),
+            color = if (isCreamRedConfigHub) AdminHubCreamBg else Color.White.copy(alpha = 0.88f),
             shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth()
           ) {
@@ -487,16 +503,25 @@ fun AdminDashboardScreen(
                 } else {
                   "${tab.icon} ${tab.title}"
                 }
-                GlossySegmentPill(
-                  label = labelText,
-                  selected = isSelected,
-                  onClick = { onSelectTab(tab) },
-                  modifier = Modifier.testTag("admin_tab_${tab.name}")
-                )
+                if (isCreamRedConfigHub) {
+                  CreamRedSubTabPill(
+                    label = labelText,
+                    selected = isSelected,
+                    onClick = { onSelectTab(tab) },
+                    modifier = Modifier.testTag("admin_tab_${tab.name}")
+                  )
+                } else {
+                  GlossySegmentPill(
+                    label = labelText,
+                    selected = isSelected,
+                    onClick = { onSelectTab(tab) },
+                    modifier = Modifier.testTag("admin_tab_${tab.name}")
+                  )
+                }
               }
             }
           }
-          HorizontalDivider(color = AdminCardBorderWarm)
+          HorizontalDivider(color = if (isCreamRedConfigHub) AdminHubRedBorder else AdminCardBorderWarm)
         }
 
         // Main Workspace Content
@@ -527,7 +552,10 @@ fun AdminDashboardScreen(
               returnTargetOrder = null
               showReturnDialog = true
             },
-            onOpenQrScanner = { showQrScannerDialog = true }
+            onOpenQrScanner = {
+              scannerForProductStock = false
+              showQrScannerDialog = true
+            }
           )
         }
 
@@ -604,7 +632,14 @@ fun AdminDashboardScreen(
               showCategoryDialog = true
             },
             onToggleCategorySlider = { updated -> onAddCategory(updated) },
-            onDeleteCategory = onDeleteCategory
+            onDeleteCategory = onDeleteCategory,
+            onOpenBarcodeScanner = {
+              scannerForProductStock = true
+              showQrScannerDialog = true
+            },
+            onQuickUpdateStock = { prod, nextStock ->
+              onUpdateProduct(prod.copy(stock = nextStock.coerceAtLeast(0)))
+            }
           )
         }
 
@@ -628,7 +663,10 @@ fun AdminDashboardScreen(
               viewingReturnSlip = record
             },
             onUpdateCourierConfig = onUpdateCourierConfig,
-            onOpenQrScanner = { showQrScannerDialog = true },
+            onOpenQrScanner = {
+              scannerForProductStock = false
+              showQrScannerDialog = true
+            },
             onShowToast = onShowToast,
             onEnqueueOrderSms = { order ->
               val msg = SmsHelper.buildOrderStatusSms(order, storeConfig.storeName)
@@ -650,6 +688,7 @@ fun AdminDashboardScreen(
             onResetPassword = onAdminResetUserPassword,
             onAdjustWallet = onAdjustUserWallet,
             onViewOrderInvoice = onViewInvoice,
+            onUpdateOrderStatus = onUpdateOrderStatus,
             onShowToast = onShowToast
           )
         }
@@ -889,18 +928,28 @@ fun AdminDashboardScreen(
       products = products,
       orders = orders,
       posInventory = posInventory,
-      onDismiss = { showQrScannerDialog = false },
+      initialStockUpdateMode = scannerForProductStock,
+      onUpdateProductStock = { prod, nextStock ->
+        onUpdateProduct(prod.copy(stock = nextStock.coerceAtLeast(0)))
+      },
+      onDismiss = {
+        showQrScannerDialog = false
+        scannerForProductStock = false
+      },
       onEditProduct = { product ->
         showQrScannerDialog = false
+        scannerForProductStock = false
         editingProduct = product
         showProductDialog = true
       },
       onViewInvoice = { order ->
         showQrScannerDialog = false
+        scannerForProductStock = false
         onViewInvoice(order)
       },
       onOpenShippingLabel = { order ->
         showQrScannerDialog = false
+        scannerForProductStock = false
         onOpenShippingLabel(order)
       },
       onUpdateOrderStatus = onUpdateOrderStatus,
@@ -1570,7 +1619,9 @@ fun AdminProductsHub(
   onAddCategory: () -> Unit,
   onEditCategory: (Category) -> Unit = {},
   onToggleCategorySlider: (Category) -> Unit = {},
-  onDeleteCategory: (String) -> Unit
+  onDeleteCategory: (String) -> Unit,
+  onOpenBarcodeScanner: (() -> Unit)? = null,
+  onQuickUpdateStock: ((Product, Int) -> Unit)? = null
 ) {
   var selectedSubTab by remember { mutableStateOf("LIST") }
 
@@ -1585,7 +1636,7 @@ fun AdminProductsHub(
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically
     ) {
-      Column {
+      Column(modifier = Modifier.weight(1f)) {
         Text(
           text = "প্রোডাক্ট ও ইনভেন্টরি হাব",
           fontSize = 16.sp,
@@ -1600,16 +1651,45 @@ fun AdminProductsHub(
         )
       }
 
-      Button(
-        onClick = onAddClick,
-        colors = ButtonDefaults.buttonColors(containerColor = AdminV2CyanDeep, contentColor = Color.White),
-        shape = RoundedCornerShape(14.dp),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-        modifier = Modifier.heightIn(min = 44.dp)
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
       ) {
-        Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(text = "নতুন পণ্য যোগ", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+        if (onOpenBarcodeScanner != null) {
+          OutlinedButton(
+            onClick = onOpenBarcodeScanner,
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, AdminV2CyanDeep),
+            colors = ButtonDefaults.outlinedButtonColors(
+              containerColor = Color(0xFFF0F9FF),
+              contentColor = AdminV2CyanDeep
+            ),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier
+              .heightIn(min = 48.dp)
+              .testTag("products_hub_barcode_scan_button")
+          ) {
+            Icon(
+              imageVector = Icons.Default.QrCodeScanner,
+              contentDescription = "বারকোড স্ক্যান করুন",
+              modifier = Modifier.size(17.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(text = "স্ক্যান", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+          }
+        }
+
+        Button(
+          onClick = onAddClick,
+          colors = ButtonDefaults.buttonColors(containerColor = AdminV2CyanDeep, contentColor = Color.White),
+          shape = RoundedCornerShape(14.dp),
+          contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+          modifier = Modifier.heightIn(min = 48.dp)
+        ) {
+          Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+          Spacer(modifier = Modifier.width(4.dp))
+          Text(text = "নতুন পণ্য", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+        }
       }
     }
 
@@ -1649,7 +1729,9 @@ fun AdminProductsHub(
           categories = categories,
           onAddClick = onAddClick,
           onEditClick = onEditClick,
-          onDeleteClick = onDeleteClick
+          onDeleteClick = onDeleteClick,
+          onOpenBarcodeScanner = onOpenBarcodeScanner,
+          onQuickUpdateStock = onQuickUpdateStock
         )
       }
 

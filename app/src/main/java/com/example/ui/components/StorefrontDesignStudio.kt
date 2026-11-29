@@ -227,19 +227,18 @@ fun PaymentMethodsToggleSection(
 
   Surface(
     shape = RoundedCornerShape(18.dp),
-    color = Color.White,
-    border = BorderStroke(1.2.dp, Color(0xFFA7F3D0)),
-    shadowElevation = 4.dp,
+    color = AdminHubCreamBg,
+    border = BorderStroke(1.6.dp, AdminHubRedBorder),
+    shadowElevation = 3.dp,
     modifier = modifier
       .fillMaxWidth()
       .testTag("payment_methods_toggle_section")
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-      // Vibrant Emerald-Teal Header Strip with White Text
       Box(
         modifier = Modifier
           .fillMaxWidth()
-          .background(adminEmeraldTealBrush())
+          .background(AdminHubCreamNested)
           .padding(horizontal = 14.dp, vertical = 12.dp)
       ) {
         Row(
@@ -256,14 +255,14 @@ fun PaymentMethodsToggleSection(
               modifier = Modifier
                 .size(38.dp)
                 .clip(RoundedCornerShape(11.dp))
-                .background(Color.White.copy(alpha = 0.22f))
-                .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(11.dp)),
+                .background(AdminHubCreamBg)
+                .border(1.4.dp, AdminHubRedBorder, RoundedCornerShape(11.dp)),
               contentAlignment = Alignment.Center
             ) {
               Icon(
                 imageVector = Icons.Outlined.CreditCard,
                 contentDescription = "পেমেন্ট মেথড কন্ট্রোল",
-                tint = Color.White,
+                tint = AdminHubPrimaryRed,
                 modifier = Modifier.size(20.dp)
               )
             }
@@ -272,31 +271,33 @@ fun PaymentMethodsToggleSection(
                 text = "পেমেন্ট মেথড সেটিংস",
                 fontSize = 14.5.sp,
                 fontWeight = FontWeight.Black,
-                color = Color.White
+                color = AdminHubBlackText
               )
               Text(
                 text = "টগল করলেই স্টোরফ্রন্ট ফুটারে লাইভ আপডেট",
                 fontSize = 11.sp,
-                color = Color.White.copy(alpha = 0.9f)
+                fontWeight = FontWeight.Medium,
+                color = AdminHubBlackSubtle
               )
             }
           }
 
           Surface(
             shape = RoundedCornerShape(50),
-            color = Color.White.copy(alpha = 0.24f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))
+            color = AdminHubCreamBg,
+            border = BorderStroke(1.2.dp, AdminHubRedBorder)
           ) {
             Text(
               text = "$enabledGateways/5 সক্রিয়",
               fontSize = 10.5.sp,
               fontWeight = FontWeight.ExtraBold,
-              color = Color.White,
+              color = AdminHubBlackText,
               modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
             )
           }
         }
       }
+      HorizontalDivider(color = AdminHubRedBorder, thickness = 1.2.dp)
 
       Column(
         modifier = Modifier.padding(14.dp),
@@ -309,8 +310,8 @@ fun PaymentMethodsToggleSection(
         ) {
           Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFFECFDF5),
-            border = BorderStroke(1.dp, Color(0xFF6EE7B7)),
+            color = AdminHubPrimaryRed,
+            border = BorderStroke(1.4.dp, AdminHubRedBorder),
             modifier = Modifier
               .weight(1f)
               .heightIn(min = 48.dp)
@@ -333,15 +334,15 @@ fun PaymentMethodsToggleSection(
                 text = "✓ সব চালু করুন",
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF047857)
+                color = Color.White
               )
             }
           }
 
           Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFFF8FAFC),
-            border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+            color = Color.White,
+            border = BorderStroke(1.4.dp, AdminHubRedBorder),
             modifier = Modifier
               .weight(1f)
               .heightIn(min = 48.dp)
@@ -364,7 +365,7 @@ fun PaymentMethodsToggleSection(
                 text = "শুধু COD রাখুন",
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = AdminInkPrimary
+                color = AdminHubBlackText
               )
             }
           }
@@ -416,8 +417,8 @@ fun PaymentMethodsToggleSection(
         // Instant Live Store Footer Preview
         Surface(
           shape = RoundedCornerShape(14.dp),
-          color = CreamSurface,
-          border = BorderStroke(1.2.dp, BorderGold),
+          color = AdminHubCreamNested,
+          border = BorderStroke(1.4.dp, AdminHubRedBorder),
           modifier = Modifier
             .fillMaxWidth()
             .testTag("payment_footer_live_preview")
@@ -435,17 +436,18 @@ fun PaymentMethodsToggleSection(
                 text = "লাইভ স্টোর ফুটার প্রিভিউ (পেমেন্ট মেথড)",
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = RoyalMaroon
+                color = AdminHubBlackText
               )
               Surface(
                 shape = RoundedCornerShape(50),
-                color = Color(0xFFDCFCE7)
+                color = Color.White,
+                border = BorderStroke(1.dp, AdminHubRedBorder)
               ) {
                 Text(
                   text = "লাইভ সিঙ্ক",
                   fontSize = 9.5.sp,
                   fontWeight = FontWeight.Bold,
-                  color = Color(0xFF166534),
+                  color = AdminHubPrimaryRed,
                   modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                 )
               }
@@ -456,7 +458,7 @@ fun PaymentMethodsToggleSection(
                 text = "⚠️ সব পেমেন্ট মেথড বন্ধ আছে। ফুটারে প্রদর্শনের জন্য অন্তত ১টি চালু করুন।",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFFBE123C)
+                color = AdminHubPrimaryRed
               )
             } else {
               FlowRow(
@@ -497,11 +499,11 @@ fun PaymentMethodsToggleSection(
                   Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = Color.White,
-                    border = BorderStroke(1.dp, BorderGold)
+                    border = BorderStroke(1.dp, AdminHubRedBorder)
                   ) {
                     Text(
                       text = "Cash on Delivery",
-                      color = DarkEspresso,
+                      color = AdminHubBlackText,
                       fontSize = 10.sp,
                       fontWeight = FontWeight.Bold,
                       modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -538,8 +540,8 @@ private fun PaymentMethodToggleRow(
 ) {
   Surface(
     shape = RoundedCornerShape(12.dp),
-    color = if (checked) Color(0xFFF0F9FF) else Color(0xFFFAFBFD),
-    border = BorderStroke(1.dp, if (checked) Color(0xFF7DD3FC) else Color(0xFFE2E8F0)),
+    color = if (checked) Color.White else AdminHubCreamNested,
+    border = BorderStroke(if (checked) 1.4.dp else 1.dp, if (checked) AdminHubRedBorder else AdminHubRedBorderSoft),
     modifier = Modifier
       .fillMaxWidth()
       .heightIn(min = 52.dp)
@@ -575,12 +577,12 @@ private fun PaymentMethodToggleRow(
             text = label,
             fontSize = 12.5.sp,
             fontWeight = FontWeight.Bold,
-            color = AdminInkPrimary
+            color = AdminHubBlackText
           )
           Text(
             text = subtitle,
             fontSize = 10.5.sp,
-            color = AdminInkMuted
+            color = AdminHubBlackSubtle
           )
         }
       }
@@ -592,7 +594,7 @@ private fun PaymentMethodToggleRow(
           checkedThumbColor = Color.White,
           checkedTrackColor = AccentGreen,
           uncheckedThumbColor = Color.White,
-          uncheckedTrackColor = Color(0xFFCBD5E1)
+          uncheckedTrackColor = Color(0xFF9CA3AF)
         ),
         modifier = Modifier.testTag(testTag)
       )
@@ -620,19 +622,18 @@ fun StorefrontDesignStudioPanel(
 
   Surface(
     shape = RoundedCornerShape(20.dp),
-    color = Color.White,
-    border = BorderStroke(1.2.dp, Color(0xFFBAE6FD)),
-    shadowElevation = 5.dp,
+    color = AdminHubCreamBg,
+    border = BorderStroke(1.8.dp, AdminHubRedBorder),
+    shadowElevation = 3.dp,
     modifier = modifier
       .fillMaxWidth()
       .testTag("storefront_design_studio_panel")
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-      // Vibrant Violet-Cobalt-Sky Gradient Studio Banner with White Text
       Box(
         modifier = Modifier
           .fillMaxWidth()
-          .background(adminVioletCyanBrush())
+          .background(AdminHubCreamNested)
           .padding(15.dp)
       ) {
         Row(
@@ -649,14 +650,14 @@ fun StorefrontDesignStudioPanel(
               modifier = Modifier
                 .size(42.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.22f))
-                .border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
+                .background(AdminHubCreamBg)
+                .border(1.5.dp, AdminHubRedBorder, RoundedCornerShape(12.dp)),
               contentAlignment = Alignment.Center
             ) {
               Icon(
                 imageVector = Icons.Outlined.Palette,
                 contentDescription = null,
-                tint = Color.White,
+                tint = AdminHubPrimaryRed,
                 modifier = Modifier.size(21.dp)
               )
             }
@@ -665,22 +666,23 @@ fun StorefrontDesignStudioPanel(
                 text = "থিম ও ডিজাইন স্টুডিও",
                 fontSize = 15.5.sp,
                 fontWeight = FontWeight.Black,
-                color = Color.White
+                color = AdminHubBlackText
               )
               Text(
                 text = "প্রিসেট বা কাস্টম কালারে স্টোরফ্রন্ট সাজান",
                 fontSize = 11.sp,
-                color = Color.White.copy(alpha = 0.90f)
+                fontWeight = FontWeight.Medium,
+                color = AdminHubBlackSubtle
               )
             }
           }
 
           Surface(
             shape = RoundedCornerShape(11.dp),
-            color = Color.White.copy(alpha = 0.22f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f)),
+            color = Color.White,
+            border = BorderStroke(1.3.dp, AdminHubRedBorder),
             modifier = Modifier
-              .heightIn(min = 40.dp)
+              .heightIn(min = 42.dp)
               .clip(RoundedCornerShape(11.dp))
               .clickable {
                 val reset = StoreDesignConfig()
@@ -697,69 +699,54 @@ fun StorefrontDesignStudioPanel(
               Icon(
                 imageVector = Icons.Default.Refresh,
                 contentDescription = "রিসেট",
-                tint = Color.White,
+                tint = AdminHubPrimaryRed,
                 modifier = Modifier.size(15.dp)
               )
-              Text(text = "রিসেট", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+              Text(text = "রিসেট", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = AdminHubBlackText)
             }
           }
         }
       }
+      HorizontalDivider(color = AdminHubRedBorder, thickness = 1.2.dp)
 
       Column(
         modifier = Modifier.padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
       ) {
-        // 1. One-Click Bright Theme Presets
+        // 1. One-Click Theme Presets (wrapped cleanly in FlowRow)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
           Text(
             text = "রেডিমেড থিম প্রিসেট",
             fontSize = 12.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = AdminInkPrimary
+            color = AdminHubBlackText
           )
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+          FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
           ) {
             designPresets.forEach { preset ->
-              val pPrimary = parseColorHex(preset.design.cardBodyBg, AdminV2CyanDeep)
-              val pAccent = parseColorHex(preset.design.cardBtnBg, AdminV2Emerald)
+              val pPrimary = parseColorHex(preset.design.cardBodyBg, AdminHubPrimaryRed)
+              val pAccent = parseColorHex(preset.design.cardBtnBg, AdminHubBlackText)
               val isActivePreset = draft == preset.design
               val chipShape = RoundedCornerShape(12.dp)
-              Box(
+              Surface(
+                shape = chipShape,
+                color = if (isActivePreset) AdminHubPrimaryRed else Color.White,
+                border = BorderStroke(1.3.dp, AdminHubRedBorder),
+                shadowElevation = if (isActivePreset) 2.dp else 0.dp,
                 modifier = Modifier
-                  .heightIn(min = 44.dp)
-                  .then(
-                    if (isActivePreset) {
-                      Modifier.shadow(4.dp, chipShape, spotColor = AdminV2CyanDeep.copy(alpha = 0.24f))
-                    } else {
-                      Modifier
-                    }
-                  )
+                  .heightIn(min = 42.dp)
                   .clip(chipShape)
-                  .then(
-                    if (isActivePreset) {
-                      Modifier
-                        .background(adminRoyalGlossBrush())
-                        .border(1.dp, Color(0xFF7DD3FC), chipShape)
-                    } else {
-                      Modifier
-                        .background(Color(0xFFF5FAFF))
-                        .border(1.dp, Color(0xFFBAE6FD), chipShape)
-                    }
-                  )
                   .clickable {
                     draft = preset.design
                     onSaveConfig(config.copy(design = preset.design))
                   }
                   .testTag("design_preset_${preset.id}")
-                  .padding(horizontal = 11.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
               ) {
                 Row(
+                  modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
                   verticalAlignment = Alignment.CenterVertically,
                   horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
@@ -783,7 +770,7 @@ fun StorefrontDesignStudioPanel(
                     text = preset.label,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isActivePreset) Color.White else AdminInkPrimary
+                    color = if (isActivePreset) Color.White else AdminHubBlackText
                   )
                 }
               }
@@ -799,7 +786,6 @@ fun StorefrontDesignStudioPanel(
           title = "পেজ ও সেকশন ব্লক কালার",
           subtitle = "ব্যাকগ্রাউন্ড, বর্ডার ও রিলস লেবেল",
           icon = Icons.Outlined.ColorLens,
-          iconBrush = adminRoyalGlossBrush(),
           expanded = openGroup == "PAGE",
           onToggle = { openGroup = if (openGroup == "PAGE") "" else "PAGE" }
         ) {
@@ -808,7 +794,7 @@ fun StorefrontDesignStudioPanel(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
           ) {
-            Text(text = "কাস্টম পেজ ব্যাকগ্রাউন্ড", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = AdminInkPrimary)
+            Text(text = "কাস্টম পেজ ব্যাকগ্রাউন্ড", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = AdminHubBlackText)
             Switch(
               checked = draft.useCustomPageBg,
               onCheckedChange = { draft = draft.copy(useCustomPageBg = it) },
@@ -836,7 +822,7 @@ fun StorefrontDesignStudioPanel(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
           ) {
-            Text(text = "কাস্টম ব্লক ব্যাকগ্রাউন্ড", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = AdminInkPrimary)
+            Text(text = "কাস্টম ব্লক ব্যাকগ্রাউন্ড", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = AdminHubBlackText)
             Switch(
               checked = draft.useCustomBlockBg,
               onCheckedChange = { draft = draft.copy(useCustomBlockBg = it) },
@@ -895,7 +881,7 @@ fun StorefrontDesignStudioPanel(
             label = { Text("রিলস ক্যাপশন টেক্সট", fontSize = 11.sp) },
             singleLine = true,
             shape = RoundedCornerShape(10.dp),
-            colors = adminOutlinedTextFieldColors(),
+            colors = creamOutlinedTextFieldColors(),
             modifier = Modifier.fillMaxWidth()
           )
         }
@@ -904,7 +890,6 @@ fun StorefrontDesignStudioPanel(
           title = "প্রোডাক্ট কার্ড, প্রাইস ও বাটন",
           subtitle = "কার্ড কালার, বাটন শেপ ও উইশলিস্ট",
           icon = Icons.Outlined.Style,
-          iconBrush = adminVioletCyanBrush(),
           expanded = openGroup == "CARD",
           onToggle = { openGroup = if (openGroup == "CARD") "" else "CARD" }
         ) {
@@ -944,7 +929,7 @@ fun StorefrontDesignStudioPanel(
             )
           }
 
-          Text(text = "প্রাইস ডিসকাউন্ট ডিসপ্লে:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AdminInkPrimary)
+          Text(text = "প্রাইস ডিসকাউন্ট ডিসপ্লে:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
           FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -955,29 +940,16 @@ fun StorefrontDesignStudioPanel(
               "crossed" to "রেগুলার + অফার (৳450 ৳400)"
             ).forEach { (styleKey, styleLabel) ->
               val selected = draft.cardPriceDiscountStyle == styleKey
-              Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = if (selected) AdminV2CyanDeep else Color.White,
-                border = BorderStroke(1.dp, if (selected) AdminV2CyanDeep else Color(0xFFBAE6FD)),
-                modifier = Modifier
-                  .heightIn(min = 38.dp)
-                  .clip(RoundedCornerShape(10.dp))
-                  .clickable { draft = draft.copy(cardPriceDiscountStyle = styleKey) }
-                  .testTag("price_discount_style_$styleKey")
-              ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
-                  Text(
-                    text = styleLabel,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (selected) Color.White else AdminInkPrimary
-                  )
-                }
-              }
+              CreamRedChoiceChip(
+                label = styleLabel,
+                selected = selected,
+                onClick = { draft = draft.copy(cardPriceDiscountStyle = styleKey) },
+                modifier = Modifier.testTag("price_discount_style_$styleKey")
+              )
             }
           }
 
-          Text(text = "বাটন স্টাইল:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AdminInkPrimary)
+          Text(text = "বাটন স্টাইল:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
           FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -989,25 +961,12 @@ fun StorefrontDesignStudioPanel(
               "outline" to "Outline"
             ).forEach { (styleKey, styleLabel) ->
               val selected = draft.cardBtnStyle == styleKey
-              Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = if (selected) AdminV2CyanDeep else Color.White,
-                border = BorderStroke(1.dp, if (selected) AdminV2CyanDeep else Color(0xFFBAE6FD)),
-                modifier = Modifier
-                  .heightIn(min = 38.dp)
-                  .clip(RoundedCornerShape(10.dp))
-                  .clickable { draft = draft.copy(cardBtnStyle = styleKey) }
-                  .testTag("btn_style_$styleKey")
-              ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)) {
-                  Text(
-                    text = styleLabel,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (selected) Color.White else AdminInkPrimary
-                  )
-                }
-              }
+              CreamRedChoiceChip(
+                label = styleLabel,
+                selected = selected,
+                onClick = { draft = draft.copy(cardBtnStyle = styleKey) },
+                modifier = Modifier.testTag("btn_style_$styleKey")
+              )
             }
           }
 
@@ -1033,7 +992,7 @@ fun StorefrontDesignStudioPanel(
               label = { Text("বাটন লেখা", fontSize = 10.5.sp) },
               singleLine = true,
               shape = RoundedCornerShape(10.dp),
-              colors = adminOutlinedTextFieldColors(),
+              colors = creamOutlinedTextFieldColors(),
               modifier = Modifier.weight(1.4f)
             )
             OutlinedTextField(
@@ -1042,7 +1001,7 @@ fun StorefrontDesignStudioPanel(
               label = { Text("উইশলিস্ট", fontSize = 10.5.sp) },
               singleLine = true,
               shape = RoundedCornerShape(10.dp),
-              colors = adminOutlinedTextFieldColors(),
+              colors = creamOutlinedTextFieldColors(),
               modifier = Modifier.weight(0.8f)
             )
           }
@@ -1067,7 +1026,6 @@ fun StorefrontDesignStudioPanel(
           title = "হেডার, নোটিশ ও কার্ট কালার",
           subtitle = "টপ বার, অ্যানাউন্সমেন্ট ও কার্ট বাটন",
           icon = Icons.Outlined.WebAsset,
-          iconBrush = adminEmeraldTealBrush(),
           expanded = openGroup == "HEADER",
           onToggle = { openGroup = if (openGroup == "HEADER") "" else "HEADER" }
         ) {
@@ -1076,7 +1034,7 @@ fun StorefrontDesignStudioPanel(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
           ) {
-            Text(text = "কাস্টম হেডার কালার চালু করুন", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = AdminInkPrimary)
+            Text(text = "কাস্টম হেডার কালার চালু করুন", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = AdminHubBlackText)
             Switch(
               checked = draft.useCustomHeaderColors,
               onCheckedChange = { draft = draft.copy(useCustomHeaderColors = it) },
@@ -1115,10 +1073,10 @@ fun StorefrontDesignStudioPanel(
           }
         }
 
-        GlossyGradientButton(
-          text = if (savedSuccess) "থিম ও ডিজাইন সেভ হয়েছে" else "ডিজাইন ও কালার সেভ করুন",
+        CreamRedPrimaryButton(
+          text = if (savedSuccess) "✓ থিম ও ডিজাইন সেভ হয়েছে" else "ডিজাইন ও কালার সেভ করুন",
           icon = if (savedSuccess) Icons.Default.Check else Icons.Outlined.Palette,
-          brush = if (savedSuccess) adminEmeraldTealBrush() else adminVioletCyanBrush(),
+          containerColor = if (savedSuccess) Color(0xFF15803D) else AdminHubPrimaryRed,
           onClick = {
             onSaveConfig(config.copy(design = draft))
             savedSuccess = true
@@ -1137,16 +1095,15 @@ private fun DesignAccordionGroup(
   title: String,
   subtitle: String,
   icon: ImageVector,
-  iconBrush: Brush,
   expanded: Boolean,
   onToggle: () -> Unit,
   content: @Composable () -> Unit
 ) {
   Surface(
     shape = RoundedCornerShape(14.dp),
-    color = if (expanded) Color(0xFFF4FAFF) else Color.White,
-    border = BorderStroke(1.2.dp, if (expanded) Color(0xFF7DD3FC) else Color(0xFFD6E8F5)),
-    shadowElevation = if (expanded) 3.dp else 1.dp,
+    color = if (expanded) AdminHubCreamNested else Color.White,
+    border = BorderStroke(1.4.dp, if (expanded) AdminHubRedBorder else AdminHubRedBorderSoft),
+    shadowElevation = if (expanded) 2.dp else 0.dp,
     modifier = Modifier.fillMaxWidth()
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -1168,13 +1125,14 @@ private fun DesignAccordionGroup(
             modifier = Modifier
               .size(34.dp)
               .clip(RoundedCornerShape(10.dp))
-              .background(iconBrush),
+              .background(AdminHubCreamBg)
+              .border(1.2.dp, AdminHubRedBorder, RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center
           ) {
             Icon(
               imageVector = icon,
               contentDescription = null,
-              tint = Color.White,
+              tint = AdminHubPrimaryRed,
               modifier = Modifier.size(18.dp)
             )
           }
@@ -1183,19 +1141,19 @@ private fun DesignAccordionGroup(
               text = title,
               fontSize = 12.5.sp,
               fontWeight = FontWeight.ExtraBold,
-              color = AdminInkPrimary
+              color = AdminHubBlackText
             )
             Text(
               text = subtitle,
               fontSize = 10.5.sp,
-              color = AdminInkMuted
+              color = AdminHubBlackSubtle
             )
           }
         }
         Icon(
           imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
           contentDescription = null,
-          tint = AdminV2CyanDeep,
+          tint = AdminHubPrimaryRed,
           modifier = Modifier.size(20.dp)
         )
       }
@@ -1211,7 +1169,7 @@ private fun DesignAccordionGroup(
             .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
           verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-          HorizontalDivider(color = Color(0xFFD6E8F5))
+          HorizontalDivider(color = AdminHubRedBorderSoft)
           content()
         }
       }
@@ -1226,7 +1184,7 @@ private fun ColorHexField(
   onValueChange: (String) -> Unit,
   modifier: Modifier = Modifier
 ) {
-  val previewColor = remember(value) { parseColorHex(value, AdminV2CyanDeep) }
+  val previewColor = remember(value) { parseColorHex(value, AdminHubPrimaryRed) }
   OutlinedTextField(
     value = value,
     onValueChange = onValueChange,
@@ -1237,19 +1195,19 @@ private fun ColorHexField(
           .size(18.dp)
           .clip(CircleShape)
           .background(previewColor)
-          .border(1.2.dp, Color(0xFFBAE6FD), CircleShape)
+          .border(1.3.dp, AdminHubRedBorder, CircleShape)
       )
     },
     singleLine = true,
     shape = RoundedCornerShape(10.dp),
-    colors = adminOutlinedTextFieldColors(),
+    colors = creamOutlinedTextFieldColors(),
     modifier = modifier
   )
 }
 
 @Composable
 private fun DesignLivePreviewBox(design: StoreDesignConfig) {
-  val pageStart = if (design.useCustomPageBg) parseColorHex(design.pageBgStart, CreamBackground) else Color(0xFFF0F9FF)
+  val pageStart = if (design.useCustomPageBg) parseColorHex(design.pageBgStart, CreamBackground) else AdminHubCreamBg
   val pageEnd = if (design.useCustomPageBg) parseColorHex(design.pageBgEnd, CreamSurface) else Color.White
   val blockBg = if (design.useCustomBlockBg) parseColorHex(design.blockBgColor, Color.White) else Color.White
   val bodyStart = parseColorHex(design.cardBodyBg, NavyBlue)
@@ -1272,7 +1230,7 @@ private fun DesignLivePreviewBox(design: StoreDesignConfig) {
 
   Surface(
     shape = RoundedCornerShape(16.dp),
-    border = BorderStroke(1.2.dp, Color(0xFF7DD3FC)),
+    border = BorderStroke(1.5.dp, AdminHubRedBorder),
     shadowElevation = 2.dp,
     modifier = Modifier.fillMaxWidth()
   ) {

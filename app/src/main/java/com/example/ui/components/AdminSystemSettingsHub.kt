@@ -18,10 +18,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,6 +58,7 @@ import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -90,6 +92,7 @@ import com.example.ui.theme.AccentGreen
 import com.example.ui.theme.AccentRed
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AdminSystemSettingsHub(
   config: StoreConfig,
@@ -102,7 +105,7 @@ fun AdminSystemSettingsHub(
   onShowToast: (String) -> Unit,
   modifier: Modifier = Modifier
 ) {
-  var selectedSubTab by remember { mutableStateOf("GENERAL") } // GENERAL, INTEGRATIONS, APPEARANCE, BACKUP
+  var selectedSubTab by remember { mutableStateOf("GENERAL") } // GENERAL, PAYMENTS, INTEGRATIONS, APPEARANCE, BACKUP
   val activePayments = remember(config) {
     listOf(
       config.bkashEnabled,
@@ -114,32 +117,29 @@ fun AdminSystemSettingsHub(
   }
 
   Column(modifier = modifier.fillMaxSize()) {
-    // 1. Vibrant Bright Azure-Cobalt Hero Card with Crisp White Text
-    AdminVibrantHeroCard(
+    // 1. Cream + Black + Red Hero Card
+    CreamRedHeroCard(
       title = "সিস্টেম ও ইন্টিগ্রেশন",
       subtitle = "স্টোর প্রোফাইল, পেমেন্ট গেটওয়ে, পিক্সেল ও ডাটা ব্যাকআপ",
       icon = Icons.Outlined.Settings,
-      brush = adminIndigoSkyBrush(),
       modifier = Modifier.testTag("system_settings_hero_card"),
       bottomContent = {
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+        FlowRow(
+          modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalAlignment = Alignment.CenterVertically
+          verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-          AdminHeroGlassChip(
+          CreamRedHeroChip(
             text = "স্টোর লাইভ",
-            dotColor = Color(0xFF6EE7B7)
+            dotColor = Color(0xFF16A34A)
           )
-          AdminHeroGlassChip(
+          CreamRedHeroChip(
             text = "$activePayments/5 পেমেন্ট চালু",
-            dotColor = Color(0xFFBAE6FD)
+            dotColor = AdminHubPrimaryRed
           )
-          AdminHeroGlassChip(
+          CreamRedHeroChip(
             text = if (pixelConfig.isEnabled) "Meta Pixel সক্রিয়" else "Pixel বন্ধ",
-            dotColor = if (pixelConfig.isEnabled) Color(0xFF6EE7B7) else Color(0xFFFDE68A)
+            dotColor = if (pixelConfig.isEnabled) Color(0xFF16A34A) else Color(0xFFD97706)
           )
         }
       }
@@ -147,51 +147,50 @@ fun AdminSystemSettingsHub(
 
     Spacer(modifier = Modifier.height(10.dp))
 
-    // 2. Crisp Snow-White Sub-Tab Track with Bright Gradient Active Pill
+    // 2. Wrapped Cream Sub-Tab Track with Red Borders (No Horizontal Clipping)
     Surface(
       shape = RoundedCornerShape(16.dp),
-      color = Color.White,
-      border = BorderStroke(1.2.dp, Color(0xFFBAE6FD)),
-      shadowElevation = 3.dp,
+      color = AdminHubCreamBg,
+      border = BorderStroke(1.5.dp, AdminHubRedBorder),
+      shadowElevation = 2.dp,
       modifier = Modifier.fillMaxWidth()
     ) {
-      Row(
+      FlowRow(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(5.dp)
-          .horizontalScroll(rememberScrollState()),
+          .padding(7.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(6.dp)
       ) {
-        SettingsSubTabPill(
+        CreamRedSubTabPill(
           label = "স্টোর ও কন্ট্যাক্ট",
           icon = Icons.Outlined.Storefront,
           selected = selectedSubTab == "GENERAL",
           onClick = { selectedSubTab = "GENERAL" },
           modifier = Modifier.testTag("settings_subtab_GENERAL")
         )
-        SettingsSubTabPill(
+        CreamRedSubTabPill(
           label = "পেমেন্ট মেথড",
           icon = Icons.Outlined.Payments,
           selected = selectedSubTab == "PAYMENTS",
           onClick = { selectedSubTab = "PAYMENTS" },
           modifier = Modifier.testTag("settings_subtab_PAYMENTS")
         )
-        SettingsSubTabPill(
+        CreamRedSubTabPill(
           label = "পিক্সেল ও ট্র্যাকিং",
           icon = Icons.Outlined.Analytics,
           selected = selectedSubTab == "INTEGRATIONS",
           onClick = { selectedSubTab = "INTEGRATIONS" },
           modifier = Modifier.testTag("settings_subtab_INTEGRATIONS")
         )
-        SettingsSubTabPill(
+        CreamRedSubTabPill(
           label = "থিম ও ডিজাইন",
           icon = Icons.Outlined.Palette,
           selected = selectedSubTab == "APPEARANCE",
           onClick = { selectedSubTab = "APPEARANCE" },
           modifier = Modifier.testTag("settings_subtab_APPEARANCE")
         )
-        SettingsSubTabPill(
+        CreamRedSubTabPill(
           label = "ব্যাকআপ",
           icon = Icons.Outlined.CloudDone,
           selected = selectedSubTab == "BACKUP",
@@ -301,9 +300,7 @@ private fun GeneralStoreSettingsSection(
     SettingsSectionCard(
       title = "ব্র্যান্ড ও অ্যানাউন্সমেন্ট",
       subtitle = "স্টোরের নাম, স্লোগান ও টপ নোটিশ বার",
-      icon = Icons.Outlined.Store,
-      headerBrush = adminRoyalGlossBrush(),
-      accentBorderColor = Color(0xFFBAE6FD)
+      icon = Icons.Outlined.Store
     ) {
       OutlinedTextField(
         value = storeName,
@@ -314,7 +311,7 @@ private fun GeneralStoreSettingsSection(
         },
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
-        colors = adminOutlinedTextFieldColors(),
+        colors = creamOutlinedTextFieldColors(),
         modifier = Modifier
           .fillMaxWidth()
           .testTag("settings_store_name_input")
@@ -326,7 +323,7 @@ private fun GeneralStoreSettingsSection(
         label = { Text("ট্যাগলাইন / স্লোগান") },
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
-        colors = adminOutlinedTextFieldColors(),
+        colors = creamOutlinedTextFieldColors(),
         modifier = Modifier
           .fillMaxWidth()
           .testTag("settings_tagline_input")
@@ -334,8 +331,8 @@ private fun GeneralStoreSettingsSection(
 
       Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (isAnnouncementEnabled) Color(0xFFF0F9FF) else Color(0xFFF8FAFC),
-        border = BorderStroke(1.dp, if (isAnnouncementEnabled) Color(0xFF7DD3FC) else Color(0xFFE2E8F0)),
+        color = if (isAnnouncementEnabled) Color.White else AdminHubCreamNested,
+        border = BorderStroke(1.2.dp, if (isAnnouncementEnabled) AdminHubRedBorder else AdminHubRedBorderSoft),
         modifier = Modifier.fillMaxWidth()
       ) {
         Row(
@@ -354,13 +351,14 @@ private fun GeneralStoreSettingsSection(
               modifier = Modifier
                 .size(30.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(if (isAnnouncementEnabled) Color(0xFFE0F2FE) else Color(0xFFF1F5F9)),
+                .background(AdminHubCreamBg)
+                .border(1.dp, AdminHubRedBorder, RoundedCornerShape(8.dp)),
               contentAlignment = Alignment.Center
             ) {
               Icon(
                 imageVector = Icons.Outlined.Campaign,
                 contentDescription = null,
-                tint = if (isAnnouncementEnabled) AdminV2CyanDeep else AdminInkMuted,
+                tint = AdminHubPrimaryRed,
                 modifier = Modifier.size(17.dp)
               )
             }
@@ -369,12 +367,12 @@ private fun GeneralStoreSettingsSection(
                 text = "অ্যানাউন্সমেন্ট বার চালু",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = AdminInkPrimary
+                color = AdminHubBlackText
               )
               Text(
                 text = "হোম পেজের একদম উপরে নোটিশ দেখাবে",
                 fontSize = 10.sp,
-                color = AdminInkMuted
+                color = AdminHubBlackSubtle
               )
             }
           }
@@ -397,7 +395,7 @@ private fun GeneralStoreSettingsSection(
           label = { Text("অ্যানাউন্সমেন্ট নোটিশ টেক্সট") },
           singleLine = true,
           shape = RoundedCornerShape(12.dp),
-          colors = adminOutlinedTextFieldColors(),
+          colors = creamOutlinedTextFieldColors(),
           modifier = Modifier.fillMaxWidth()
         )
       }
@@ -407,9 +405,7 @@ private fun GeneralStoreSettingsSection(
     SettingsSectionCard(
       title = "যোগাযোগ ও শোরুম তথ্য",
       subtitle = "কাস্টমার হেল্পলাইন, WhatsApp ও ইনভয়েস ঠিকানা",
-      icon = Icons.Outlined.Call,
-      headerBrush = adminEmeraldTealBrush(),
-      accentBorderColor = Color(0xFFA7F3D0)
+      icon = Icons.Outlined.Call
     ) {
       OutlinedTextField(
         value = phone,
@@ -421,7 +417,7 @@ private fun GeneralStoreSettingsSection(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
-        colors = adminOutlinedTextFieldColors(),
+        colors = creamOutlinedTextFieldColors(),
         modifier = Modifier.fillMaxWidth()
       )
 
@@ -435,7 +431,7 @@ private fun GeneralStoreSettingsSection(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
-        colors = adminOutlinedTextFieldColors(),
+        colors = creamOutlinedTextFieldColors(),
         modifier = Modifier.fillMaxWidth()
       )
 
@@ -449,7 +445,7 @@ private fun GeneralStoreSettingsSection(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
-        colors = adminOutlinedTextFieldColors(),
+        colors = creamOutlinedTextFieldColors(),
         modifier = Modifier.fillMaxWidth()
       )
 
@@ -465,7 +461,7 @@ private fun GeneralStoreSettingsSection(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
-        colors = adminOutlinedTextFieldColors(),
+        colors = creamOutlinedTextFieldColors(),
         modifier = Modifier
           .fillMaxWidth()
           .testTag("settings_website_url_input")
@@ -486,6 +482,8 @@ private fun GeneralStoreSettingsSection(
             Toast.makeText(context, "ওয়েবসাইট লিংক খুলতে সমস্যা হয়েছে", Toast.LENGTH_SHORT).show()
           }
         },
+        border = BorderStroke(1.3.dp, AdminHubRedBorder),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = AdminHubBlackText),
         modifier = Modifier
           .fillMaxWidth()
           .heightIn(min = 48.dp)
@@ -494,10 +492,11 @@ private fun GeneralStoreSettingsSection(
         Icon(
           imageVector = Icons.Outlined.Language,
           contentDescription = null,
+          tint = AdminHubPrimaryRed,
           modifier = Modifier.size(16.dp)
         )
         Spacer(modifier = Modifier.width(6.dp))
-        Text("ডোমেইন ভিজিট করুন ↗", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+        Text("ডোমেইন ভিজিট করুন ↗", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
       }
 
       OutlinedTextField(
@@ -509,7 +508,7 @@ private fun GeneralStoreSettingsSection(
         },
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
-        colors = adminOutlinedTextFieldColors(),
+        colors = creamOutlinedTextFieldColors(),
         modifier = Modifier.fillMaxWidth()
       )
 
@@ -518,8 +517,8 @@ private fun GeneralStoreSettingsSection(
       // Google Map Location Sub-Panel
       Surface(
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFFF0FDF4),
-        border = BorderStroke(1.dp, Color(0xFF86EFAC)),
+        color = AdminHubCreamNested,
+        border = BorderStroke(1.4.dp, AdminHubRedBorder),
         modifier = Modifier
           .fillMaxWidth()
           .testTag("settings_google_map_panel")
@@ -538,12 +537,12 @@ private fun GeneralStoreSettingsSection(
                 text = "📍 Google Map লোকেশন",
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF166534)
+                color = AdminHubBlackText
               )
               Text(
                 text = "স্টোরফ্রন্ট ও কন্ট্যাক্ট পেজে শোরুমের লাইভ ম্যাপ দেখাবে",
                 fontSize = 10.sp,
-                color = AdminInkMuted
+                color = AdminHubBlackSubtle
               )
             }
             Switch(
@@ -561,7 +560,7 @@ private fun GeneralStoreSettingsSection(
             placeholder = { Text("Eastern Plaza, Hatirpool, Dhaka") },
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
-            colors = adminOutlinedTextFieldColors(),
+            colors = creamOutlinedTextFieldColors(),
             modifier = Modifier
               .fillMaxWidth()
               .testTag("settings_google_map_query_input")
@@ -574,7 +573,7 @@ private fun GeneralStoreSettingsSection(
             placeholder = { Text("https://maps.app.goo.gl/...") },
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
-            colors = adminOutlinedTextFieldColors(),
+            colors = creamOutlinedTextFieldColors(),
             modifier = Modifier
               .fillMaxWidth()
               .testTag("settings_google_map_url_input")
@@ -586,11 +585,13 @@ private fun GeneralStoreSettingsSection(
           ) {
             OutlinedButton(
               onClick = { googleMapQuery = address },
+              border = BorderStroke(1.2.dp, AdminHubRedBorder),
+              colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = AdminHubBlackText),
               modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 48.dp)
             ) {
-              Text("ঠিকানা কপি", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+              Text("ঠিকানা কপি", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
             }
             OutlinedButton(
               onClick = {
@@ -602,23 +603,24 @@ private fun GeneralStoreSettingsSection(
                   Toast.makeText(context, "ম্যাপ লিংক খুলতে সমস্যা হয়েছে", Toast.LENGTH_SHORT).show()
                 }
               },
+              border = BorderStroke(1.2.dp, AdminHubRedBorder),
+              colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = AdminHubBlackText),
               modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 48.dp)
                 .testTag("settings_test_google_map_btn")
             ) {
-              Text("ম্যাপ টেস্ট ↗", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+              Text("ম্যাপ টেস্ট ↗", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
             }
           }
         }
       }
     }
 
-    // Unified Vibrant Gradient Save CTA with White Text
-    GlossyGradientButton(
-      text = if (savedSuccess) "স্টোর সেটিংস সংরক্ষিত হয়েছে" else "স্টোর সেটিংস সেভ করুন",
+    CreamRedPrimaryButton(
+      text = if (savedSuccess) "✓ স্টোর সেটিংস সংরক্ষিত হয়েছে" else "স্টোর সেটিংস সেভ করুন",
       icon = if (savedSuccess) Icons.Default.Check else Icons.Outlined.Storefront,
-      brush = if (savedSuccess) adminEmeraldTealBrush() else adminIndigoSkyBrush(),
+      containerColor = if (savedSuccess) Color(0xFF15803D) else AdminHubPrimaryRed,
       onClick = {
         onSaveConfig(
           config.copy(
@@ -681,19 +683,17 @@ private fun PaymentAndPixelSettingsSection(
       title = "Meta / Facebook Pixel ট্র্যাকিং",
       subtitle = "ইভেন্ট কনভার্সন ও এডস ট্র্যাকিং কনফিগারেশন",
       icon = Icons.Outlined.Analytics,
-      headerBrush = adminVioletCyanBrush(),
-      accentBorderColor = Color(0xFFBAE6FD),
       trailingBadge = {
         Surface(
           shape = RoundedCornerShape(50),
-          color = Color.White.copy(alpha = 0.22f),
-          border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))
+          color = Color.White,
+          border = BorderStroke(1.2.dp, AdminHubRedBorder)
         ) {
           Text(
             text = if (isPixelEnabled) "Connected" else "Paused",
             fontSize = 10.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = Color.White,
+            color = if (isPixelEnabled) Color(0xFF15803D) else AdminHubPrimaryRed,
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
           )
         }
@@ -701,8 +701,8 @@ private fun PaymentAndPixelSettingsSection(
     ) {
       Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (isPixelEnabled) Color(0xFFF0F9FF) else Color(0xFFF8FAFC),
-        border = BorderStroke(1.dp, if (isPixelEnabled) Color(0xFF7DD3FC) else Color(0xFFE2E8F0)),
+        color = if (isPixelEnabled) Color.White else AdminHubCreamNested,
+        border = BorderStroke(1.2.dp, if (isPixelEnabled) AdminHubRedBorder else AdminHubRedBorderSoft),
         modifier = Modifier.fillMaxWidth()
       ) {
         Row(
@@ -716,7 +716,7 @@ private fun PaymentAndPixelSettingsSection(
             text = "পিক্সেল ইভেন্ট ট্র্যাকিং চালু রাখুন",
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            color = AdminInkPrimary
+            color = AdminHubBlackText
           )
           Switch(
             checked = isPixelEnabled,
@@ -736,16 +736,16 @@ private fun PaymentAndPixelSettingsSection(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
-        colors = adminOutlinedTextFieldColors(),
+        colors = creamOutlinedTextFieldColors(),
         modifier = Modifier
           .fillMaxWidth()
           .testTag("settings_pixel_id_input")
       )
 
-      GlossyGradientButton(
-        text = if (pixelSaved) "পিক্সেল সেটিংস সেভ হয়েছে" else "পিক্সেল কনফিগারেশন সেভ করুন",
+      CreamRedPrimaryButton(
+        text = if (pixelSaved) "✓ পিক্সেল সেটিংস সেভ হয়েছে" else "পিক্সেল কনফিগারেশন সেভ করুন",
         icon = if (pixelSaved) Icons.Default.Check else Icons.Outlined.Analytics,
-        brush = if (pixelSaved) adminEmeraldTealBrush() else adminIndigoSkyBrush(),
+        containerColor = if (pixelSaved) Color(0xFF15803D) else AdminHubPrimaryRed,
         onClick = {
           onSavePixel(pixelConfig.copy(isEnabled = isPixelEnabled, pixelId = pixelId.trim()))
           pixelSaved = true
@@ -784,7 +784,7 @@ private fun SystemBackupAndResetSection(
       .verticalScroll(rememberScrollState()),
     verticalArrangement = Arrangement.spacedBy(12.dp)
   ) {
-    // 1. Live Luminous Metric Tiles
+    // 1. Cream/Black/Red Metric Tiles
     Row(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -793,20 +793,12 @@ private fun SystemBackupAndResetSection(
         icon = Icons.Outlined.Inventory2,
         label = "মোট ক্যাটালগ পণ্য",
         value = "$productsCount টি",
-        accentColor = AdminV2CyanDeep,
-        iconBrush = adminRoyalGlossBrush(),
-        cardBg = Color(0xFFF0F9FF),
-        borderColor = Color(0xFFBAE6FD),
         modifier = Modifier.weight(1f)
       )
       BackupStatCard(
         icon = Icons.Outlined.ShoppingBag,
         label = "মোট সংরক্ষিত অর্ডার",
         value = "$ordersCount টি",
-        accentColor = AdminV2Emerald,
-        iconBrush = adminEmeraldTealBrush(),
-        cardBg = Color(0xFFECFDF5),
-        borderColor = Color(0xFFA7F3D0),
         modifier = Modifier.weight(1f)
       )
     }
@@ -815,14 +807,12 @@ private fun SystemBackupAndResetSection(
     SettingsSectionCard(
       title = "ক্লিপবোর্ড ডাটা ব্যাকআপ",
       subtitle = "আপনার ক্যাটালগ ও অর্ডারের সামারি JSON আকারে এক্সপোর্ট করুন",
-      icon = Icons.Outlined.CloudDone,
-      headerBrush = adminRoyalGlossBrush(),
-      accentBorderColor = Color(0xFFBAE6FD)
+      icon = Icons.Outlined.CloudDone
     ) {
-      GlossyGradientButton(
-        text = if (copiedRecently) "ক্লিপবোর্ডে কপি হয়েছে" else "JSON ব্যাকআপ কপি করুন",
+      CreamRedPrimaryButton(
+        text = if (copiedRecently) "✓ ক্লিপবোর্ডে কপি হয়েছে" else "JSON ব্যাকআপ কপি করুন",
         icon = if (copiedRecently) Icons.Default.Check else Icons.Default.ContentCopy,
-        brush = if (copiedRecently) adminEmeraldTealBrush() else adminIndigoSkyBrush(),
+        containerColor = if (copiedRecently) Color(0xFF15803D) else AdminHubPrimaryRed,
         onClick = {
           val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
           val clip = ClipData.newPlainText(
@@ -839,14 +829,11 @@ private fun SystemBackupAndResetSection(
       )
     }
 
-    // 3. Bright Two-Step Danger Zone Card
+    // 3. Two-Step Danger Zone Card (Cream + Red Border + Black Text)
     SettingsSectionCard(
       title = "ফ্যাক্টরি রিসেট (Danger Zone)",
       subtitle = "কাস্টম পরিবর্তন মুছে প্রাথমিক ক্যাটালগ ও ডিফল্ট অর্ডারে ফিরে যান",
-      icon = Icons.Outlined.WarningAmber,
-      headerBrush = Brush.horizontalGradient(listOf(Color(0xFFDC2626), Color(0xFFF97316))),
-      accentBorderColor = Color(0xFFFECACA),
-      bodyTint = Color(0xFFFFFAFA)
+      icon = Icons.Outlined.WarningAmber
     ) {
       AnimatedContent(
         targetState = confirmResetExpanded,
@@ -855,7 +842,8 @@ private fun SystemBackupAndResetSection(
         if (!confirming) {
           OutlinedButton(
             onClick = { confirmResetExpanded = true },
-            border = BorderStroke(1.2.dp, AccentRed.copy(alpha = 0.65f)),
+            border = BorderStroke(1.4.dp, AdminHubRedBorder),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = AdminHubPrimaryRed),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
               .fillMaxWidth()
@@ -865,7 +853,7 @@ private fun SystemBackupAndResetSection(
             Icon(
               imageVector = Icons.Outlined.RestorePage,
               contentDescription = null,
-              tint = AccentRed,
+              tint = AdminHubPrimaryRed,
               modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -873,7 +861,7 @@ private fun SystemBackupAndResetSection(
               text = "ডিফল্ট ক্যাটালগ রিস্টোর করুন",
               fontSize = 12.5.sp,
               fontWeight = FontWeight.Bold,
-              color = AccentRed
+              color = AdminHubPrimaryRed
             )
           }
         } else {
@@ -882,7 +870,7 @@ private fun SystemBackupAndResetSection(
               text = "আপনি কি নিশ্চিত? লোকাল ও কাস্টম সেটিংস ডিফল্টে ফিরে যাবে।",
               fontSize = 11.5.sp,
               fontWeight = FontWeight.Bold,
-              color = AccentRed
+              color = AdminHubPrimaryRed
             )
             Row(
               modifier = Modifier.fillMaxWidth(),
@@ -904,11 +892,12 @@ private fun SystemBackupAndResetSection(
               }
               OutlinedButton(
                 onClick = { confirmResetExpanded = false },
-                border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+                border = BorderStroke(1.3.dp, AdminHubRedBorder),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = AdminHubBlackText),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.height(48.dp)
               ) {
-                Text("বাতিল", fontSize = 12.sp, color = AdminInkPrimary, fontWeight = FontWeight.Bold)
+                Text("বাতিল", fontSize = 12.sp, color = AdminHubBlackText, fontWeight = FontWeight.Bold)
               }
             }
           }
@@ -921,86 +910,26 @@ private fun SystemBackupAndResetSection(
 }
 
 @Composable
-private fun SettingsSubTabPill(
-  label: String,
-  icon: ImageVector,
-  selected: Boolean,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier
-) {
-  val shape = RoundedCornerShape(12.dp)
-  Box(
-    modifier = modifier
-      .heightIn(min = 42.dp)
-      .then(
-        if (selected) {
-          Modifier.shadow(4.dp, shape, spotColor = AdminV2CyanDeep.copy(alpha = 0.25f))
-        } else {
-          Modifier
-        }
-      )
-      .clip(shape)
-      .then(
-        if (selected) {
-          Modifier
-            .background(adminRoyalGlossBrush())
-            .border(1.dp, Color(0xFF7DD3FC).copy(alpha = 0.7f), shape)
-        } else {
-          Modifier
-            .background(Color(0xFFF4FAFF))
-            .border(1.dp, Color(0xFFD6E8F5), shape)
-        }
-      )
-      .clickable(onClick = onClick)
-      .padding(horizontal = 12.dp, vertical = 8.dp),
-    contentAlignment = Alignment.Center
-  ) {
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-      Icon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = if (selected) Color.White else AdminV2CyanDeep,
-        modifier = Modifier.size(16.dp)
-      )
-      Text(
-        text = label,
-        fontSize = 11.5.sp,
-        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
-        color = if (selected) Color.White else AdminInkPrimary,
-        maxLines = 1
-      )
-    }
-  }
-}
-
-@Composable
 private fun SettingsSectionCard(
   title: String,
   subtitle: String,
   icon: ImageVector,
-  headerBrush: Brush = adminRoyalGlossBrush(),
-  accentBorderColor: Color = Color(0xFFBAE6FD),
-  bodyTint: Color = Color.White,
   trailingBadge: (@Composable () -> Unit)? = null,
   content: @Composable () -> Unit
 ) {
   val shape = RoundedCornerShape(18.dp)
   Surface(
     shape = shape,
-    color = bodyTint,
-    border = BorderStroke(1.2.dp, accentBorderColor),
-    shadowElevation = 4.dp,
+    color = AdminHubCreamBg,
+    border = BorderStroke(1.6.dp, AdminHubRedBorder),
+    shadowElevation = 2.dp,
     modifier = Modifier.fillMaxWidth()
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-      // Vibrant Bright Gradient Card Header Band with White Text
       Box(
         modifier = Modifier
           .fillMaxWidth()
-          .background(headerBrush)
+          .background(AdminHubCreamNested)
           .padding(horizontal = 14.dp, vertical = 11.dp)
       ) {
         Row(
@@ -1017,14 +946,14 @@ private fun SettingsSectionCard(
               modifier = Modifier
                 .size(36.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color.White.copy(alpha = 0.22f))
-                .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(10.dp)),
+                .background(AdminHubCreamBg)
+                .border(1.3.dp, AdminHubRedBorder, RoundedCornerShape(10.dp)),
               contentAlignment = Alignment.Center
             ) {
               Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color.White,
+                tint = AdminHubPrimaryRed,
                 modifier = Modifier.size(19.dp)
               )
             }
@@ -1033,13 +962,13 @@ private fun SettingsSectionCard(
                 text = title,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Black,
-                color = Color.White
+                color = AdminHubBlackText
               )
               Text(
                 text = subtitle,
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.90f),
+                color = AdminHubBlackSubtle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
               )
@@ -1048,6 +977,7 @@ private fun SettingsSectionCard(
           trailingBadge?.invoke()
         }
       }
+      HorizontalDivider(color = AdminHubRedBorder, thickness = 1.2.dp)
 
       Column(
         modifier = Modifier
@@ -1066,17 +996,13 @@ private fun BackupStatCard(
   icon: ImageVector,
   label: String,
   value: String,
-  accentColor: Color,
-  iconBrush: Brush,
-  cardBg: Color,
-  borderColor: Color,
   modifier: Modifier = Modifier
 ) {
   Surface(
     shape = RoundedCornerShape(16.dp),
-    color = cardBg,
-    border = BorderStroke(1.2.dp, borderColor),
-    shadowElevation = 3.dp,
+    color = AdminHubCreamBg,
+    border = BorderStroke(1.5.dp, AdminHubRedBorder),
+    shadowElevation = 2.dp,
     modifier = modifier
   ) {
     Row(
@@ -1088,13 +1014,14 @@ private fun BackupStatCard(
         modifier = Modifier
           .size(38.dp)
           .clip(RoundedCornerShape(11.dp))
-          .background(iconBrush),
+          .background(AdminHubCreamNested)
+          .border(1.3.dp, AdminHubRedBorder, RoundedCornerShape(11.dp)),
         contentAlignment = Alignment.Center
       ) {
         Icon(
           imageVector = icon,
           contentDescription = null,
-          tint = Color.White,
+          tint = AdminHubPrimaryRed,
           modifier = Modifier.size(19.dp)
         )
       }
@@ -1103,13 +1030,13 @@ private fun BackupStatCard(
           text = value,
           fontSize = 16.5.sp,
           fontWeight = FontWeight.Black,
-          color = accentColor
+          color = AdminHubPrimaryRed
         )
         Text(
           text = label,
           fontSize = 10.5.sp,
-          fontWeight = FontWeight.SemiBold,
-          color = AdminInkPrimary,
+          fontWeight = FontWeight.Bold,
+          color = AdminHubBlackText,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis
         )

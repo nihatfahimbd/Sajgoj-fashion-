@@ -80,6 +80,7 @@ private fun <T> moveListItem(list: List<T>, idx: Int, delta: Int): List<T> {
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomePageDeveloperStudio(
   hp: HomePageConfig,
@@ -106,50 +107,36 @@ fun HomePageDeveloperStudio(
       verticalAlignment = Alignment.CenterVertically
     ) {
       Column(modifier = Modifier.weight(1f)) {
-        Text("হোম পেজ ডেভেলপার স্টুডিও", fontSize = 14.sp, fontWeight = FontWeight.Black, color = AdminInkPrimary)
-        Text("সব কন্টেন্ট, কালার, বর্ডার, রেডিয়াস ও ৪-দিকে মুভিং কন্ট্রোল (↑↓←→)", fontSize = 10.5.sp, color = AdminInkMuted)
+        Text("হোম পেজ ডেভেলপার স্টুডিও", fontSize = 14.sp, fontWeight = FontWeight.Black, color = AdminHubBlackText)
+        Text("সব কন্টেন্ট, কালার, বর্ডার, রেডিয়াস ও ৪-দিকে মুভিং কন্ট্রোল (↑↓←→)", fontSize = 10.5.sp, color = AdminHubBlackText)
       }
       OutlinedButton(
         onClick = onResetHomePage,
         shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, Color(0xFFEF4444)),
+        border = BorderStroke(1.2.dp, AdminHubRedBorder),
         modifier = Modifier.heightIn(min = 40.dp).testTag("home_studio_reset_btn")
       ) {
-        Text("রিসেট", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFDC2626))
+        Text("রিসেট", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
       }
     }
 
-    // Group Selector Pills
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .horizontalScroll(rememberScrollState()),
-      horizontalArrangement = Arrangement.spacedBy(6.dp)
+    // Group Selector Pills (wrapped so tabs never clip)
+    FlowRow(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
       HomeStudioGroup.entries.forEach { group ->
-        val sel = group == activeGroup
-        Surface(
-          shape = RoundedCornerShape(12.dp),
-          color = if (sel) AdminV2CyanDeep else Color(0xFFF8FAFC),
-          border = BorderStroke(1.dp, if (sel) AdminV2CyanDeep else Color(0xFFCBD5E1)),
-          modifier = Modifier
-            .heightIn(min = 42.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { activeGroup = group }
-            .testTag("home_studio_group_${group.name.lowercase()}")
-        ) {
-          Text(
-            text = group.label,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (sel) Color.White else AdminInkPrimary,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-          )
-        }
+        CreamRedSubTabPill(
+          label = group.label,
+          selected = group == activeGroup,
+          onClick = { activeGroup = group },
+          modifier = Modifier.testTag("home_studio_group_${group.name.lowercase()}")
+        )
       }
     }
 
-    HorizontalDivider(color = Color(0xFFE2E8F0))
+    HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.4f))
 
     when (activeGroup) {
       HomeStudioGroup.ORDERING -> OrderingStudioControls(
@@ -180,14 +167,14 @@ private fun OrderingStudioControls(
   onMoveSection: (String, Int) -> Unit
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Text("১. ভার্টিক্যাল সেকশন অর্ডার (উপরে ↑ / নিচে ↓):", fontSize = 12.sp, fontWeight = FontWeight.Black, color = AdminInkPrimary)
+    Text("১. ভার্টিক্যাল সেকশন অর্ডার (উপরে ↑ / নিচে ↓):", fontSize = 12.sp, fontWeight = FontWeight.Black, color = AdminHubBlackText)
     homeSections.forEachIndexed { idx, sec ->
       Row(
         modifier = Modifier
           .fillMaxWidth()
           .clip(RoundedCornerShape(10.dp))
-          .background(if (sec.enabled) Color(0xFFF8FAFC) else Color(0xFFF1F5F9))
-          .border(1.dp, if (sec.enabled) Color(0xFFBAE6FD) else Color(0xFFCBD5E1), RoundedCornerShape(10.dp))
+          .background(if (sec.enabled) AdminHubCreamNested else Color.White)
+          .border(1.2.dp, AdminHubRedBorder, RoundedCornerShape(10.dp))
           .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -196,23 +183,23 @@ private fun OrderingStudioControls(
           text = "${idx + 1}. ${sec.icon} ${sec.title}",
           fontSize = 11.5.sp,
           fontWeight = FontWeight.Bold,
-          color = if (sec.enabled) AdminInkPrimary else AdminInkMuted,
+          color = AdminHubBlackText,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
           modifier = Modifier.weight(1f)
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
           IconButton(onClick = { onMoveSection(sec.id, -1) }, enabled = idx > 0, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.Default.ArrowUpward, "উপরে নিন", tint = if (idx > 0) AdminV2CyanDeep else Color(0xFFCBD5E1), modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.ArrowUpward, "উপরে নিন", tint = if (idx > 0) AdminHubPrimaryRed else Color(0xFFCBD5E1), modifier = Modifier.size(16.dp))
           }
           IconButton(onClick = { onMoveSection(sec.id, 1) }, enabled = idx < homeSections.lastIndex, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.Default.ArrowDownward, "নিচে নিন", tint = if (idx < homeSections.lastIndex) AdminV2CyanDeep else Color(0xFFCBD5E1), modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.ArrowDownward, "নিচে নিন", tint = if (idx < homeSections.lastIndex) AdminHubPrimaryRed else Color(0xFFCBD5E1), modifier = Modifier.size(16.dp))
           }
           IconButton(onClick = { onToggleSection(sec.id) }, modifier = Modifier.size(40.dp)) {
             Icon(
               imageVector = if (sec.enabled) Icons.Default.Visibility else Icons.Default.VisibilityOff,
               contentDescription = "দৃশ্যমানতা",
-              tint = if (sec.enabled) Color(0xFF059669) else Color(0xFFDC2626),
+              tint = if (sec.enabled) Color(0xFF059669) else AdminHubPrimaryRed,
               modifier = Modifier.size(16.dp)
             )
           }
@@ -220,8 +207,8 @@ private fun OrderingStudioControls(
       }
     }
 
-    HorizontalDivider(color = Color(0xFFE2E8F0))
-    Text("২. ডানে/বামে হরিজন্টাল আইটেম মুভিং (← / →):", fontSize = 12.sp, fontWeight = FontWeight.Black, color = AdminInkPrimary)
+    HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.4f))
+    Text("২. ডানে/বামে হরিজন্টাল আইটেম মুভিং (← / →):", fontSize = 12.sp, fontWeight = FontWeight.Black, color = AdminHubBlackText)
 
     HorizontalReorderChips(
       title = "সার্চ বার এলিমেন্ট (ক্যাটাগরী / হোম / সার্চ বক্স)",
@@ -290,18 +277,18 @@ private fun HorizontalReorderChips(
     modifier = Modifier
       .fillMaxWidth()
       .clip(RoundedCornerShape(10.dp))
-      .background(Color(0xFFF8FAFC))
-      .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp))
+      .background(AdminHubCreamNested)
+      .border(1.2.dp, AdminHubRedBorder, RoundedCornerShape(10.dp))
       .padding(8.dp),
     verticalArrangement = Arrangement.spacedBy(6.dp)
   ) {
-    Text(title, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AdminInkSecondary)
+    Text(title, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
       items.forEachIndexed { idx, key ->
         Surface(
           shape = RoundedCornerShape(10.dp),
           color = Color.White,
-          border = BorderStroke(1.dp, Color(0xFFBAE6FD))
+          border = BorderStroke(1.2.dp, AdminHubRedBorder)
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -312,13 +299,13 @@ private fun HorizontalReorderChips(
               enabled = idx > 0,
               modifier = Modifier.size(32.dp)
             ) {
-              Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "বামে নিন", tint = if (idx > 0) AdminV2CyanDeep else Color(0xFFCBD5E1), modifier = Modifier.size(16.dp))
+              Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "বামে নিন", tint = if (idx > 0) AdminHubPrimaryRed else Color(0xFFCBD5E1), modifier = Modifier.size(16.dp))
             }
             Text(
               text = labelMap[key] ?: key,
               fontSize = 10.5.sp,
               fontWeight = FontWeight.Bold,
-              color = AdminInkPrimary,
+              color = AdminHubBlackText,
               modifier = Modifier.padding(horizontal = 4.dp)
             )
             IconButton(
@@ -326,7 +313,7 @@ private fun HorizontalReorderChips(
               enabled = idx < items.lastIndex,
               modifier = Modifier.size(32.dp)
             ) {
-              Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "ডানে নিন", tint = if (idx < items.lastIndex) AdminV2CyanDeep else Color(0xFFCBD5E1), modifier = Modifier.size(16.dp))
+              Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "ডানে নিন", tint = if (idx < items.lastIndex) AdminHubPrimaryRed else Color(0xFFCBD5E1), modifier = Modifier.size(16.dp))
             }
           }
         }
@@ -346,7 +333,7 @@ private fun LoginAndSearchControls(hp: HomePageConfig, onUpdate: (HomePageConfig
     PageColorHexPickerRow("Login বাটন বর্ডার কালার", hp.loginBtnBorder, "hp_login_brd") { onUpdate(hp.copy(loginBtnBorder = it)) }
     PageIntSliderRow("Login বাটন Radius", hp.loginBtnRadiusPx, 0..32) { onUpdate(hp.copy(loginBtnRadiusPx = it)) }
 
-    HorizontalDivider(color = Color(0xFFE2E8F0))
+    HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.35f))
     PageConfigSwitchRow("সার্চ স্ট্রিপ দেখান", "হোম পেজে সার্চ ও ক্যাটাগরী স্ট্রিপ চালু রাখুন", hp.showSearchBar, { onUpdate(hp.copy(showSearchBar = it)) }, "hp_show_search")
     PageConfigSwitchRow("সকল ক্যাটাগরী বাটন", "বামের ক্যাটাগরী মেনু বাটন দেখান", hp.showCatMenuBtn, { onUpdate(hp.copy(showCatMenuBtn = it)) }, "hp_show_cat_btn")
     PageConfigSwitchRow("হোম বাটন (🏠)", "রিসেট হোম বাটন দেখান", hp.showHomeBtn, { onUpdate(hp.copy(showHomeBtn = it)) }, "hp_show_home_btn")
@@ -426,7 +413,7 @@ private fun CategoryAndBlockControls(hp: HomePageConfig, onUpdate: (HomePageConf
     PageIntSliderRow("Category Block Radius", hp.catSliderBlockRadiusPx, 0..32) { onUpdate(hp.copy(catSliderBlockRadiusPx = it)) }
     PageIntSliderRow("Category Card Radius", hp.catCardRadiusPx, 0..32) { onUpdate(hp.copy(catCardRadiusPx = it)) }
 
-    HorizontalDivider(color = Color(0xFFE2E8F0))
+    HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.35f))
     PageConfigSwitchRow("ব্লক হেডার বাটন রিভার্স (ডানে-বামে)", "শিরোনাম ও 'আরো দেখুন' বাটনের অবস্থান অদল-বদল করুন", hp.blockHeaderReversed, { onUpdate(hp.copy(blockHeaderReversed = it)) }, "hp_block_hdr_rev")
     PageIntSliderRow("Product Block Radius", hp.blockRadiusPx, 0..32) { onUpdate(hp.copy(blockRadiusPx = it)) }
     PageIntSliderRow("Product Block Border", hp.blockBorderWidthPx, 0..4) { onUpdate(hp.copy(blockBorderWidthPx = it)) }
@@ -449,7 +436,7 @@ private fun FooterAndTrustControls(hp: HomePageConfig, onUpdate: (HomePageConfig
     PageColorHexPickerRow("ফুটার টেক্সট কালার", hp.footerTextColor, "hp_ftr_txt") { onUpdate(hp.copy(footerTextColor = it)) }
     PageIntSliderRow("Footer Radius", hp.footerRadiusPx, 0..32) { onUpdate(hp.copy(footerRadiusPx = it)) }
 
-    HorizontalDivider(color = Color(0xFFE2E8F0))
+    HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.35f))
     PageRenameInputRow("ট্রাস্ট ১ টেক্সট", hp.trust1Text) { onUpdate(hp.copy(trust1Text = it)) }
     PageRenameInputRow("ট্রাস্ট ২ টেক্সট", hp.trust2Text) { onUpdate(hp.copy(trust2Text = it)) }
     PageRenameInputRow("ট্রাস্ট ৩ টেক্সট", hp.trust3Text) { onUpdate(hp.copy(trust3Text = it)) }
@@ -458,7 +445,7 @@ private fun FooterAndTrustControls(hp: HomePageConfig, onUpdate: (HomePageConfig
     PageColorHexPickerRow("ট্রাস্ট কার্ড টেক্সট", hp.trustCardTextColor, "hp_tr_txt") { onUpdate(hp.copy(trustCardTextColor = it)) }
     PageColorHexPickerRow("ট্রাস্ট কার্ড বর্ডার", hp.trustCardBorder, "hp_tr_brd") { onUpdate(hp.copy(trustCardBorder = it)) }
 
-    HorizontalDivider(color = Color(0xFFE2E8F0))
+    HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.35f))
     PageRenameInputRow("কপিরাইট কাস্টম টেক্সট", hp.footerCopyrightOverride) { onUpdate(hp.copy(footerCopyrightOverride = it)) }
     PageColorHexPickerRow("কপিরাইট বার ব্যাকগ্রাউন্ড", hp.copyrightBg, "hp_cp_bg") { onUpdate(hp.copy(copyrightBg = it)) }
     PageColorHexPickerRow("কপিরাইট বার টেক্সট", hp.copyrightTextColor, "hp_cp_txt") { onUpdate(hp.copy(copyrightTextColor = it)) }
@@ -521,19 +508,19 @@ internal fun FooterPagesEditorControls(
       text = "ফুটার হাব ক্লিন পেজ কাস্টমাইজেশন ও কনটেন্ট এডিটর",
       fontSize = 13.sp,
       fontWeight = FontWeight.Black,
-      color = AdminInkPrimary
+      color = AdminHubBlackText
     )
     Text(
       text = "Information, Support ও Consumer Policy-র প্রতিটি লিংকের সরাসরি ক্লিন পেজের ডিজাইন এবং লেখা এখান থেকে পরিবর্তন করুন।",
       fontSize = 11.sp,
-      color = AdminInkMuted
+      color = AdminHubBlackText
     )
 
     // Live Mini Preview of Selected Clean Footer Page
     Surface(
       shape = RoundedCornerShape(14.dp),
       color = pageBgCol,
-      border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+      border = BorderStroke(1.2.dp, AdminHubRedBorder),
       modifier = Modifier
         .fillMaxWidth()
         .testTag("footer_page_live_preview")
@@ -596,7 +583,7 @@ internal fun FooterPagesEditorControls(
     }
 
     // Topic Selector Chips
-    Text("১. কোন পেজের কনটেন্ট এডিট করবেন:", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = AdminInkPrimary)
+    Text("১. কোন পেজের কনটেন্ট এডিট করবেন:", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
     FlowRow(
       horizontalArrangement = Arrangement.spacedBy(6.dp),
       verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -608,8 +595,8 @@ internal fun FooterPagesEditorControls(
         } == true
         Surface(
           shape = RoundedCornerShape(10.dp),
-          color = if (isSel) AdminV2CyanDeep else if (hasCustom) Color(0xFFECFDF5) else Color(0xFFF8FAFC),
-          border = BorderStroke(1.dp, if (isSel) AdminV2CyanDeep else if (hasCustom) Color(0xFF34D399) else Color(0xFFCBD5E1)),
+          color = if (isSel) AdminHubPrimaryRed else if (hasCustom) Color.White else AdminHubCreamNested,
+          border = BorderStroke(1.2.dp, AdminHubRedBorder),
           modifier = Modifier
             .heightIn(min = 38.dp)
             .clip(RoundedCornerShape(10.dp))
@@ -617,10 +604,10 @@ internal fun FooterPagesEditorControls(
             .testTag("footer_editor_topic_${meta.key}")
         ) {
           Text(
-            text = meta.defaultLabel,
+            text = if (hasCustom && !isSel) "${meta.defaultLabel} ✓" else meta.defaultLabel,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
-            color = if (isSel) Color.White else AdminInkPrimary,
+            color = if (isSel) Color.White else AdminHubBlackText,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
           )
         }
@@ -648,7 +635,7 @@ internal fun FooterPagesEditorControls(
       label = { Text("পেজ শিরোনাম (Title)") },
       singleLine = true,
       shape = RoundedCornerShape(10.dp),
-      colors = adminOutlinedTextFieldColors(),
+      colors = creamOutlinedTextFieldColors(),
       modifier = Modifier
         .fillMaxWidth()
         .testTag("footer_editor_title_input")
@@ -660,7 +647,7 @@ internal fun FooterPagesEditorControls(
       label = { Text("সাবটাইটেল (Subtitle)") },
       singleLine = true,
       shape = RoundedCornerShape(10.dp),
-      colors = adminOutlinedTextFieldColors(),
+      colors = creamOutlinedTextFieldColors(),
       modifier = Modifier
         .fillMaxWidth()
         .testTag("footer_editor_subtitle_input")
@@ -673,7 +660,7 @@ internal fun FooterPagesEditorControls(
       minLines = 4,
       maxLines = 8,
       shape = RoundedCornerShape(10.dp),
-      colors = adminOutlinedTextFieldColors(),
+      colors = creamOutlinedTextFieldColors(),
       modifier = Modifier
         .fillMaxWidth()
         .testTag("footer_editor_body_input")
@@ -685,15 +672,15 @@ internal fun FooterPagesEditorControls(
         onUpdate(hp.copy(footerPageContents = nextMap))
       },
       shape = RoundedCornerShape(10.dp),
-      border = BorderStroke(1.dp, Color(0xFF94A3B8)),
+      border = BorderStroke(1.2.dp, AdminHubRedBorder),
       modifier = Modifier.heightIn(min = 42.dp)
     ) {
-      Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-      Text(" এই পেজ ডিফল্টে ফিরিয়ে আনুন", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+      Icon(Icons.Default.Refresh, contentDescription = null, tint = AdminHubBlackText, modifier = Modifier.size(16.dp))
+      Text(" এই পেজ ডিফল্টে ফিরিয়ে আনুন", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
     }
 
-    HorizontalDivider(color = Color(0xFFE2E8F0))
-    Text("২. ক্লিন পেজের কালার ও বর্ডার সেটিংস:", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = AdminInkPrimary)
+    HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.35f))
+    Text("২. ক্লিন পেজের কালার ও বর্ডার সেটিংস:", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
 
     PageColorHexPickerRow("পেজ ব্যাকগ্রাউন্ড", hp.footerPageBg, "hp_fp_bg") { onUpdate(hp.copy(footerPageBg = it)) }
     PageColorHexPickerRow("কার্ড ব্যাকগ্রাউন্ড", hp.footerPageCardBg, "hp_fp_card_bg") { onUpdate(hp.copy(footerPageCardBg = it)) }

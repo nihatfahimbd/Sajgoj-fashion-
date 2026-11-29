@@ -62,8 +62,8 @@ fun DetailPageLivePreview(
 
   Surface(
     shape = RoundedCornerShape(18.dp),
-    color = parseColorHex(dp.backdropColor, Color.Black).copy(alpha = 0.08f),
-    border = BorderStroke(1.2.dp, Color(0xFF7DD3FC)),
+    color = AdminHubCreamNested,
+    border = BorderStroke(1.5.dp, AdminHubRedBorder),
     modifier = modifier
       .fillMaxWidth()
       .testTag("detail_page_live_preview")
@@ -74,9 +74,9 @@ fun DetailPageLivePreview(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Text("লাইভ ভিউ — Product Details Page", fontSize = 11.5.sp, fontWeight = FontWeight.Black, color = AdminV2CyanDeep)
-        Surface(shape = RoundedCornerShape(50), color = Color(0xFFDCFCE7)) {
-          Text("LIVE", fontSize = 9.sp, fontWeight = FontWeight.Black, color = Color(0xFF166534), modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+        Text("লাইভ ভিউ — Product Details Page", fontSize = 11.5.sp, fontWeight = FontWeight.Black, color = AdminHubBlackText)
+        Surface(shape = RoundedCornerShape(50), color = Color.White, border = BorderStroke(1.dp, AdminHubRedBorder)) {
+          Text("LIVE", fontSize = 9.sp, fontWeight = FontWeight.Black, color = AdminHubPrimaryRed, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
         }
       }
 
@@ -387,8 +387,8 @@ fun AddProductPageLivePreview(
 
   Surface(
     shape = RoundedCornerShape(18.dp),
-    color = parseColorHex(ap.pageBgColor, Color(0xFFF4F6F9)),
-    border = BorderStroke(1.2.dp, Color(0xFF7DD3FC)),
+    color = parseColorHex(ap.pageBgColor, AdminHubCreamBg),
+    border = BorderStroke(1.5.dp, AdminHubRedBorder),
     modifier = modifier
       .fillMaxWidth()
       .testTag("add_product_live_preview")
@@ -548,14 +548,14 @@ fun MasterConfigLivePreview(pc: PageConfiguration) {
   val m = pc.master
   Surface(
     shape = RoundedCornerShape(16.dp),
-    color = Color.White,
-    border = BorderStroke(1.2.dp, Color(0xFF7DD3FC)),
+    color = AdminHubCreamBg,
+    border = BorderStroke(1.5.dp, AdminHubRedBorder),
     modifier = Modifier
       .fillMaxWidth()
       .testTag("master_config_live_preview")
   ) {
     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      Text("লাইভ সিস্টেম স্ট্যাটাস (Master Config Preview)", fontSize = 12.sp, fontWeight = FontWeight.Black, color = AdminV2CyanDeep)
+      Text("লাইভ সিস্টেম স্ট্যাটাস (Master Config Preview)", fontSize = 12.sp, fontWeight = FontWeight.Black, color = AdminHubBlackText)
       Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MasterStatPill("ফন্ট: ${m.globalFontFamily}", Modifier.weight(1f))
         MasterStatPill("কারেন্সি: ${m.currencySymbol}", Modifier.weight(1f))
@@ -572,10 +572,10 @@ fun MasterConfigLivePreview(pc: PageConfiguration) {
 private fun MasterStatPill(text: String, modifier: Modifier = Modifier) {
   Surface(
     shape = RoundedCornerShape(10.dp),
-    color = Color(0xFFF0F9FF),
-    border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+    color = AdminHubCreamNested,
+    border = BorderStroke(1.2.dp, AdminHubRedBorder),
     modifier = modifier
   ) {
-    Text(text, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = AdminInkPrimary, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
+    Text(text, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText, modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
   }
 }

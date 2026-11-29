@@ -113,7 +113,7 @@ fun PageColorHexPickerRow(
     Surface(
       shape = RoundedCornerShape(12.dp),
       color = resolvedColor,
-      border = BorderStroke(1.5.dp, Color(0xFF94A3B8)),
+      border = BorderStroke(1.5.dp, AdminHubRedBorder),
       shadowElevation = 2.dp,
       modifier = Modifier
         .size(48.dp)
@@ -126,7 +126,7 @@ fun PageColorHexPickerRow(
           imageVector = Icons.Default.ColorLens,
           contentDescription = "$label কালার পিকার",
           tint = if ((resolvedColor.red * 0.299f + resolvedColor.green * 0.587f + resolvedColor.blue * 0.114f) > 0.55f) {
-            Color(0xFF0F172A)
+            Color(0xFF000000)
           } else {
             Color.White
           },
@@ -138,10 +138,10 @@ fun PageColorHexPickerRow(
     OutlinedTextField(
       value = hexValue,
       onValueChange = onHexChange,
-      label = { Text(label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+      label = { Text(label, fontSize = 11.sp, color = AdminHubBlackText, maxLines = 1, overflow = TextOverflow.Ellipsis) },
       singleLine = true,
       shape = RoundedCornerShape(10.dp),
-      colors = adminOutlinedTextFieldColors(),
+      colors = creamOutlinedTextFieldColors(),
       modifier = Modifier
         .weight(1f)
         .testTag("${testTag}_hex")
@@ -184,7 +184,8 @@ fun VisualColorPickerDialog(
   Dialog(onDismissRequest = onDismiss) {
     Surface(
       shape = RoundedCornerShape(20.dp),
-      color = Color.White,
+      color = AdminHubCreamBg,
+      border = BorderStroke(1.8.dp, AdminHubRedBorder),
       shadowElevation = 16.dp,
       modifier = Modifier.fillMaxWidth()
     ) {
@@ -192,7 +193,7 @@ fun VisualColorPickerDialog(
         modifier = Modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
       ) {
-        Text(text = title, fontSize = 15.sp, fontWeight = FontWeight.Black, color = AdminInkPrimary)
+        Text(text = title, fontSize = 15.sp, fontWeight = FontWeight.Black, color = AdminHubBlackText)
 
         // Color Preview & Hex
         Row(
@@ -204,7 +205,7 @@ fun VisualColorPickerDialog(
               .size(54.dp)
               .clip(RoundedCornerShape(12.dp))
               .background(currentColor)
-              .border(1.5.dp, Color(0xFF94A3B8), RoundedCornerShape(12.dp))
+              .border(1.5.dp, AdminHubRedBorder, RoundedCornerShape(12.dp))
           )
           OutlinedTextField(
             value = manualHex,
@@ -220,6 +221,7 @@ fun VisualColorPickerDialog(
             label = { Text("Hex (#RRGGBB)", fontSize = 11.sp) },
             singleLine = true,
             shape = RoundedCornerShape(10.dp),
+            colors = creamOutlinedTextFieldColors(),
             modifier = Modifier.weight(1f)
           )
         }
@@ -237,7 +239,7 @@ fun VisualColorPickerDialog(
                 .size(28.dp)
                 .clip(CircleShape)
                 .background(sc)
-                .border(if (isSel) 2.5.dp else 1.dp, if (isSel) AdminV2CyanDeep else Color(0xFFCBD5E1), CircleShape)
+                .border(if (isSel) 2.5.dp else 1.dp, if (isSel) AdminHubPrimaryRed else Color(0xFFCBD5E1), CircleShape)
                 .clickable {
                   r = sc.red * 255f
                   g = sc.green * 255f
@@ -268,14 +270,15 @@ fun VisualColorPickerDialog(
         ) {
           OutlinedButton(
             onClick = onDismiss,
+            border = BorderStroke(1.2.dp, AdminHubRedBorder),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
           ) {
-            Text("বাতিল")
+            Text("বাতিল", color = AdminHubBlackText, fontWeight = FontWeight.Bold)
           }
           Button(
             onClick = { onApply(colorToHex(currentColor)) },
-            colors = ButtonDefaults.buttonColors(containerColor = AdminV2CyanDeep, contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(containerColor = AdminHubPrimaryRed, contentColor = Color.White),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
           ) {
@@ -319,14 +322,14 @@ fun PageIntSliderRow(
 ) {
   Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-      Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminInkPrimary)
-      Text("$value$unit", fontSize = 12.sp, fontWeight = FontWeight.Black, color = AdminV2CyanDeep)
+      Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
+      Text("$value$unit", fontSize = 12.sp, fontWeight = FontWeight.Black, color = AdminHubBlackText)
     }
     Slider(
       value = value.toFloat(),
       onValueChange = { onValueChange(it.roundToInt().coerceIn(range.first, range.last)) },
       valueRange = range.first.toFloat()..range.last.toFloat(),
-      colors = SliderDefaults.colors(thumbColor = AdminV2CyanDeep, activeTrackColor = AdminV2Cyan)
+      colors = SliderDefaults.colors(thumbColor = AdminHubPrimaryRed, activeTrackColor = AdminHubPrimaryRed, inactiveTrackColor = AdminHubRedBorder.copy(alpha = 0.25f))
     )
   }
 }
@@ -344,8 +347,8 @@ fun PageTextStyleControlRow(
 ) {
   Surface(
     shape = RoundedCornerShape(12.dp),
-    color = Color(0xFFF8FAFC),
-    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+    color = AdminHubCreamNested,
+    border = BorderStroke(1.2.dp, AdminHubRedBorder),
     modifier = Modifier.fillMaxWidth()
   ) {
     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -358,7 +361,7 @@ fun PageTextStyleControlRow(
           text = "$title (${size}sp)",
           fontSize = 12.sp,
           fontWeight = FontWeight.ExtraBold,
-          color = AdminInkPrimary
+          color = AdminHubBlackText
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           StyleToggleChip(label = "B", bold = true, selected = isBold, onClick = { onBoldChange(!isBold) })
@@ -369,7 +372,7 @@ fun PageTextStyleControlRow(
         value = size.toFloat(),
         onValueChange = { onSizeChange(it.roundToInt().coerceIn(sizeRange.first, sizeRange.last)) },
         valueRange = sizeRange.first.toFloat()..sizeRange.last.toFloat(),
-        colors = SliderDefaults.colors(thumbColor = AdminV2CyanDeep, activeTrackColor = AdminV2Cyan)
+        colors = SliderDefaults.colors(thumbColor = AdminHubPrimaryRed, activeTrackColor = AdminHubPrimaryRed, inactiveTrackColor = AdminHubRedBorder.copy(alpha = 0.25f))
       )
     }
   }
@@ -385,8 +388,8 @@ private fun StyleToggleChip(
 ) {
   Surface(
     shape = RoundedCornerShape(8.dp),
-    color = if (selected) AdminV2CyanDeep else Color.White,
-    border = BorderStroke(1.dp, if (selected) AdminV2CyanDeep else Color(0xFFCBD5E1)),
+    color = if (selected) AdminHubPrimaryRed else Color.White,
+    border = BorderStroke(1.2.dp, AdminHubRedBorder),
     modifier = Modifier
       .size(width = 40.dp, height = 34.dp)
       .clip(RoundedCornerShape(8.dp))
@@ -398,7 +401,7 @@ private fun StyleToggleChip(
         fontSize = 13.sp,
         fontWeight = if (bold) FontWeight.Black else FontWeight.Medium,
         fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
-        color = if (selected) Color.White else AdminInkPrimary
+        color = if (selected) Color.White else AdminHubBlackText
       )
     }
   }
@@ -413,10 +416,10 @@ fun PageRenameInputRow(
   OutlinedTextField(
     value = value,
     onValueChange = onValueChange,
-    label = { Text(label, fontSize = 11.sp) },
+    label = { Text(label, fontSize = 11.sp, color = AdminHubBlackText) },
     singleLine = true,
     shape = RoundedCornerShape(10.dp),
-    colors = adminOutlinedTextFieldColors(),
+    colors = creamOutlinedTextFieldColors(),
     modifier = Modifier.fillMaxWidth()
   )
 }
@@ -433,8 +436,8 @@ fun PageOrderItemRow(
 ) {
   Surface(
     shape = RoundedCornerShape(12.dp),
-    color = if (isHidden) Color(0xFFF1F5F9) else Color.White,
-    border = BorderStroke(1.dp, if (isHidden) Color(0xFFCBD5E1) else Color(0xFFBAE6FD)),
+    color = if (isHidden) AdminHubCreamChip else AdminHubCreamNested,
+    border = BorderStroke(1.2.dp, AdminHubRedBorder),
     modifier = Modifier.fillMaxWidth()
   ) {
     Row(
@@ -446,7 +449,7 @@ fun PageOrderItemRow(
         text = title,
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
-        color = if (isHidden) AdminInkMuted else AdminInkPrimary,
+        color = AdminHubBlackText,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.weight(1f)
@@ -456,7 +459,7 @@ fun PageOrderItemRow(
           Icon(
             Icons.Default.ArrowUpward,
             contentDescription = "উপরে নিন",
-            tint = if (canMoveUp) AdminV2CyanDeep else Color(0xFFCBD5E1),
+            tint = if (canMoveUp) AdminHubBlackText else Color(0xFFA3A3A3),
             modifier = Modifier.size(18.dp)
           )
         }
@@ -464,7 +467,7 @@ fun PageOrderItemRow(
           Icon(
             Icons.Default.ArrowDownward,
             contentDescription = "নিচে নিন",
-            tint = if (canMoveDown) AdminV2CyanDeep else Color(0xFFCBD5E1),
+            tint = if (canMoveDown) AdminHubBlackText else Color(0xFFA3A3A3),
             modifier = Modifier.size(18.dp)
           )
         }
@@ -472,7 +475,7 @@ fun PageOrderItemRow(
           Icon(
             imageVector = if (isHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
             contentDescription = if (isHidden) "দৃশ্যমান করুন" else "লুকান",
-            tint = if (isHidden) Color(0xFFDC2626) else Color(0xFF059669),
+            tint = if (isHidden) AdminHubPrimaryRed else Color(0xFF059669),
             modifier = Modifier.size(18.dp)
           )
         }
@@ -492,21 +495,26 @@ fun PageConfigSwitchRow(
   Row(
     modifier = Modifier
       .fillMaxWidth()
-      .clip(RoundedCornerShape(10.dp))
-      .background(Color(0xFFF8FAFC))
-      .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp))
+      .clip(RoundedCornerShape(12.dp))
+      .background(AdminHubCreamNested)
+      .border(1.2.dp, AdminHubRedBorder, RoundedCornerShape(12.dp))
       .padding(horizontal = 12.dp, vertical = 8.dp),
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically
   ) {
     Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-      Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminInkPrimary)
-      Text(subtitle, fontSize = 10.5.sp, color = AdminInkMuted)
+      Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
+      Text(subtitle, fontSize = 10.5.sp, color = AdminHubBlackText)
     }
     Switch(
       checked = checked,
       onCheckedChange = onCheckedChange,
-      colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AdminV2CyanDeep),
+      colors = SwitchDefaults.colors(
+        checkedThumbColor = Color.White,
+        checkedTrackColor = Color(0xFF16A34A),
+        uncheckedThumbColor = Color.White,
+        uncheckedTrackColor = Color(0xFF9CA3AF)
+      ),
       modifier = Modifier.testTag(testTag)
     )
   }

@@ -19,5 +19,8 @@
     "pos"
   ],
   "author": "SAJGOJ FASHION",
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "framer-motion": "^14.14.0"
+  }
 }

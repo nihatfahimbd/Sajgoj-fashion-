@@ -65,15 +65,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.data.model.BlockCustomStyle
 import com.example.data.model.ComboPack
 import com.example.data.model.HomePageConfig
 import com.example.data.model.HomeSectionConfig
@@ -93,6 +97,61 @@ import com.example.ui.theme.NavyBlue
 import com.example.ui.theme.ReelsRedBadge
 import com.example.ui.theme.RoyalMaroon
 import com.example.ui.theme.parseColorHex
+
+data class ResolvedBlockCustomStyle(
+  val bgColor: Color,
+  val borderColor: Color,
+  val borderWidth: Dp,
+  val radius: Dp,
+  val titleBgColor: Color,
+  val titleColor: Color,
+  val textColor: Color,
+  val accentColor: Color,
+  val seeMoreTextColor: Color,
+  val fontFamily: FontFamily?,
+  val titleSize: TextUnit,
+  val textSize: TextUnit
+)
+
+fun resolveBlockCustomStyle(
+  custom: BlockCustomStyle,
+  design: StoreDesignConfig,
+  homePage: HomePageConfig
+): ResolvedBlockCustomStyle {
+  val bgColor = custom.bgColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.White) }
+    ?: if (design.useCustomBlockBg) parseColorHex(design.blockBgColor, Color.White) else Color.White
+  val borderColor = custom.borderColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, BorderGold) }
+    ?: if (design.useCustomBlockBg) parseColorHex(design.blockBorderColor, BorderGold) else BorderGold.copy(alpha = 0.7f)
+  val borderWidth = (if (custom.borderWidthPx >= 0) custom.borderWidthPx else homePage.blockBorderWidthPx).coerceIn(0, 8).dp
+  val radius = (if (custom.radiusPx >= 0) custom.radiusPx else homePage.blockRadiusPx).coerceIn(0, 36).dp
+  val titleBgColor = custom.titleBgColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, NavyBlue) }
+    ?: parseColorHex(design.blockTitleBg, NavyBlue)
+  val titleColor = custom.titleColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.White) }
+    ?: parseColorHex(design.blockTitleText, Color.White)
+  val textColor = custom.textColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, DarkEspresso) }
+    ?: DarkEspresso
+  val defaultSeeMoreBg = parseColorHex(design.seeMoreBg, NavyBlue)
+  val accentColor = custom.accentColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, defaultSeeMoreBg) }
+    ?: defaultSeeMoreBg
+  val seeMoreTextColor = if (custom.accentColor.isNotBlank()) Color.White else parseColorHex(design.seeMoreText, Color.White)
+  val fontFamily = if (custom.fontFamily.isNotBlank()) resolvePageFontFamily(custom.fontFamily) else null
+  val titleSize = (if (custom.titleSizePx in 10..32) custom.titleSizePx else 14).sp
+  val textSize = (if (custom.textSizePx in 9..24) custom.textSizePx else 11).sp
+  return ResolvedBlockCustomStyle(
+    bgColor = bgColor,
+    borderColor = borderColor,
+    borderWidth = borderWidth,
+    radius = radius,
+    titleBgColor = titleBgColor,
+    titleColor = titleColor,
+    textColor = textColor,
+    accentColor = accentColor,
+    seeMoreTextColor = seeMoreTextColor,
+    fontFamily = fontFamily,
+    titleSize = titleSize,
+    textSize = textSize
+  )
+}
 
 data class BlockGridConfig(
   val cols: Int,
@@ -157,22 +216,17 @@ fun StorefrontReelsBlockCard(
   val displayReels = remember(activeReels, isExpanded, defaultVisibleCount) {
     if (isExpanded) activeReels else activeReels.take(defaultVisibleCount)
   }
-  val blockBg = if (design.useCustomBlockBg) parseColorHex(design.blockBgColor, Color.White) else Color.White
-  val blockBorder = if (design.useCustomBlockBg) parseColorHex(design.blockBorderColor, BorderGold) else BorderGold.copy(alpha = 0.7f)
-  val titleBg = parseColorHex(design.blockTitleBg, NavyBlue)
-  val titleText = parseColorHex(design.blockTitleText, Color.White)
-  val seeMoreBg = parseColorHex(design.seeMoreBg, NavyBlue)
-  val seeMoreText = parseColorHex(design.seeMoreText, Color.White)
+  val bs = remember(section.customStyle, design, homePage) {
+    resolveBlockCustomStyle(section.customStyle, design, homePage)
+  }
   val captionBg = parseColorHex(design.reelsCaptionBg, ReelsRedBadge)
   val captionText = parseColorHex(design.reelsCaptionText, Color.White)
-  val blockRadius = homePage.blockRadiusPx.coerceIn(0, 32).dp
-  val blockBorderW = homePage.blockBorderWidthPx.coerceIn(0, 4).dp
   val headerPillShape = RoundedCornerShape(homePage.blockHeaderRadiusPx.coerceIn(0, 32).dp)
 
   Surface(
-    shape = RoundedCornerShape(blockRadius),
-    color = blockBg,
-    border = if (blockBorderW > 0.dp) BorderStroke(blockBorderW, blockBorder) else null,
+    shape = RoundedCornerShape(bs.radius),
+    color = bs.bgColor,
+    border = if (bs.borderWidth > 0.dp) BorderStroke(bs.borderWidth, bs.borderColor) else null,
     shadowElevation = 1.dp,
     modifier = modifier
       .fillMaxWidth()
@@ -191,7 +245,7 @@ fun StorefrontReelsBlockCard(
       val titleChip: @Composable () -> Unit = {
         Surface(
           shape = headerPillShape,
-          color = titleBg,
+          color = bs.titleBgColor,
           shadowElevation = 2.dp
         ) {
           Row(
@@ -199,12 +253,13 @@ fun StorefrontReelsBlockCard(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
           ) {
-            Text(text = section.icon.ifBlank { "🎬" }, fontSize = 13.sp, color = titleText)
+            Text(text = section.icon.ifBlank { "🎬" }, fontSize = 13.sp, color = bs.titleColor)
             Text(
               text = reelsHeaderTitle,
-              fontSize = 13.sp,
+              fontFamily = bs.fontFamily,
+              fontSize = if (section.customStyle.titleSizePx > 0) bs.titleSize else 13.sp,
               fontWeight = FontWeight.Black,
-              color = titleText,
+              color = bs.titleColor,
               maxLines = 1
             )
           }
@@ -215,7 +270,7 @@ fun StorefrontReelsBlockCard(
         if (activeReels.isNotEmpty()) {
           Surface(
             shape = headerPillShape,
-            color = seeMoreBg,
+            color = bs.accentColor,
             shadowElevation = 2.dp,
             modifier = Modifier
               .clip(headerPillShape)
@@ -224,9 +279,10 @@ fun StorefrontReelsBlockCard(
           ) {
             Text(
               text = if (isExpanded) "কম দেখুন ▴" else "আরো দেখুন ›",
+              fontFamily = bs.fontFamily,
               fontSize = 11.sp,
               fontWeight = FontWeight.Black,
-              color = seeMoreText,
+              color = bs.seeMoreTextColor,
               modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
             )
           }
@@ -249,9 +305,10 @@ fun StorefrontReelsBlockCard(
         ) {
           Text(
             text = design.reelsCaptionLabel.ifBlank { section.subtitle.ifBlank { "পন্যের ভিডিও দেখে অর্ডার করুন" } },
-            fontSize = 9.sp,
+            fontFamily = bs.fontFamily,
+            fontSize = if (section.customStyle.textSizePx > 0) bs.textSize else 9.sp,
             fontWeight = FontWeight.Black,
-            color = captionText,
+            color = if (section.customStyle.textColor.isNotBlank()) bs.textColor else captionText,
             textAlign = TextAlign.Center,
             lineHeight = 11.sp,
             maxLines = 2,
@@ -266,8 +323,9 @@ fun StorefrontReelsBlockCard(
       if (displayReels.isEmpty()) {
         Text(
           text = "এখনো কোনো রিলস ভিডিও যুক্ত করা হয়নি।",
-          fontSize = 11.sp,
-          color = Color.Gray,
+          fontFamily = bs.fontFamily,
+          fontSize = bs.textSize,
+          color = if (section.customStyle.textColor.isNotBlank()) bs.textColor else Color.Gray,
           modifier = Modifier.padding(vertical = 8.dp)
         )
       } else if (!isExpanded && cfg.isSlider) {
@@ -343,20 +401,15 @@ fun StorefrontComboBlockCard(
     else if (cfg.isSlider) activeCombos.take(maxOf(cfg.cols * 2, 6))
     else activeCombos.take(cfg.cols * cfg.rows)
   }
-  val blockBg = if (design.useCustomBlockBg) parseColorHex(design.blockBgColor, Color.White) else Color.White
-  val blockBorder = if (design.useCustomBlockBg) parseColorHex(design.blockBorderColor, BorderGold) else BorderGold.copy(alpha = 0.7f)
-  val titleBg = parseColorHex(design.blockTitleBg, NavyBlue)
-  val titleText = parseColorHex(design.blockTitleText, Color.White)
-  val seeMoreBg = parseColorHex(design.seeMoreBg, NavyBlue)
-  val seeMoreText = parseColorHex(design.seeMoreText, Color.White)
-  val blockRadius = homePage.blockRadiusPx.coerceIn(0, 32).dp
-  val blockBorderW = homePage.blockBorderWidthPx.coerceIn(0, 4).dp
+  val bs = remember(section.customStyle, design, homePage) {
+    resolveBlockCustomStyle(section.customStyle, design, homePage)
+  }
   val headerPillShape = RoundedCornerShape(homePage.blockHeaderRadiusPx.coerceIn(0, 32).dp)
 
   Surface(
-    shape = RoundedCornerShape(blockRadius),
-    color = blockBg,
-    border = if (blockBorderW > 0.dp) BorderStroke(blockBorderW, blockBorder) else null,
+    shape = RoundedCornerShape(bs.radius),
+    color = bs.bgColor,
+    border = if (bs.borderWidth > 0.dp) BorderStroke(bs.borderWidth, bs.borderColor) else null,
     shadowElevation = 1.dp,
     modifier = modifier
       .fillMaxWidth()
@@ -371,7 +424,7 @@ fun StorefrontComboBlockCard(
       val titleChip: @Composable () -> Unit = {
         Surface(
           shape = headerPillShape,
-          color = titleBg,
+          color = bs.titleBgColor,
           shadowElevation = 2.dp
         ) {
           Row(
@@ -379,12 +432,13 @@ fun StorefrontComboBlockCard(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp)
           ) {
-            Text(text = section.icon.ifBlank { "🎁" }, fontSize = 14.sp, color = titleText)
+            Text(text = section.icon.ifBlank { "🎁" }, fontSize = 14.sp, color = bs.titleColor)
             Text(
               text = section.title.ifBlank { "কম্বো প্যাক" },
-              fontSize = 14.sp,
+              fontFamily = bs.fontFamily,
+              fontSize = bs.titleSize,
               fontWeight = FontWeight.Black,
-              color = titleText,
+              color = bs.titleColor,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis
             )
@@ -395,7 +449,7 @@ fun StorefrontComboBlockCard(
         if (activeCombos.isNotEmpty()) {
           Surface(
             shape = headerPillShape,
-            color = seeMoreBg,
+            color = bs.accentColor,
             shadowElevation = 2.dp,
             modifier = Modifier
               .clip(headerPillShape)
@@ -404,9 +458,10 @@ fun StorefrontComboBlockCard(
           ) {
             Text(
               text = if (isExpanded) "কম দেখুন ▴" else "আরো দেখুন ›",
+              fontFamily = bs.fontFamily,
               fontSize = 11.5.sp,
               fontWeight = FontWeight.Black,
-              color = seeMoreText,
+              color = bs.seeMoreTextColor,
               modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
           }
@@ -428,11 +483,23 @@ fun StorefrontComboBlockCard(
         }
       }
 
+      if (section.subtitle.isNotBlank()) {
+        Text(
+          text = section.subtitle,
+          fontFamily = bs.fontFamily,
+          fontSize = bs.textSize,
+          color = bs.textColor,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis
+        )
+      }
+
       if (displayCombos.isEmpty()) {
         Text(
           text = "এখনো কোনো কম্বো প্যাক যুক্ত করা হয়নি।",
-          fontSize = 11.sp,
-          color = Color.Gray,
+          fontFamily = bs.fontFamily,
+          fontSize = bs.textSize,
+          color = if (section.customStyle.textColor.isNotBlank()) bs.textColor else Color.Gray,
           modifier = Modifier.padding(vertical = 8.dp)
         )
       } else if (!isExpanded && cfg.isSlider) {

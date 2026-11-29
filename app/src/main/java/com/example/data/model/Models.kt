@@ -84,6 +84,20 @@ object ProductDiscountHelper {
   }
 }
 
+data class BlockCustomStyle(
+  val bgColor: String = "",
+  val borderColor: String = "",
+  val borderWidthPx: Int = -1,
+  val radiusPx: Int = -1,
+  val fontFamily: String = "",
+  val titleSizePx: Int = 0,
+  val textSizePx: Int = 0,
+  val titleColor: String = "",
+  val textColor: String = "",
+  val titleBgColor: String = "",
+  val accentColor: String = ""
+)
+
 data class HomeSectionConfig(
   val id: String,
   val type: String, // top_banner, voucher_strip, category_slider, new_products, hot_sale, combo_packs, b2g1_offers, best_deals, reels_showcase, all_products, category_products, promo_banner, custom_products
@@ -102,7 +116,8 @@ data class HomeSectionConfig(
   val imageUrl: String = "",
   val bannerButtonText: String = "অফার দেখুন",
   val bannerLinkCategory: String = "All",
-  val maxItems: Int = 12
+  val maxItems: Int = 12,
+  val customStyle: BlockCustomStyle = BlockCustomStyle()
 )
 
 data class ReelItem(

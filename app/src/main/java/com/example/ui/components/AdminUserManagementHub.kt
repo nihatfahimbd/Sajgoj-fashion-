@@ -2,6 +2,24 @@ package com.example.ui.components
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,6 +81,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -77,6 +96,8 @@ import com.example.data.model.ManagedUserProfile
 import com.example.data.model.ManagedUserWithStats
 import com.example.data.model.Order
 import com.example.util.UserExportHelper
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -108,6 +129,7 @@ fun AdminUserManagementHub(
   onResetPassword: (String, String, ManagedUserProfile) -> String,
   onAdjustWallet: (String, String, Int, String, ManagedUserProfile) -> Unit,
   onViewOrderInvoice: (Order) -> Unit,
+  onUpdateOrderStatus: ((String, String) -> Unit)? = null,
   onShowToast: (String) -> Unit
 ) {
   val context = LocalContext.current
@@ -361,9 +383,20 @@ fun AdminUserManagementHub(
         }
       }
     } else {
-      items(filteredUsers, key = { it.key }) { item ->
+      itemsIndexed(filteredUsers, key = { _, it -> it.key }) { index, item ->
         val u = item.profile
         val isBlocked = u.accountStatus == "blocked"
+        val rowAlpha = remember(item.key) { Animatable(0f) }
+        val rowOffsetY = remember(item.key) { Animatable(24f) }
+        val rowScale = remember(item.key) { Animatable(0.97f) }
+
+        LaunchedEffect(item.key) {
+          delay((index.coerceAtMost(8) * 32L))
+          launch { rowAlpha.animateTo(1f, tween(260, easing = FastOutSlowInEasing)) }
+          launch { rowOffsetY.animateTo(0f, tween(280, easing = FastOutSlowInEasing)) }
+          launch { rowScale.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) }
+        }
+
         GlossyAdminCard(
           accentBorderColor = when {
             isBlocked -> AdminV2Rose.copy(alpha = 0.55f)
@@ -371,7 +404,14 @@ fun AdminUserManagementHub(
             else -> AdminCardBorderWarm
           },
           contentPadding = 14.dp,
-          modifier = Modifier.testTag("user_card_${item.key}")
+          modifier = Modifier
+            .graphicsLayer {
+              alpha = rowAlpha.value
+              translationY = rowOffsetY.value
+              scaleX = rowScale.value
+              scaleY = rowScale.value
+            }
+            .testTag("user_card_${item.key}")
         ) {
           Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -582,6 +622,7 @@ fun AdminUserManagementHub(
         onAdjustWallet(selectedUser.key, type, amt, note, selectedUser.profile)
       },
       onViewOrderInvoice = onViewOrderInvoice,
+      onUpdateOrderStatus = onUpdateOrderStatus,
       onShowToast = onShowToast
     )
   }
@@ -653,6 +694,7 @@ private fun UserControlDetailDialog(
   onResetPassword: (String) -> String,
   onAdjustWallet: (String, Int, String) -> Unit,
   onViewOrderInvoice: (Order) -> Unit,
+  onUpdateOrderStatus: ((String, String) -> Unit)? = null,
   onShowToast: (String) -> Unit
 ) {
   val context = LocalContext.current
@@ -682,6 +724,16 @@ private fun UserControlDetailDialog(
     }
   }
 
+  val dialogAlpha = remember(userStats.key) { Animatable(0f) }
+  val dialogScale = remember(userStats.key) { Animatable(0.93f) }
+  val dialogOffsetY = remember(userStats.key) { Animatable(28f) }
+
+  LaunchedEffect(userStats.key) {
+    launch { dialogAlpha.animateTo(1f, tween(220, easing = FastOutSlowInEasing)) }
+    launch { dialogScale.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)) }
+    launch { dialogOffsetY.animateTo(0f, tween(260, easing = FastOutSlowInEasing)) }
+  }
+
   Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -692,6 +744,12 @@ private fun UserControlDetailDialog(
       modifier = Modifier
         .fillMaxWidth(0.95f)
         .heightIn(max = 760.dp)
+        .graphicsLayer {
+          alpha = dialogAlpha.value
+          scaleX = dialogScale.value
+          scaleY = dialogScale.value
+          translationY = dialogOffsetY.value
+        }
         .testTag("user_control_dialog")
     ) {
       Column(modifier = Modifier.fillMaxWidth()) {
@@ -767,14 +825,23 @@ private fun UserControlDetailDialog(
 
         HorizontalDivider(color = AdminCardBorderSoft)
 
-        Column(
+        AnimatedContent(
+          targetState = activeTab,
+          transitionSpec = {
+            (fadeIn(tween(190)) + slideInVertically(tween(210)) { it / 16 }) togetherWith fadeOut(tween(120))
+          },
           modifier = Modifier
             .weight(1f, fill = false)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-          when (activeTab) {
+            .verticalScroll(rememberScrollState()),
+          label = "user_detail_tab_transition"
+        ) { currentTab ->
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+          ) {
+          when (currentTab) {
             "CONTROL" -> {
               // Verify / Unverify Blue Tick Card
               Surface(
@@ -914,61 +981,11 @@ private fun UserControlDetailDialog(
                 Text("এই ইউজারের এখনও কোনো অর্ডার নেই।", fontSize = 13.sp, color = AdminInkMuted)
               } else {
                 userStats.orders.forEach { ord ->
-                  Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFF8FAFC),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                    modifier = Modifier.fillMaxWidth()
-                  ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                      Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                      ) {
-                        Text("#${ord.id} • ${ord.date}", fontSize = 13.sp, fontWeight = FontWeight.Black, color = AdminInkPrimary)
-                        Surface(
-                          shape = RoundedCornerShape(999.dp),
-                          color = if (ord.status.equals("Cancelled", true)) Color(0xFFFEF2F2) else Color(0xFFECFDF5)
-                        ) {
-                          Text(
-                            text = ord.status,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (ord.status.equals("Cancelled", true)) AdminV2Rose else AdminV2Emerald,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                          )
-                        }
-                      }
-                      ord.items.forEach { itm ->
-                        Text(
-                          text = "• ${itm.name} × ${itm.quantity} (৳${itm.price * itm.quantity})",
-                          fontSize = 11.5.sp,
-                          color = AdminInkSecondary
-                        )
-                      }
-                      Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                      ) {
-                        Text(
-                          text = "মোট: ৳${ord.total}" + (if (ord.walletPaidAmount > 0) " (+Wallet ৳${ord.walletPaidAmount})" else "") + " • ${ord.paymentMethod}",
-                          fontSize = 12.sp,
-                          fontWeight = FontWeight.Bold,
-                          color = AdminV2CyanDeep
-                        )
-                        TextButton(
-                          onClick = { onViewOrderInvoice(ord) },
-                          modifier = Modifier.heightIn(min = 48.dp)
-                        ) {
-                          Icon(Icons.Default.ReceiptLong, contentDescription = null, modifier = Modifier.size(16.dp))
-                          Spacer(modifier = Modifier.width(4.dp))
-                          Text("মেমো", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                        }
-                      }
-                    }
-                  }
+                  AnimatedUserOrderHistoryCard(
+                    order = ord,
+                    onUpdateOrderStatus = onUpdateOrderStatus,
+                    onViewOrderInvoice = { onViewOrderInvoice(ord) }
+                  )
                 }
               }
               if (userStats.returns.isNotEmpty()) {
@@ -1090,37 +1107,15 @@ private fun UserControlDetailDialog(
                 }
               }
 
-              Text("📜 Wallet লেনদেনের ইতিহাস (${u.walletHistory.size})", fontSize = 13.sp, fontWeight = FontWeight.Black, color = AdminInkPrimary)
-              if (u.walletHistory.isEmpty()) {
-                Text("এখনও কোনো Wallet লেনদেন হয়নি।", fontSize = 12.sp, color = AdminInkMuted)
-              } else {
-                u.walletHistory.forEach { tx ->
-                  val isDebit = tx.type == "debit"
-                  Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFFF8FAFC),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                    modifier = Modifier.fillMaxWidth()
-                  ) {
-                    Row(
-                      modifier = Modifier.padding(10.dp),
-                      horizontalArrangement = Arrangement.SpaceBetween,
-                      verticalAlignment = Alignment.CenterVertically
-                    ) {
-                      Column(modifier = Modifier.weight(1f)) {
-                        Text(tx.note.ifBlank { tx.type }, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminInkPrimary)
-                        Text(formatUserTime(tx.timestampMs), fontSize = 10.5.sp, color = AdminInkMuted)
-                      }
-                      Text(
-                        text = if (isDebit) "-৳${tx.amount}" else "+৳${tx.amount}",
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Black,
-                        color = if (isDebit) AdminV2Rose else AdminV2Emerald
-                      )
-                    }
-                  }
+              WalletHistoryView(
+                transactions = u.walletHistory,
+                variant = WalletHistoryVariant.ADMIN,
+                emptyMessage = "এখনও কোনো Wallet লেনদেন হয়নি।",
+                onOrderClick = { oid ->
+                  val matched = userStats.orders.find { it.id == oid }
+                  if (matched != null) onViewOrderInvoice(matched) else activeTab = "ORDERS"
                 }
-              }
+              )
             }
 
             "SECURITY" -> {
@@ -1271,6 +1266,249 @@ private fun UserControlDetailDialog(
               }
             }
           }
+        }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun AnimatedUserOrderHistoryCard(
+  order: Order,
+  onUpdateOrderStatus: ((String, String) -> Unit)?,
+  onViewOrderInvoice: () -> Unit
+) {
+  val currentStatus = order.status.ifBlank { "Pending" }
+  var previousStatus by remember(order.id) { mutableStateOf(currentStatus) }
+  var transitionLabel by remember(order.id) { mutableStateOf<String?>(null) }
+
+  LaunchedEffect(currentStatus) {
+    if (previousStatus != currentStatus) {
+      val old = previousStatus
+      previousStatus = currentStatus
+      transitionLabel = "$old → $currentStatus"
+      delay(2400L)
+      transitionLabel = null
+    }
+  }
+
+  val statusLow = currentStatus.lowercase()
+  val isCancelled = statusLow.contains("cancel")
+  val stageIndex = when {
+    isCancelled -> -1
+    statusLow == "delivered" || statusLow == "রিসিভড" -> 3
+    statusLow == "shipped" -> 2
+    statusLow == "confirmed" || statusLow == "processing" -> 1
+    else -> 0
+  }
+
+  val targetBadgeBg = when {
+    isCancelled -> Color(0xFFFEF2F2)
+    statusLow == "delivered" -> Color(0xFFECFDF5)
+    statusLow == "shipped" -> Color(0xFFEEF2FF)
+    statusLow == "confirmed" || statusLow == "processing" -> Color(0xFFE0F2FE)
+    else -> Color(0xFFFFFBEB)
+  }
+  val targetBadgeInk = when {
+    isCancelled -> AdminV2Rose
+    statusLow == "delivered" -> AdminV2Emerald
+    statusLow == "shipped" -> Color(0xFF4338CA)
+    statusLow == "confirmed" || statusLow == "processing" -> AdminV2CyanDeep
+    else -> AdminV2Amber
+  }
+  val targetBorder = when {
+    transitionLabel != null -> AdminV2Cyan
+    isCancelled -> AdminV2Rose.copy(alpha = 0.45f)
+    statusLow == "delivered" -> AdminV2Emerald.copy(alpha = 0.4f)
+    else -> Color(0xFFE2E8F0)
+  }
+
+  val animatedBadgeBg by animateColorAsState(
+    targetValue = targetBadgeBg,
+    animationSpec = tween(260),
+    label = "order_status_badge_bg"
+  )
+  val animatedBadgeInk by animateColorAsState(
+    targetValue = targetBadgeInk,
+    animationSpec = tween(260),
+    label = "order_status_badge_ink"
+  )
+  val animatedBorder by animateColorAsState(
+    targetValue = targetBorder,
+    animationSpec = tween(320),
+    label = "order_status_card_border"
+  )
+  val targetProgress = when {
+    isCancelled -> 1f
+    stageIndex == 3 -> 1f
+    stageIndex == 2 -> 0.72f
+    stageIndex == 1 -> 0.42f
+    else -> 0.14f
+  }
+  val animatedProgress by animateFloatAsState(
+    targetValue = targetProgress,
+    animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+    label = "order_stage_progress"
+  )
+  val cardScale by animateFloatAsState(
+    targetValue = if (transitionLabel != null) 1.015f else 1f,
+    animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
+    label = "order_card_pulse"
+  )
+
+  val statusStages = listOf("Pending", "Confirmed", "Shipped", "Delivered")
+
+  Surface(
+    shape = RoundedCornerShape(14.dp),
+    color = Color(0xFFF8FAFC),
+    border = BorderStroke(if (transitionLabel != null) 1.6.dp else 1.dp, animatedBorder),
+    modifier = Modifier
+      .fillMaxWidth()
+      .graphicsLayer {
+        scaleX = cardScale
+        scaleY = cardScale
+      }
+      .testTag("user_order_card_${order.id}")
+  ) {
+    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Text(
+          text = "#${order.id} • ${order.date}",
+          fontSize = 13.sp,
+          fontWeight = FontWeight.Black,
+          color = AdminInkPrimary
+        )
+
+        AnimatedContent(
+          targetState = currentStatus,
+          transitionSpec = {
+            (fadeIn(tween(200)) + slideInVertically { -it / 2 } + scaleIn(initialScale = 0.85f)) togetherWith
+              (fadeOut(tween(150)) + slideOutVertically { it / 2 } + scaleOut(targetScale = 0.85f))
+          },
+          label = "order_status_badge"
+        ) { st ->
+          Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = animatedBadgeBg,
+            border = BorderStroke(1.dp, animatedBadgeInk.copy(alpha = 0.3f)),
+            modifier = Modifier.testTag("user_order_status_badge_${order.id}")
+          ) {
+            Text(
+              text = st,
+              fontSize = 10.5.sp,
+              fontWeight = FontWeight.ExtraBold,
+              color = animatedBadgeInk,
+              modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+            )
+          }
+        }
+      }
+
+      AnimatedVisibility(
+        visible = transitionLabel != null,
+        enter = expandVertically(tween(220)) + fadeIn(tween(220)),
+        exit = shrinkVertically(tween(180)) + fadeOut(tween(180))
+      ) {
+        Surface(
+          shape = RoundedCornerShape(10.dp),
+          color = Color(0xFFE0F2FE),
+          border = BorderStroke(1.dp, AdminV2Cyan.copy(alpha = 0.45f)),
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          Text(
+            text = "✨ স্ট্যাটাস পরিবর্তন হয়েছে: ${transitionLabel.orEmpty()}",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = AdminV2CyanDeep,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+          )
+        }
+      }
+
+      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(6.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(Color(0xFFE2E8F0))
+        ) {
+          Box(
+            modifier = Modifier
+              .fillMaxWidth(animatedProgress.coerceIn(0.08f, 1f))
+              .height(6.dp)
+              .clip(RoundedCornerShape(999.dp))
+              .background(animatedBadgeInk)
+          )
+        }
+
+        if (onUpdateOrderStatus != null) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+          ) {
+            (statusStages + "Cancelled").forEach { stageOpt ->
+              val isSelected = currentStatus.equals(stageOpt, ignoreCase = true)
+              Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = if (isSelected) animatedBadgeInk else Color.White,
+                border = BorderStroke(1.dp, if (isSelected) animatedBadgeInk else Color(0xFFCBD5E1)),
+                modifier = Modifier
+                  .heightIn(min = 48.dp)
+                  .clip(RoundedCornerShape(10.dp))
+                  .clickable(enabled = !isSelected) { onUpdateOrderStatus(order.id, stageOpt) }
+                  .testTag("user_order_stage_${order.id}_${stageOpt.lowercase()}")
+              ) {
+                Box(
+                  contentAlignment = Alignment.Center,
+                  modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp)
+                ) {
+                  Text(
+                    text = stageOpt,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isSelected) Color.White else AdminInkSecondary
+                  )
+                }
+              }
+            }
+          }
+        }
+      }
+
+      order.items.forEach { itm ->
+        Text(
+          text = "• ${itm.name} × ${itm.quantity} (৳${itm.price * itm.quantity})",
+          fontSize = 11.5.sp,
+          color = AdminInkSecondary
+        )
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Text(
+          text = "মোট: ৳${order.total}" + (if (order.walletPaidAmount > 0) " (+Wallet ৳${order.walletPaidAmount})" else "") + " • ${order.paymentMethod}",
+          fontSize = 12.sp,
+          fontWeight = FontWeight.Bold,
+          color = AdminV2CyanDeep
+        )
+        TextButton(
+          onClick = onViewOrderInvoice,
+          modifier = Modifier.heightIn(min = 48.dp)
+        ) {
+          Icon(Icons.Default.ReceiptLong, contentDescription = null, modifier = Modifier.size(16.dp))
+          Spacer(modifier = Modifier.width(4.dp))
+          Text("মেমো", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
         }
       }
     }

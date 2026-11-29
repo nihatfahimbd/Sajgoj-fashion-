@@ -55,19 +55,18 @@ fun DetailPageConfigControls(
   var activeGroup by remember { mutableStateOf(DetailConfigGroup.COLORS_BG) }
 
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    // Sub-group Filter Strip
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .horizontalScroll(rememberScrollState()),
-      horizontalArrangement = Arrangement.spacedBy(6.dp)
+    // Sub-group Filter Strip (wrapped so tabs never clip)
+    FlowRow(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
       DetailConfigGroup.entries.forEach { grp ->
         val sel = grp == activeGroup
         Surface(
           shape = RoundedCornerShape(50),
-          color = if (sel) AdminV2CyanDeep else Color(0xFFF1F5F9),
-          border = BorderStroke(1.dp, if (sel) AdminV2CyanDeep else Color(0xFFCBD5E1)),
+          color = if (sel) AdminHubPrimaryRed else AdminHubCreamNested,
+          border = BorderStroke(1.2.dp, AdminHubRedBorder),
           modifier = Modifier
             .clip(RoundedCornerShape(50))
             .clickable { activeGroup = grp }
@@ -76,7 +75,7 @@ fun DetailPageConfigControls(
             text = grp.label,
             fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold,
-            color = if (sel) Color.White else AdminInkPrimary,
+            color = if (sel) Color.White else AdminHubBlackText,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
           )
         }
@@ -147,21 +146,21 @@ fun DetailPageConfigControls(
       }
 
       DetailConfigGroup.TYPOGRAPHY -> {
-        Text("ফন্ট ফ্যামিলি (Font Family):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminInkPrimary)
+        Text("ফন্ট ফ্যামিলি (Font Family):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
           PAGE_FONT_CHOICES.forEach { (key, label) ->
             val sel = dp.fontFamily.equals(key, ignoreCase = true)
             Surface(
               shape = RoundedCornerShape(10.dp),
-              color = if (sel) AdminV2CyanDeep else Color(0xFFF8FAFC),
-              border = BorderStroke(1.dp, if (sel) AdminV2CyanDeep else Color(0xFFCBD5E1)),
+              color = if (sel) AdminHubPrimaryRed else AdminHubCreamNested,
+              border = BorderStroke(1.2.dp, AdminHubRedBorder),
               modifier = Modifier.clickable { onUpdate(dp.copy(fontFamily = key)) }
             ) {
               Text(
                 text = label,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (sel) Color.White else AdminInkPrimary,
+                color = if (sel) Color.White else AdminHubBlackText,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
               )
             }
@@ -234,7 +233,7 @@ fun DetailPageConfigControls(
       }
 
       DetailConfigGroup.ORDER_VIS -> {
-        Text("সেকশন পজিশন পরিবর্তন ও দৃশ্যমানতা (Reorder & Toggle):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminInkPrimary)
+        Text("সেকশন পজিশন পরিবর্তন ও দৃশ্যমানতা (Reorder & Toggle):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
         dp.sectionOrder.forEachIndexed { idx, secKey ->
           val isHidden = dp.hiddenSections.contains(secKey)
           PageOrderItemRow(
