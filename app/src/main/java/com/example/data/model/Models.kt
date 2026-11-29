@@ -542,6 +542,25 @@ data class B2G1Config(
   val eligibleProductIds: List<String> = emptyList()
 )
 
+data class OfferPageConfig(
+  val pageTitle: String = "🎁 স্পেশাল অফার ও কম্বো কালেকশন",
+  val pageSubtitle: String = "কম্বো প্যাক, Buy 2 Get 1 Free এবং বিশেষ অফার প্রোডাক্ট",
+  val showComboBlock: Boolean = true,
+  val showB2G1Block: Boolean = true,
+  val showCustomProductsBlock: Boolean = true,
+  val comboBlockTitle: String = "কম্বো প্যাক",
+  val comboBlockIcon: String = "🎁",
+  val b2g1BlockTitle: String = "Buy 2 Get 1 Free",
+  val b2g1BlockIcon: String = "🎉",
+  val customBlockTitle: String = "স্পেশাল অফার প্রোডাক্ট",
+  val customBlockIcon: String = "🔥",
+  val customProductIds: List<String> = emptyList(),
+  val customColumnsPerRow: Int = 3,
+  val customRowCount: Int = 2,
+  val customDisplayStyle: String = "grid",
+  val customStyle: BlockCustomStyle = BlockCustomStyle()
+)
+
 data class StoreConfig(
   val storeName: String = "SAJGOJ FASHION",
   val tagline: String = "ঐতিহ্যবাহী আভিজাত্য, আধুনিক সাজ",
@@ -567,6 +586,7 @@ data class StoreConfig(
   val design: StoreDesignConfig = StoreDesignConfig(),
   val shippingInfo: ShippingInfoConfig = ShippingInfoConfig(),
   val b2g1: B2G1Config = B2G1Config(),
+  val offerPage: OfferPageConfig = OfferPageConfig(),
   val pageConfig: PageConfiguration = PageConfiguration()
 )
 

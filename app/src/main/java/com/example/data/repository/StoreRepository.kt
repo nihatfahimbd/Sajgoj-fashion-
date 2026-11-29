@@ -2536,6 +2536,55 @@ class StoreRepository(private val context: Context) {
       val loadedPhone = o.optString("phone", defCfg.phone).trim().let { if (it in legacyPhones) defCfg.phone else it }
       val loadedWhatsapp = o.optString("whatsapp", defCfg.whatsapp).trim().let { if (it in legacyWhatsapps) defCfg.whatsapp else it }
       val loadedEmail = o.optString("email", defCfg.email).trim().let { if (it.lowercase() in legacyEmails) defCfg.email else it }
+      val oObj = o.optJSONObject("offerPage")
+      val defOffer = com.example.data.model.OfferPageConfig()
+      val offerPage = if (oObj != null) {
+        val cArr = oObj.optJSONArray("customProductIds")
+        val cIds = buildList {
+          if (cArr != null) {
+            for (i in 0 until cArr.length()) {
+              val pid = cArr.optString(i).trim()
+              if (pid.isNotBlank() && !contains(pid)) add(pid)
+            }
+          }
+        }
+        val csObj = oObj.optJSONObject("customStyle")
+        val cs = if (csObj != null) {
+          BlockCustomStyle(
+            bgColor = csObj.optString("bgColor", ""),
+            borderColor = csObj.optString("borderColor", ""),
+            borderWidthPx = csObj.optInt("borderWidthPx", -1),
+            radiusPx = csObj.optInt("radiusPx", -1),
+            fontFamily = csObj.optString("fontFamily", ""),
+            titleSizePx = csObj.optInt("titleSizePx", 0),
+            textSizePx = csObj.optInt("textSizePx", 0),
+            titleColor = csObj.optString("titleColor", ""),
+            textColor = csObj.optString("textColor", ""),
+            titleBgColor = csObj.optString("titleBgColor", ""),
+            accentColor = csObj.optString("accentColor", "")
+          )
+        } else BlockCustomStyle()
+        com.example.data.model.OfferPageConfig(
+          pageTitle = oObj.optString("pageTitle", defOffer.pageTitle),
+          pageSubtitle = oObj.optString("pageSubtitle", defOffer.pageSubtitle),
+          showComboBlock = oObj.optBoolean("showComboBlock", defOffer.showComboBlock),
+          showB2G1Block = oObj.optBoolean("showB2G1Block", defOffer.showB2G1Block),
+          showCustomProductsBlock = oObj.optBoolean("showCustomProductsBlock", defOffer.showCustomProductsBlock),
+          comboBlockTitle = oObj.optString("comboBlockTitle", defOffer.comboBlockTitle),
+          comboBlockIcon = oObj.optString("comboBlockIcon", defOffer.comboBlockIcon),
+          b2g1BlockTitle = oObj.optString("b2g1BlockTitle", defOffer.b2g1BlockTitle),
+          b2g1BlockIcon = oObj.optString("b2g1BlockIcon", defOffer.b2g1BlockIcon),
+          customBlockTitle = oObj.optString("customBlockTitle", defOffer.customBlockTitle),
+          customBlockIcon = oObj.optString("customBlockIcon", defOffer.customBlockIcon),
+          customProductIds = cIds,
+          customColumnsPerRow = oObj.optInt("customColumnsPerRow", defOffer.customColumnsPerRow).coerceIn(2, 4),
+          customRowCount = oObj.optInt("customRowCount", defOffer.customRowCount).coerceIn(1, 4),
+          customDisplayStyle = oObj.optString("customDisplayStyle", defOffer.customDisplayStyle),
+          customStyle = cs
+        )
+      } else {
+        defOffer
+      }
       val pageConfig = com.example.data.model.PageConfigJson.fromJsonObject(o.optJSONObject("pageConfig"))
       StoreConfig(
         storeName = o.optString("storeName", defCfg.storeName),
@@ -2562,6 +2611,7 @@ class StoreRepository(private val context: Context) {
         design = design,
         shippingInfo = shippingInfo,
         b2g1 = b2g1,
+        offerPage = offerPage,
         pageConfig = pageConfig
       )
     } catch (_: Exception) {
@@ -2656,6 +2706,38 @@ class StoreRepository(private val context: Context) {
       put("freeProductId", config.b2g1.freeProductId)
       put("eligibleProductIds", JSONArray(config.b2g1.eligibleProductIds))
     }
+    val op = config.offerPage
+    val opStyleObj = JSONObject().apply {
+      put("bgColor", op.customStyle.bgColor)
+      put("borderColor", op.customStyle.borderColor)
+      put("borderWidthPx", op.customStyle.borderWidthPx)
+      put("radiusPx", op.customStyle.radiusPx)
+      put("fontFamily", op.customStyle.fontFamily)
+      put("titleSizePx", op.customStyle.titleSizePx)
+      put("textSizePx", op.customStyle.textSizePx)
+      put("titleColor", op.customStyle.titleColor)
+      put("textColor", op.customStyle.textColor)
+      put("titleBgColor", op.customStyle.titleBgColor)
+      put("accentColor", op.customStyle.accentColor)
+    }
+    val offerPageObj = JSONObject().apply {
+      put("pageTitle", op.pageTitle)
+      put("pageSubtitle", op.pageSubtitle)
+      put("showComboBlock", op.showComboBlock)
+      put("showB2G1Block", op.showB2G1Block)
+      put("showCustomProductsBlock", op.showCustomProductsBlock)
+      put("comboBlockTitle", op.comboBlockTitle)
+      put("comboBlockIcon", op.comboBlockIcon)
+      put("b2g1BlockTitle", op.b2g1BlockTitle)
+      put("b2g1BlockIcon", op.b2g1BlockIcon)
+      put("customBlockTitle", op.customBlockTitle)
+      put("customBlockIcon", op.customBlockIcon)
+      put("customProductIds", JSONArray(op.customProductIds))
+      put("customColumnsPerRow", op.customColumnsPerRow.coerceIn(2, 4))
+      put("customRowCount", op.customRowCount.coerceIn(1, 4))
+      put("customDisplayStyle", op.customDisplayStyle)
+      put("customStyle", opStyleObj)
+    }
     val root = JSONObject().apply {
       put("storeName", config.storeName)
       put("tagline", config.tagline)
@@ -2681,6 +2763,7 @@ class StoreRepository(private val context: Context) {
       put("design", dObj)
       put("shippingInfo", sObj)
       put("b2g1", b2g1Obj)
+      put("offerPage", offerPageObj)
       put("pageConfig", com.example.data.model.PageConfigJson.toJsonObject(config.pageConfig))
     }
     prefs.edit().putString("sajgoj_store_config", root.toString()).apply()
@@ -2688,7 +2771,11 @@ class StoreRepository(private val context: Context) {
 
   fun updateStoreConfig(config: StoreConfig) {
     val cleanEligible = config.b2g1.eligibleProductIds.filter { it.isNotBlank() }.distinct()
-    val cleanConfig = config.copy(b2g1 = config.b2g1.copy(eligibleProductIds = cleanEligible))
+    val cleanOfferCustom = config.offerPage.customProductIds.filter { it.isNotBlank() }.distinct()
+    val cleanConfig = config.copy(
+      b2g1 = config.b2g1.copy(eligibleProductIds = cleanEligible),
+      offerPage = config.offerPage.copy(customProductIds = cleanOfferCustom)
+    )
     _storeConfig.value = cleanConfig
     saveStoreConfigToPrefs(cleanConfig)
     // Keep Product.isB2G1 aligned with Admin-selected eligibleProductIds

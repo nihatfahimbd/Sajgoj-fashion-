@@ -174,6 +174,8 @@ fun StorefrontScreen(
   onOpenAiStylist: () -> Unit = {},
   isShoppingAllMode: Boolean = false,
   onExitShoppingAllMode: () -> Unit = {},
+  isOffersMode: Boolean = false,
+  onExitOffersMode: () -> Unit = {},
   onOpenShopping: () -> Unit = {},
   openOffersTrigger: Int = 0,
   onOffersVisibilityChange: (Boolean) -> Unit = {},
@@ -227,8 +229,8 @@ fun StorefrontScreen(
   BackHandler(enabled = showFaqChatbot) {
     showFaqChatbot = false
   }
-  BackHandler(enabled = isShoppingAllMode && !showFaqChatbot && !showVoucherCenter) {
-    onExitShoppingAllMode()
+  BackHandler(enabled = (isShoppingAllMode || isOffersMode) && !showFaqChatbot && !showVoucherCenter) {
+    if (isOffersMode) onExitOffersMode() else onExitShoppingAllMode()
   }
   val toggleWishlist: (String) -> Unit = { pid ->
     wishlistIds = if (wishlistIds.contains(pid)) wishlistIds - pid else wishlistIds + pid
@@ -289,8 +291,8 @@ fun StorefrontScreen(
     result
   }
 
-  LaunchedEffect(scrollToTopTrigger, isShoppingAllMode) {
-    if (scrollToTopTrigger > 0 || isShoppingAllMode) {
+  LaunchedEffect(scrollToTopTrigger, isShoppingAllMode, isOffersMode) {
+    if (scrollToTopTrigger > 0 || isShoppingAllMode || isOffersMode) {
       expandedSectionIds = emptySet()
       if (isShoppingAllMode) {
         shoppingInlineCat = "All"
@@ -386,6 +388,14 @@ fun StorefrontScreen(
         }
         val extra = section.productIds.mapNotNull { pid -> activeProducts.find { it.id == pid } }
         (extra + byCat).distinctBy { it.id }
+      }
+      "offer_custom_products" -> {
+        val pinned = section.productIds.mapNotNull { pid -> activeProducts.find { it.id == pid } }
+        if (pinned.isNotEmpty()) pinned
+        else {
+          val discounted = activeProducts.filter { (it.regularPrice > it.price && it.price > 0) || it.offerPrice > 0 || it.isBestDeal }
+          if (discounted.isNotEmpty()) discounted else activeProducts.take(6)
+        }
       }
       "custom_products" -> {
         val pinned = section.productIds.mapNotNull { pid -> activeProducts.find { it.id == pid } }
@@ -661,6 +671,282 @@ fun StorefrontScreen(
             }
           }
         }
+      } else if (isOffersMode) {
+        val op = config.offerPage
+        val activeCombos = combos.filter { it.isActive }
+        val homeComboSec = allSections.find { it.type == "combo_packs" } ?: HomeSectionConfig(
+          id = "combo_packs",
+          type = "combo_packs",
+          title = "কম্বো প্যাক",
+          icon = "🎁",
+          layout = "slider3",
+          columnsPerRow = 3,
+          rowCount = 1,
+          displayStyle = "slider"
+        )
+        val offerComboSection = homeComboSec.copy(
+          id = "offers_tab_combo_packs",
+          title = op.comboBlockTitle.ifBlank { homeComboSec.title.ifBlank { "কম্বো প্যাক" } },
+          icon = op.comboBlockIcon.ifBlank { homeComboSec.icon.ifBlank { "🎁" } }
+        )
+
+        val homeB2g1Sec = allSections.find { it.type == "b2g1_offers" } ?: HomeSectionConfig(
+          id = "b2g1_offers",
+          type = "b2g1_offers",
+          title = "Buy 2 Get 1 Free",
+          icon = "🎉",
+          layout = "slider3",
+          columnsPerRow = 3,
+          rowCount = 1,
+          displayStyle = "slider"
+        )
+        val offerB2g1Section = homeB2g1Sec.copy(
+          id = "offers_tab_b2g1_offers",
+          title = op.b2g1BlockTitle.ifBlank { homeB2g1Sec.title.ifBlank { "Buy 2 Get 1 Free" } },
+          icon = op.b2g1BlockIcon.ifBlank { homeB2g1Sec.icon.ifBlank { "🎉" } }
+        )
+        val b2g1ProductsForOffers = run {
+          val eligible = config.b2g1.eligibleProductIds.mapNotNull { pid -> activeStorefrontProducts.find { it.id == pid } }
+          if (eligible.isNotEmpty()) eligible
+          else {
+            val secPinned = homeB2g1Sec.productIds.mapNotNull { pid -> activeStorefrontProducts.find { it.id == pid } }
+            val flagged = activeStorefrontProducts.filter { it.isB2G1 && secPinned.none { sp -> sp.id == it.id } }
+            secPinned + flagged
+          }
+        }
+
+        val offerCustomSection = HomeSectionConfig(
+          id = "offers_tab_custom_products",
+          type = "offer_custom_products",
+          title = op.customBlockTitle.ifBlank { "স্পেশাল অফার প্রোডাক্ট" },
+          icon = op.customBlockIcon.ifBlank { "🔥" },
+          layout = if (op.customDisplayStyle == "slider") "slider3" else "grid",
+          displayStyle = op.customDisplayStyle.ifBlank { "grid" },
+          columnsPerRow = op.customColumnsPerRow.coerceIn(2, 4),
+          rowCount = op.customRowCount.coerceIn(1, 4),
+          productIds = op.customProductIds,
+          maxItems = op.customColumnsPerRow.coerceIn(2, 4) * op.customRowCount.coerceIn(1, 4),
+          customStyle = op.customStyle
+        )
+        val customOfferProducts = resolveSectionProducts(offerCustomSection)
+
+        val showComboBlock = op.showComboBlock && activeCombos.isNotEmpty()
+        val showB2g1Block = op.showB2G1Block && config.b2g1.enabled && b2g1ProductsForOffers.isNotEmpty()
+        val showCustomBlock = op.showCustomProductsBlock && customOfferProducts.isNotEmpty()
+
+        item(key = "offers_header_card") {
+          Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = CreamSurface,
+            border = BorderStroke(1.dp, BorderGold),
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("offers_header_card")
+          ) {
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+              ) {
+                Surface(
+                  shape = RoundedCornerShape(50),
+                  color = Color(0xFFDC2626)
+                ) {
+                  Text(
+                    text = "স্পেশাল অফার হাব",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                  )
+                }
+                Text(
+                  text = op.pageTitle.ifBlank { "🎁 স্পেশাল অফার ও কম্বো কালেকশন" },
+                  fontSize = 17.sp,
+                  fontWeight = FontWeight.Black,
+                  color = RoyalMaroon
+                )
+                if (op.pageSubtitle.isNotBlank()) {
+                  Text(
+                    text = op.pageSubtitle,
+                    fontSize = 11.sp,
+                    color = AntiqueGoldDark,
+                    fontWeight = FontWeight.SemiBold
+                  )
+                }
+              }
+              Spacer(modifier = Modifier.width(8.dp))
+              Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, BorderGold),
+                modifier = Modifier
+                  .heightIn(min = 42.dp)
+                  .clickable { onExitOffersMode() }
+                  .testTag("offers_back_home_button")
+              ) {
+                Box(
+                  contentAlignment = Alignment.Center,
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                  Text(
+                    text = "🏠 হোম",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = RoyalMaroon
+                  )
+                }
+              }
+            }
+          }
+        }
+
+        if (!showComboBlock && !showB2g1Block && !showCustomBlock) {
+          item(key = "offers_empty_box") {
+            Surface(
+              shape = RoundedCornerShape(18.dp),
+              color = CreamSurface,
+              border = BorderStroke(1.dp, BorderGold),
+              modifier = Modifier.fillMaxWidth()
+            ) {
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+              ) {
+                Text(text = "🎁", fontSize = 32.sp)
+                Text(
+                  text = "এই মুহূর্তে কোনো অফার ব্লক চালু নেই",
+                  fontSize = 14.sp,
+                  fontWeight = FontWeight.Bold,
+                  color = RoyalMaroon
+                )
+                Text(
+                  text = "অ্যাডমিন প্যানেলের \"অফার পেজ\" থেকে কম্বো প্যাক, Buy 2 Get 1 বা কাস্টম অফার প্রোডাক্ট চালু করুন।",
+                  fontSize = 11.sp,
+                  color = DarkEspresso
+                )
+              }
+            }
+          }
+        } else {
+          if (showComboBlock) {
+            item(key = "offers_combo_block") {
+              val isExpanded = expandedSectionIds.contains(offerComboSection.id)
+              StorefrontComboBlockCard(
+                section = offerComboSection,
+                combos = combos,
+                isExpanded = isExpanded,
+                onSeeMoreClick = {
+                  expandedSectionIds = if (isExpanded) {
+                    expandedSectionIds - offerComboSection.id
+                  } else {
+                    expandedSectionIds + offerComboSection.id
+                  }
+                },
+                onAddComboToCart = onAddComboToCart,
+                onComboClick = { combo ->
+                  onProductClick(
+                    Product(
+                      id = "combo_${combo.id}",
+                      name = "🎁 ${combo.title}",
+                      price = combo.comboPrice,
+                      regularPrice = combo.regularPrice,
+                      offerPrice = combo.comboPrice,
+                      stock = combo.stock,
+                      category = "কম্বো প্যাক",
+                      imageUrl = combo.imageUrl,
+                      sku = combo.id.uppercase(),
+                      description = combo.description,
+                      rating = 4.9f,
+                      reviewsCount = 24
+                    )
+                  )
+                },
+                design = design,
+                homePage = hp
+              )
+            }
+          }
+
+          if (showB2g1Block) {
+            item(key = "offers_b2g1_block") {
+              val isExpanded = expandedSectionIds.contains(offerB2g1Section.id)
+              val eligibleSet = remember(b2g1ProductsForOffers) { b2g1ProductsForOffers.map { it.id }.toSet() }
+              val b2g1CartCount = remember(cartItems, eligibleSet) {
+                cartItems.filter { !it.isFreeGift && eligibleSet.contains(it.product.id) }.sumOf { it.quantity }
+              }
+              val freeGiftName = remember(products, config.b2g1.freeProductId) {
+                products.find { it.id == config.b2g1.freeProductId }?.name.orEmpty()
+              }
+              StorefrontProductBlockCard(
+                section = offerB2g1Section,
+                products = b2g1ProductsForOffers,
+                isExpanded = isExpanded,
+                cartItemCount = b2g1CartCount,
+                b2g1MinItems = config.b2g1.minItems.coerceAtLeast(1),
+                b2g1FreeGiftName = freeGiftName,
+                onToggleExpand = { defaultLimit ->
+                  if (!isExpanded && b2g1ProductsForOffers.size <= defaultLimit) {
+                    collectionDialogSection = offerB2g1Section
+                  } else {
+                    expandedSectionIds = if (isExpanded) {
+                      expandedSectionIds - offerB2g1Section.id
+                    } else {
+                      expandedSectionIds + offerB2g1Section.id
+                    }
+                  }
+                },
+                onOpenFullCollection = { collectionDialogSection = offerB2g1Section },
+                onProductClick = onProductClick,
+                onAddToCart = onAddToCart,
+                design = design,
+                homePage = hp,
+                wishlistIds = wishlistIds,
+                onToggleWishlist = toggleWishlist,
+                onMediaClick = onProductClick
+              )
+            }
+          }
+
+          if (showCustomBlock) {
+            item(key = "offers_custom_block") {
+              val isExpanded = expandedSectionIds.contains(offerCustomSection.id)
+              StorefrontProductBlockCard(
+                section = offerCustomSection,
+                products = customOfferProducts,
+                isExpanded = isExpanded,
+                onToggleExpand = { defaultLimit ->
+                  if (!isExpanded && customOfferProducts.size <= defaultLimit) {
+                    collectionDialogSection = offerCustomSection
+                  } else {
+                    expandedSectionIds = if (isExpanded) {
+                      expandedSectionIds - offerCustomSection.id
+                    } else {
+                      expandedSectionIds + offerCustomSection.id
+                    }
+                  }
+                },
+                onOpenFullCollection = { collectionDialogSection = offerCustomSection },
+                onProductClick = onProductClick,
+                onAddToCart = onAddToCart,
+                design = design,
+                homePage = hp,
+                wishlistIds = wishlistIds,
+                onToggleWishlist = toggleWishlist,
+                onMediaClick = onProductClick
+              )
+            }
+          }
+        }
       } else {
         // Modular Admin-Controlled Storefront Sections
         var sortBarInserted = false
@@ -898,8 +1184,8 @@ fun StorefrontScreen(
         }
       }
 
-      // Fallback Map & Footer when in filtered/shopping mode or if structural entries are absent
-      if (isFilteredMode || isShoppingAllMode || !hasMapSection) {
+      // Fallback Map & Footer when in filtered/shopping/offers mode or if structural entries are absent
+      if (isFilteredMode || isShoppingAllMode || isOffersMode || !hasMapSection) {
         if (config.showGoogleMap && !mapRenderedInFooter) {
           item(key = "storefront_google_map_fallback") {
             StorefrontGoogleMapCard(config = config)
@@ -907,7 +1193,7 @@ fun StorefrontScreen(
         }
       }
 
-      if (isFilteredMode || isShoppingAllMode || !hasFooterSection) {
+      if (isFilteredMode || isShoppingAllMode || isOffersMode || !hasFooterSection) {
         item(key = "storefront_footer_fallback") {
           StorefrontFooterCard(
             config = config,

@@ -279,6 +279,13 @@ fun HomePageSettingHub(
           onClick = { subTab = "FOOTER_PAGES" },
           modifier = Modifier.testTag("home_setting_subtab_FOOTER_PAGES")
         )
+        CreamRedSubTabPill(
+          label = "অফার পেজ (${storeConfig.offerPage.customProductIds.size})",
+          icon = Icons.Outlined.LocalOffer,
+          selected = subTab == "OFFERS_PAGE",
+          onClick = { subTab = "OFFERS_PAGE" },
+          modifier = Modifier.testTag("home_setting_subtab_OFFERS_PAGE")
+        )
       }
     }
 
@@ -1811,6 +1818,440 @@ fun HomePageSettingHub(
                 )
               }
             }
+          }
+        }
+
+        "OFFERS_PAGE" -> {
+          val op = storeConfig.offerPage
+          var offerProductSearch by remember { mutableStateOf("") }
+          var pageTitleInput by remember(op.pageTitle) { mutableStateOf(op.pageTitle) }
+          var pageSubtitleInput by remember(op.pageSubtitle) { mutableStateOf(op.pageSubtitle) }
+          var comboTitleInput by remember(op.comboBlockTitle) { mutableStateOf(op.comboBlockTitle) }
+          var b2g1TitleInput by remember(op.b2g1BlockTitle) { mutableStateOf(op.b2g1BlockTitle) }
+          var customTitleInput by remember(op.customBlockTitle) { mutableStateOf(op.customBlockTitle) }
+          var customIconInput by remember(op.customBlockIcon) { mutableStateOf(op.customBlockIcon) }
+
+          val filteredOfferProducts = remember(products, offerProductSearch) {
+            val q = offerProductSearch.trim().lowercase()
+            if (q.isEmpty()) products
+            else products.filter {
+              "${it.name} ${it.sku} ${it.category}".lowercase().contains(q)
+            }
+          }
+
+          val virtualOfferCustomSection = HomeSectionConfig(
+            id = "offers_tab_custom_products",
+            type = "offer_custom_products",
+            title = customTitleInput.ifBlank { "স্পেশাল অফার প্রোডাক্ট" },
+            icon = customIconInput.ifBlank { "🔥" },
+            layout = if (op.customDisplayStyle == "slider") "slider3" else "grid",
+            displayStyle = op.customDisplayStyle.ifBlank { "grid" },
+            columnsPerRow = op.customColumnsPerRow.coerceIn(2, 4),
+            rowCount = op.customRowCount.coerceIn(1, 4),
+            productIds = op.customProductIds,
+            customStyle = op.customStyle
+          )
+
+          Column(
+            modifier = Modifier
+              .fillMaxSize()
+              .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+          ) {
+            CreamRedHubCard(
+              containerColor = AdminHubCreamBg,
+              borderColor = AdminHubRedBorder,
+              borderWidth = 1.5.dp,
+              contentPadding = 14.dp
+            ) {
+              Text(
+                text = "🎁 অফার পেজ ও কাস্টমাইজ অফার প্রোডাক্ট",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Black,
+                color = AdminHubBlackText
+              )
+              Text(
+                text = "নিচের \"অফার\" বাটনে ক্লিক করলে ভাউচার পেজের বদলে হোম পেজ স্টাইলে কম্বো প্যাক, Buy 2 Get 1 Free ও আপনার নির্বাচিত কাস্টম অফার প্রোডাক্ট দেখাবে।",
+                fontSize = 11.sp,
+                color = AdminHubBlackText
+              )
+
+              OutlinedTextField(
+                value = pageTitleInput,
+                onValueChange = {
+                  pageTitleInput = it
+                  onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(pageTitle = it)))
+                },
+                label = { Text("অফার পেজ শিরোনাম", fontSize = 11.sp) },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = creamOutlinedTextFieldColors(),
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("offer_page_title_input")
+              )
+
+              OutlinedTextField(
+                value = pageSubtitleInput,
+                onValueChange = {
+                  pageSubtitleInput = it
+                  onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(pageSubtitle = it)))
+                },
+                label = { Text("সাব-টাইটেল", fontSize = 11.sp) },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = creamOutlinedTextFieldColors(),
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("offer_page_subtitle_input")
+              )
+
+              // 3 Block Visibility & Title Controls
+              Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = AdminHubCreamNested,
+                border = BorderStroke(1.2.dp, AdminHubRedBorder),
+                modifier = Modifier.fillMaxWidth()
+              ) {
+                Column(
+                  modifier = Modifier.padding(12.dp),
+                  verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                  ) {
+                    Text("🎁 কম্বো প্যাক ব্লক দেখান", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
+                    Switch(
+                      checked = op.showComboBlock,
+                      onCheckedChange = {
+                        onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(showComboBlock = it)))
+                      },
+                      colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AdminHubPrimaryRed),
+                      modifier = Modifier.testTag("offer_page_combo_switch")
+                    )
+                  }
+                  OutlinedTextField(
+                    value = comboTitleInput,
+                    onValueChange = {
+                      comboTitleInput = it
+                      onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(comboBlockTitle = it)))
+                    },
+                    label = { Text("কম্বো ব্লকের শিরোনাম", fontSize = 11.sp) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = creamOutlinedTextFieldColors(),
+                    modifier = Modifier.fillMaxWidth()
+                  )
+
+                  HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.35f))
+
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                  ) {
+                    Text("🎉 Buy 2 Get 1 Free ব্লক দেখান", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
+                    Switch(
+                      checked = op.showB2G1Block,
+                      onCheckedChange = {
+                        onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(showB2G1Block = it)))
+                      },
+                      colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AdminHubPrimaryRed),
+                      modifier = Modifier.testTag("offer_page_b2g1_switch")
+                    )
+                  }
+                  OutlinedTextField(
+                    value = b2g1TitleInput,
+                    onValueChange = {
+                      b2g1TitleInput = it
+                      onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(b2g1BlockTitle = it)))
+                    },
+                    label = { Text("Buy 2 Get 1 ব্লকের শিরোনাম", fontSize = 11.sp) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = creamOutlinedTextFieldColors(),
+                    modifier = Modifier.fillMaxWidth()
+                  )
+
+                  HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.35f))
+
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                  ) {
+                    Text("🔥 কাস্টম অফার প্রোডাক্ট ব্লক দেখান", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
+                    Switch(
+                      checked = op.showCustomProductsBlock,
+                      onCheckedChange = {
+                        onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(showCustomProductsBlock = it)))
+                      },
+                      colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AdminHubPrimaryRed),
+                      modifier = Modifier.testTag("offer_page_custom_switch")
+                    )
+                  }
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                  ) {
+                    OutlinedTextField(
+                      value = customTitleInput,
+                      onValueChange = {
+                        customTitleInput = it
+                        onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(customBlockTitle = it)))
+                      },
+                      label = { Text("কাস্টম ব্লক শিরোনাম", fontSize = 11.sp) },
+                      singleLine = true,
+                      shape = RoundedCornerShape(10.dp),
+                      colors = creamOutlinedTextFieldColors(),
+                      modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                      value = customIconInput,
+                      onValueChange = {
+                        customIconInput = it
+                        onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(customBlockIcon = it)))
+                      },
+                      label = { Text("আইকন", fontSize = 11.sp) },
+                      singleLine = true,
+                      shape = RoundedCornerShape(10.dp),
+                      colors = creamOutlinedTextFieldColors(),
+                      modifier = Modifier.width(84.dp)
+                    )
+                  }
+                }
+              }
+            }
+
+            // Custom Offer Products Layout & Picker Card
+            CreamRedHubCard(
+              containerColor = AdminHubCreamBg,
+              borderColor = AdminHubRedBorder,
+              borderWidth = 1.5.dp,
+              contentPadding = 14.dp
+            ) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = "🛍️ কাস্টমাইজ অফার প্রোডাক্ট নির্বাচন (${op.customProductIds.size} টি)",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Black,
+                    color = AdminHubBlackText
+                  )
+                  Text(
+                    text = if (op.customProductIds.isEmpty()) "পণ্য নির্বাচন না করলে স্টোরের ডিসকাউন্ট পণ্য দেখাবে" else "আপনার নির্বাচিত প্রোডাক্টগুলো হোম পেজ স্টাইলে দেখাবে",
+                    fontSize = 10.5.sp,
+                    color = AdminHubBlackText
+                  )
+                }
+                if (op.customProductIds.isNotEmpty()) {
+                  Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = AdminHubCreamNested,
+                    border = BorderStroke(1.2.dp, AdminHubRedBorder),
+                    modifier = Modifier
+                      .clickable {
+                        onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(customProductIds = emptyList())))
+                      }
+                      .testTag("offer_page_clear_custom_products")
+                  ) {
+                    Text(
+                      text = "🧹 ক্লিয়ার",
+                      fontSize = 10.5.sp,
+                      fontWeight = FontWeight.Bold,
+                      color = AdminHubBlackText,
+                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                  }
+                }
+              }
+
+              // Slider vs Grid & Columns/Rows selector
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+              ) {
+                listOf("grid" to "গ্রিড (Grid)", "slider" to "স্লাইডার (Slider)").forEach { (styleKey, styleLabel) ->
+                  val selected = op.customDisplayStyle == styleKey
+                  Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (selected) AdminHubPrimaryRed else Color.White,
+                    border = BorderStroke(1.2.dp, AdminHubRedBorder),
+                    modifier = Modifier
+                      .weight(1f)
+                      .heightIn(min = 42.dp)
+                      .clickable {
+                        onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(customDisplayStyle = styleKey)))
+                      }
+                  ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
+                      Text(
+                        text = styleLabel,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (selected) Color.White else AdminHubBlackText
+                      )
+                    }
+                  }
+                }
+              }
+
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+              ) {
+                listOf(2, 3, 4).forEach { col ->
+                  val selected = op.customColumnsPerRow == col
+                  Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (selected) AdminHubPrimaryRed else Color.White,
+                    border = BorderStroke(1.2.dp, AdminHubRedBorder),
+                    modifier = Modifier
+                      .weight(1f)
+                      .clickable {
+                        onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(customColumnsPerRow = col)))
+                      }
+                  ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 7.dp)) {
+                      Text(
+                        text = "$col কলাম",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (selected) Color.White else AdminHubBlackText
+                      )
+                    }
+                  }
+                }
+                listOf(1, 2, 3, 4).forEach { rowC ->
+                  val selected = op.customRowCount == rowC
+                  Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (selected) AdminHubPrimaryRed else Color.White,
+                    border = BorderStroke(1.2.dp, AdminHubRedBorder),
+                    modifier = Modifier
+                      .weight(1f)
+                      .clickable {
+                        onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(customRowCount = rowC)))
+                      }
+                  ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 7.dp)) {
+                      Text(
+                        text = "${rowC}L",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (selected) Color.White else AdminHubBlackText
+                      )
+                    }
+                  }
+                }
+              }
+
+              OutlinedTextField(
+                value = offerProductSearch,
+                onValueChange = { offerProductSearch = it },
+                leadingIcon = {
+                  Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Search",
+                    tint = AdminHubPrimaryRed,
+                    modifier = Modifier.size(18.dp)
+                  )
+                },
+                placeholder = { Text("অফার প্রোডাক্ট খুঁজুন (নাম, SKU)...", fontSize = 11.sp) },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = creamOutlinedTextFieldColors(),
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("offer_page_product_search")
+              )
+
+              Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                filteredOfferProducts.take(25).forEach { prod ->
+                  val isSelected = op.customProductIds.contains(prod.id)
+                  Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isSelected) AdminHubCreamNested else Color.White,
+                    border = BorderStroke(1.2.dp, AdminHubRedBorder),
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .clickable {
+                        val nextIds = if (isSelected) op.customProductIds - prod.id else listOf(prod.id) + op.customProductIds
+                        onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(customProductIds = nextIds)))
+                      }
+                      .testTag("offer_page_picker_${prod.id}")
+                  ) {
+                    Row(
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                      Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        modifier = Modifier.weight(1f)
+                      ) {
+                        AppImage(
+                          model = prod.imageUrl,
+                          contentDescription = prod.name,
+                          modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                          Text(
+                            text = prod.name,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AdminHubBlackText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                          )
+                          Text(
+                            text = "${prod.category} • SKU: ${prod.sku} • ৳${prod.price}",
+                            fontSize = 10.sp,
+                            color = AdminHubBlackText,
+                            maxLines = 1
+                          )
+                        }
+                      }
+                      Surface(
+                        shape = RoundedCornerShape(9.dp),
+                        color = if (isSelected) AdminHubPrimaryRed else Color.White,
+                        border = BorderStroke(1.2.dp, AdminHubRedBorder)
+                      ) {
+                        Text(
+                          text = if (isSelected) "✓ যুক্ত" else "+ যোগ",
+                          fontSize = 10.5.sp,
+                          fontWeight = FontWeight.Bold,
+                          color = if (isSelected) Color.White else AdminHubBlackText,
+                          modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                      }
+                    }
+                  }
+                }
+              }
+
+              BlockDesignCustomizerPanel(
+                section = virtualOfferCustomSection,
+                onUpdateStyle = { nextStyle ->
+                  onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(customStyle = nextStyle)))
+                },
+                onResetStyle = {
+                  onSaveStoreConfig(storeConfig.copy(offerPage = op.copy(customStyle = BlockCustomStyle())))
+                }
+              )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
           }
         }
       }

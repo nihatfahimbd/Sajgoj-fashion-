@@ -356,7 +356,7 @@ class MainActivity : ComponentActivity() {
         val activeBottomBarTab = when {
           isCartOpen -> StorefrontBottomTab.CART
           currentScreen == AppScreen.CUSTOMER_PROFILE || showAccountDialog -> StorefrontBottomTab.ACCOUNT
-          isOffersDialogOpen -> StorefrontBottomTab.OFFERS
+          storeBottomTab == StorefrontBottomTab.OFFERS || isOffersDialogOpen -> StorefrontBottomTab.OFFERS
           storeBottomTab == StorefrontBottomTab.SHOPPING -> StorefrontBottomTab.SHOPPING
           else -> StorefrontBottomTab.HOME
         }
@@ -382,7 +382,8 @@ class MainActivity : ComponentActivity() {
                 onSelectOffers = {
                   showAccountDialog = false
                   viewModel.setScreen(AppScreen.STOREFRONT)
-                  openOffersTrigger += 1
+                  viewModel.resetHomeFilters()
+                  storeBottomTab = StorefrontBottomTab.OFFERS
                 },
                 onSelectAccount = {
                   showAccountDialog = false
@@ -426,7 +427,8 @@ class MainActivity : ComponentActivity() {
               searchQuery.isNotBlank() ||
               imageSearchState != null ||
               sortOption != ProductSortOption.DEFAULT ||
-              storeBottomTab == StorefrontBottomTab.SHOPPING
+              storeBottomTab == StorefrontBottomTab.SHOPPING ||
+              storeBottomTab == StorefrontBottomTab.OFFERS
             val showSearchStripInHeader = isFilteredOrShopping || activeHomeSections.firstOrNull()?.type == "search_bar"
 
             // App Header (hidden on dedicated clean footer info pages)
@@ -541,6 +543,11 @@ class MainActivity : ComponentActivity() {
                     },
                     isShoppingAllMode = storeBottomTab == StorefrontBottomTab.SHOPPING,
                     onExitShoppingAllMode = {
+                      storeBottomTab = StorefrontBottomTab.HOME
+                      viewModel.resetHomeFilters()
+                    },
+                    isOffersMode = storeBottomTab == StorefrontBottomTab.OFFERS,
+                    onExitOffersMode = {
                       storeBottomTab = StorefrontBottomTab.HOME
                       viewModel.resetHomeFilters()
                     },
