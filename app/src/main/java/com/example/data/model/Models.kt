@@ -599,6 +599,24 @@ data class ProductReview(
   val verified: Boolean = true
 )
 
+data class ProductQuestion(
+  val id: String = "",
+  val productId: String = "",
+  val productName: String = "",
+  val productImage: String = "",
+  val customerName: String = "",
+  val customerPhone: String = "",
+  val question: String = "",
+  val answer: String = "",
+  val answeredBy: String = "",
+  val status: String = "pending", // "pending" | "answered"
+  val isVisible: Boolean = true,
+  val askedAt: String = "",
+  val answeredAt: String = "",
+  val createdAt: Long = System.currentTimeMillis(),
+  val answeredAtMs: Long = 0L
+)
+
 data class ComboPack(
   val id: String = "",
   val title: String = "",

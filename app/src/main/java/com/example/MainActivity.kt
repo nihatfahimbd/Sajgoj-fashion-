@@ -155,6 +155,7 @@ class MainActivity : ComponentActivity() {
 
         val selectedProduct by viewModel.selectedProduct.collectAsStateWithLifecycle()
         val reviews by viewModel.reviews.collectAsStateWithLifecycle()
+        val productQuestions by viewModel.productQuestions.collectAsStateWithLifecycle()
         val selectedOrderInvoice by viewModel.selectedOrderInvoice.collectAsStateWithLifecycle()
         val selectedShippingLabelOrder by viewModel.selectedShippingLabelOrder.collectAsStateWithLifecycle()
         val isCartOpen by viewModel.isCartOpen.collectAsStateWithLifecycle()
@@ -657,7 +658,11 @@ class MainActivity : ComponentActivity() {
                     onUnblockManagedUser = { key, seed -> viewModel.unblockManagedUser(key, seed) },
                     onUnlockUserLogin = { key, seed -> viewModel.unlockUserLogin(key, seed) },
                     onAdminResetUserPassword = { key, tempPass, seed -> viewModel.adminResetUserPassword(key, tempPass, seed) },
-                    onAdjustUserWallet = { key, type, amt, note, seed -> viewModel.adjustUserWallet(key, type, amt, note, seed) }
+                    onAdjustUserWallet = { key, type, amt, note, seed -> viewModel.adjustUserWallet(key, type, amt, note, seed) },
+                    productQuestions = productQuestions,
+                    onReplyProductQuestion = { qId, ans -> viewModel.replyToProductQuestion(qId, ans) },
+                    onToggleProductQuestionVisibility = { qId -> viewModel.toggleProductQuestionVisibility(qId) },
+                    onDeleteProductQuestion = { qId -> viewModel.deleteProductQuestion(qId) }
                   )
                 }
 
@@ -724,9 +729,11 @@ class MainActivity : ComponentActivity() {
               // Overlays & Modals
               if (selectedProduct != null) {
                 val productReviews = reviews.filter { it.productId == selectedProduct!!.id }
+                val prodQuestions = productQuestions.filter { it.productId == selectedProduct!!.id }
                 ProductDetailDialog(
                   product = selectedProduct!!,
                   reviews = productReviews,
+                  productQuestions = prodQuestions,
                   storeConfig = storeConfig,
                   allProducts = allProducts,
                   onDismiss = { viewModel.closeProductDetail() },
@@ -738,6 +745,11 @@ class MainActivity : ComponentActivity() {
                   },
                   onAddReview = { rating, name, comment ->
                     viewModel.addReview(selectedProduct!!.id, name, rating, comment)
+                  },
+                  onAskQuestion = { name, phone, question ->
+                    val resolvedName = name.ifBlank { authUser?.displayName ?: currentUserManagedProfile?.name ?: "" }
+                    val resolvedPhone = phone.ifBlank { currentUserManagedProfile?.phone ?: "" }
+                    viewModel.submitProductQuestion(selectedProduct!!, resolvedName, resolvedPhone, question)
                   },
                   onAskAiForProduct = { prod ->
                     viewModel.closeProductDetail()

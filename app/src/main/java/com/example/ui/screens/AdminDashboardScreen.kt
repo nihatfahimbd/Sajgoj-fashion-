@@ -115,6 +115,7 @@ import com.example.data.model.Order
 import com.example.data.model.PixelConfig
 import com.example.data.model.PosInventoryItem
 import com.example.data.model.Product
+import com.example.data.model.ProductQuestion
 import com.example.data.model.ReturnRecord
 import com.example.data.model.SmsQueueItem
 import com.example.data.model.StoreConfig
@@ -145,6 +146,7 @@ import com.example.ui.components.AdminInkSecondary
 import com.example.ui.components.CreamRedSubTabPill
 import com.example.ui.components.AdminNavyGradStart
 import com.example.ui.components.AdminProductsTab
+import com.example.ui.components.AdminQaManagementHub
 import com.example.ui.components.AdminRoyalGradEnd
 import com.example.ui.components.AdminRoyalGradStart
 import com.example.ui.components.AdminUserManagementHub
@@ -290,6 +292,10 @@ fun AdminDashboardScreen(
   onUnlockUserLogin: (String, ManagedUserProfile) -> Unit = { _, _ -> },
   onAdminResetUserPassword: (String, String, ManagedUserProfile) -> String = { _, p, _ -> p },
   onAdjustUserWallet: (String, String, Int, String, ManagedUserProfile) -> Unit = { _, _, _, _, _ -> },
+  productQuestions: List<ProductQuestion> = emptyList(),
+  onReplyProductQuestion: (String, String) -> Unit = { _, _ -> },
+  onToggleProductQuestionVisibility: (String) -> Unit = {},
+  onDeleteProductQuestion: (String) -> Unit = {},
   modifier: Modifier = Modifier
 ) {
   val context = LocalContext.current
@@ -446,6 +452,9 @@ fun AdminDashboardScreen(
   val activeBlocksCount = remember(homeSections) {
     homeSections.count { it.enabled }
   }
+  val pendingQaCount = remember(productQuestions) {
+    productQuestions.count { it.answer.isBlank() }
+  }
   val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
   val scope = rememberCoroutineScope()
 
@@ -498,10 +507,10 @@ fun AdminDashboardScreen(
             ) {
               AdminTab.values().forEach { tab ->
                 val isSelected = currentTab == tab
-                val labelText = if (tab == AdminTab.SUPPORT_CHAT && unreadSupportCount > 0) {
-                  "${tab.icon} ${tab.title} ($unreadSupportCount)"
-                } else {
-                  "${tab.icon} ${tab.title}"
+                val labelText = when {
+                  tab == AdminTab.SUPPORT_CHAT && unreadSupportCount > 0 -> "${tab.icon} ${tab.title} ($unreadSupportCount)"
+                  tab == AdminTab.QA && pendingQaCount > 0 -> "${tab.icon} ${tab.title} ($pendingQaCount)"
+                  else -> "${tab.icon} ${tab.title}"
                 }
                 if (isCreamRedConfigHub) {
                   CreamRedSubTabPill(
@@ -693,6 +702,16 @@ fun AdminDashboardScreen(
           )
         }
 
+        AdminTab.QA -> {
+          AdminQaManagementHub(
+            questions = productQuestions,
+            products = products,
+            onReplyQuestion = onReplyProductQuestion,
+            onToggleVisibility = onToggleProductQuestionVisibility,
+            onDeleteQuestion = onDeleteProductQuestion
+          )
+        }
+
         AdminTab.SUPPORT_CHAT -> {
           AdminSupportChatHub(
             authUser = authUser,
@@ -785,6 +804,7 @@ fun AdminDashboardScreen(
           productsCount = products.size,
           unreadSupportCount = unreadSupportCount,
           managedUsersCount = managedUsers.size,
+          pendingQaCount = pendingQaCount,
           onSelectTab = onSelectTab,
           onLogout = onLogout,
           modifier = Modifier
@@ -809,6 +829,7 @@ fun AdminDashboardScreen(
               productsCount = products.size,
               unreadSupportCount = unreadSupportCount,
               managedUsersCount = managedUsers.size,
+              pendingQaCount = pendingQaCount,
               onSelectTab = { tab ->
                 onSelectTab(tab)
                 scope.launch { drawerState.close() }

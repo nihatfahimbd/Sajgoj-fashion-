@@ -16,6 +16,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -35,10 +37,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.QuestionAnswer
 import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ZoomIn
@@ -80,6 +85,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.model.Product
+import com.example.data.model.ProductQuestion
 import com.example.data.model.ProductReview
 import com.example.data.model.ProductVariantHelper
 import com.example.data.model.StoreConfig
@@ -96,6 +102,7 @@ import com.example.ui.theme.parseColorHex
 fun ProductDetailDialog(
   product: Product,
   reviews: List<ProductReview> = emptyList(),
+  productQuestions: List<ProductQuestion> = emptyList(),
   storeConfig: StoreConfig = StoreConfig(),
   allProducts: List<Product> = emptyList(),
   onDismiss: () -> Unit,
@@ -106,6 +113,7 @@ fun ProductDetailDialog(
   },
   onWhatsAppClick: ((Product, Int, String, String, String) -> Unit)? = null,
   onAddReview: (rating: Int, customerName: String, comment: String) -> Unit = { _, _, _ -> },
+  onAskQuestion: (customerName: String, customerPhone: String, question: String) -> Unit = { _, _, _ -> },
   onAskAiForProduct: (Product) -> Unit = {}
 ) {
   val context = LocalContext.current
@@ -125,6 +133,17 @@ fun ProductDetailDialog(
   }
   var selectionError by remember { mutableStateOf<String?>(null) }
   var preferVariantHeroPhoto by remember { mutableStateOf(false) }
+
+  // Product Q&A states
+  var isAskQuestionOpen by remember(product.id) { mutableStateOf(false) }
+  var showAllQaModal by remember(product.id) { mutableStateOf(false) }
+  var askQaName by remember(product.id) { mutableStateOf("") }
+  var askQaPhone by remember(product.id) { mutableStateOf("") }
+  var askQaText by remember(product.id) { mutableStateOf("") }
+  var askQaError by remember(product.id) { mutableStateOf<String?>(null) }
+  val visibleQuestions = remember(productQuestions, product.id) {
+    productQuestions.filter { it.productId == product.id && it.isVisible }
+  }
 
   val mediaGallery = remember(product) { ProductMediaHelper.buildMediaGallery(product) }
   var selectedMediaIdx by remember(product.id) { mutableIntStateOf(0) }
@@ -770,23 +789,26 @@ fun ProductDetailDialog(
               modifier = Modifier.fillMaxWidth()
             ) {
             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-              Row(
+              @OptIn(ExperimentalLayoutApi::class)
+              FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
               ) {
                 Text(
                   text = dp.colorLabel.ifBlank { "কালার নির্বাচন করুন (Color Family):" },
                   fontFamily = dpFont,
                   fontSize = 13.sp,
                   fontWeight = FontWeight.Bold,
-                  color = varLabelCol
+                  color = varLabelCol,
+                  modifier = Modifier.align(Alignment.CenterVertically)
                 )
                 if (selectedColor.isNotBlank()) {
                   Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = CreamSurface,
-                    border = BorderStroke(1.dp, BorderGold)
+                    border = BorderStroke(1.dp, BorderGold),
+                    modifier = Modifier.align(Alignment.CenterVertically)
                   ) {
                     Text(
                       text = selectedColor,
@@ -907,23 +929,26 @@ fun ProductDetailDialog(
           if (product.sizes.isNotEmpty()) {
             Spacer(modifier = Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-              Row(
+              @OptIn(ExperimentalLayoutApi::class)
+              FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
               ) {
                 Text(
                   text = dp.sizeLabel.ifBlank { "সাইজ নির্বাচন করুন (Size):" },
                   fontFamily = dpFont,
                   fontSize = 13.sp,
                   fontWeight = FontWeight.Bold,
-                  color = varLabelCol
+                  color = varLabelCol,
+                  modifier = Modifier.align(Alignment.CenterVertically)
                 )
                 if (selectedSize.isNotBlank()) {
                   Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = CreamSurface,
-                    border = BorderStroke(1.dp, BorderGold)
+                    border = BorderStroke(1.dp, BorderGold),
+                    modifier = Modifier.align(Alignment.CenterVertically)
                   ) {
                     Text(
                       text = selectedSize,
@@ -994,12 +1019,17 @@ fun ProductDetailDialog(
           if (product.ageGroups.isNotEmpty()) {
             Spacer(modifier = Modifier.height(14.dp))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-              Row(
+              @OptIn(ExperimentalLayoutApi::class)
+              FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
               ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                  modifier = Modifier.align(Alignment.CenterVertically),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                   Text(text = "👶", fontSize = 14.sp)
                   Text(
                     text = "বাচ্চার বয়স নির্বাচন করুন (Kids Age):",
@@ -1012,7 +1042,8 @@ fun ProductDetailDialog(
                   Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = AntiqueGold.copy(alpha = 0.2f),
-                    border = BorderStroke(1.dp, BorderGold)
+                    border = BorderStroke(1.dp, BorderGold),
+                    modifier = Modifier.align(Alignment.CenterVertically)
                   ) {
                     Text(
                       text = selectedAgeGroup,
@@ -1084,7 +1115,7 @@ fun ProductDetailDialog(
             Row(
               modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
               verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween
+              horizontalArrangement = if (masterCfg.showStockOnDetails) Arrangement.SpaceBetween else Arrangement.spacedBy(12.dp)
             ) {
               if (masterCfg.showStockOnDetails) {
                 Text(
@@ -1148,8 +1179,393 @@ fun ProductDetailDialog(
                 // Inline Add-to-Cart button moved to the sticky bottom action bar (WhatsApp, Buy Now, Add To Cart)
               }
 
-              "reviews" -> if (masterCfg.showReviewsOnDetails) {
-          Spacer(modifier = Modifier.height(18.dp))
+              "reviews" -> {
+          // ==========================================
+          // PRODUCT Q&A SECTION (ABOVE REVIEWS)
+          // ==========================================
+          Spacer(modifier = Modifier.height(16.dp))
+          HorizontalDivider(color = revSecBdr)
+          Spacer(modifier = Modifier.height(12.dp))
+
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("product_detail_qa_section"),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+          ) {
+            // Top Line: Bengali title + View All >
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.weight(1f)
+              ) {
+                Text(
+                  text = "এই পণ্য সম্পর্কে প্রশ্নোত্তর",
+                  fontFamily = dpFont,
+                  fontSize = 15.sp,
+                  fontWeight = FontWeight.ExtraBold,
+                  color = revHeadCol
+                )
+                if (visibleQuestions.isNotEmpty()) {
+                  Surface(
+                    shape = RoundedCornerShape(50),
+                    color = CreamSurface,
+                    border = BorderStroke(1.dp, BorderGold)
+                  ) {
+                    Text(
+                      text = "${visibleQuestions.size}",
+                      fontSize = 11.sp,
+                      fontWeight = FontWeight.Bold,
+                      color = RoyalMaroon,
+                      modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
+                    )
+                  }
+                }
+              }
+
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                  .heightIn(min = 48.dp)
+                  .clip(RoundedCornerShape(10.dp))
+                  .clickable { showAllQaModal = true }
+                  .padding(horizontal = 6.dp)
+                  .testTag("qa_view_all_button")
+              ) {
+                Text(
+                  text = "সব দেখুন",
+                  fontFamily = dpFont,
+                  fontSize = 12.sp,
+                  fontWeight = FontWeight.Bold,
+                  color = Color(0xFF475569)
+                )
+                Icon(
+                  imageVector = Icons.Default.ChevronRight,
+                  contentDescription = "সব প্রশ্নোত্তর দেখুন",
+                  tint = Color(0xFF475569),
+                  modifier = Modifier.size(16.dp)
+                )
+              }
+            }
+
+            // Middle Marked Content Box + Bottom Ask Questions CTA
+            Surface(
+              shape = RoundedCornerShape(cardRadius),
+              color = revCardBgCol,
+              border = BorderStroke(borderW, revCardBdrCol),
+              modifier = Modifier.fillMaxWidth()
+            ) {
+              Column(modifier = Modifier.fillMaxWidth()) {
+                if (visibleQuestions.isEmpty()) {
+                  Column(
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .padding(horizontal = 14.dp, vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                  ) {
+                    Text(
+                      text = "এই পণ্য সম্পর্কে এখনও কোনো প্রশ্নোত্তর যুক্ত হয়নি",
+                      fontFamily = dpFont,
+                      fontSize = 12.5.sp,
+                      fontWeight = FontWeight.Bold,
+                      color = revTxtCol
+                    )
+                    Text(
+                      text = "পণ্যটির কাপড়, সাইজ বা ডেলিভারি সম্পর্কে জানতে নিচে প্রশ্ন করুন — সাজগোজ এডমিন উত্তর দেবেন।",
+                      fontFamily = dpFont,
+                      fontSize = 11.sp,
+                      color = Color(0xFF64748B)
+                    )
+                  }
+                } else {
+                  val previewQas = visibleQuestions.take(3)
+                  previewQas.forEachIndexed { idx, qa ->
+                    if (idx > 0) {
+                      HorizontalDivider(color = revCardBdrCol.copy(alpha = 0.6f))
+                    }
+                    Column(
+                      modifier = Modifier.padding(12.dp),
+                      verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                      Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                      ) {
+                        Box(
+                          modifier = Modifier
+                            .size(20.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFF0284C7)),
+                          contentAlignment = Alignment.Center
+                        ) {
+                          Text("প্র", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                          Text(
+                            text = qa.question,
+                            fontFamily = dpFont,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = revTxtCol
+                          )
+                          Text(
+                            text = "${qa.customerName.ifBlank { "গ্রাহক" }} • ${qa.askedAt.ifBlank { "সাম্প্রতিক" }}",
+                            fontSize = 10.sp,
+                            color = Color(0xFF94A3B8)
+                          )
+                        }
+                      }
+
+                      if (qa.answer.isNotBlank()) {
+                        Row(
+                          modifier = Modifier.padding(start = 4.dp),
+                          verticalAlignment = Alignment.Top,
+                          horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                          Box(
+                            modifier = Modifier
+                              .size(20.dp)
+                              .clip(RoundedCornerShape(6.dp))
+                              .background(Color(0xFF16A34A)),
+                            contentAlignment = Alignment.Center
+                          ) {
+                            Text("উ", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                          }
+                          Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0xFFF0FDF4),
+                            border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                            modifier = Modifier.weight(1f)
+                          ) {
+                            Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
+                              Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                              ) {
+                                Text(
+                                  text = "✓ ${qa.answeredBy.ifBlank { "সাজগোজ এডমিন" }}",
+                                  fontSize = 10.sp,
+                                  fontWeight = FontWeight.ExtraBold,
+                                  color = Color(0xFF166534)
+                                )
+                                if (qa.answeredAt.isNotBlank()) {
+                                  Text(text = qa.answeredAt, fontSize = 9.5.sp, color = Color(0xFF15803D))
+                                }
+                              }
+                              Spacer(modifier = Modifier.height(2.dp))
+                              Text(
+                                text = qa.answer,
+                                fontFamily = dpFont,
+                                fontSize = 12.sp,
+                                color = Color(0xFF1E293B)
+                              )
+                            }
+                          }
+                        }
+                      } else {
+                        Surface(
+                          shape = RoundedCornerShape(50),
+                          color = Color(0xFFFFFBEB),
+                          border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+                          modifier = Modifier.padding(start = 28.dp)
+                        ) {
+                          Text(
+                            text = "⏳ আপনার প্রশ্ন পাঠানো হয়েছে — অ্যাডমিন উত্তরের অপেক্ষায়",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFB45309),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                          )
+                        }
+                      }
+                    }
+                  }
+                }
+
+                HorizontalDivider(color = revCardBdrCol.copy(alpha = 0.7f))
+
+                // Bottom Centered 'Ask Questions >' CTA in Bengali
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable { isAskQuestionOpen = !isAskQuestionOpen }
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .testTag("qa_ask_question_button"),
+                  horizontalArrangement = Arrangement.Center,
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.QuestionAnswer,
+                    contentDescription = null,
+                    tint = Color(0xFF0284C7),
+                    modifier = Modifier.size(18.dp)
+                  )
+                  Spacer(modifier = Modifier.width(6.dp))
+                  Text(
+                    text = if (isAskQuestionOpen) "প্রশ্ন ফর্ম বন্ধ করুন" else "প্রশ্ন জিজ্ঞাসা করুন",
+                    fontFamily = dpFont,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF334155)
+                  )
+                  Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = Color(0xFF475569),
+                    modifier = Modifier.size(18.dp)
+                  )
+                }
+              }
+            }
+
+            // Expandable Customer Ask Question Form
+            AnimatedVisibility(
+              visible = isAskQuestionOpen,
+              enter = fadeIn() + expandVertically(),
+              exit = fadeOut() + shrinkVertically()
+            ) {
+              Surface(
+                shape = RoundedCornerShape(cardRadius),
+                color = revSecBg,
+                border = BorderStroke(borderW, revSecBdr),
+                modifier = Modifier.fillMaxWidth()
+              ) {
+                Column(
+                  modifier = Modifier.padding(12.dp),
+                  verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                  Text(
+                    text = "💬 আপনার প্রশ্নটি লিখুন",
+                    fontFamily = dpFont,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = revHeadCol
+                  )
+
+                  @OptIn(ExperimentalLayoutApi::class)
+                  FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                  ) {
+                    listOf(
+                      "কাপড়ের কোয়ালিটি ও রং কেমন?",
+                      "সঠিক সাইজ কীভাবে বুঝব?",
+                      "ডেলিভারি কত দিনে পাব?"
+                    ).forEach { chip ->
+                      Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                        modifier = Modifier
+                          .clip(RoundedCornerShape(50))
+                          .clickable {
+                            askQaText = chip
+                            askQaError = null
+                          }
+                      ) {
+                        Text(
+                          text = "+ $chip",
+                          fontSize = 11.sp,
+                          fontWeight = FontWeight.SemiBold,
+                          color = Color(0xFF334155),
+                          modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                      }
+                    }
+                  }
+
+                  OutlinedTextField(
+                    value = askQaName,
+                    onValueChange = { askQaName = it },
+                    label = { Text("আপনার নাম (ঐচ্ছিক)", fontSize = 12.sp) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                  )
+
+                  OutlinedTextField(
+                    value = askQaPhone,
+                    onValueChange = { askQaPhone = it },
+                    label = { Text("মোবাইল নম্বর (ঐচ্ছিক)", fontSize = 12.sp) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                  )
+
+                  OutlinedTextField(
+                    value = askQaText,
+                    onValueChange = {
+                      askQaText = it
+                      askQaError = null
+                    },
+                    label = { Text("প্রশ্ন লিখুন (কালার, সাইজ, কাপড় বা ডেলিভারি)", fontSize = 12.sp) },
+                    minLines = 2,
+                    maxLines = 4,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .testTag("qa_question_input")
+                  )
+
+                  if (askQaError != null) {
+                    Text(
+                      text = askQaError!!,
+                      fontSize = 11.5.sp,
+                      fontWeight = FontWeight.Bold,
+                      color = Color(0xFFB91C1C)
+                    )
+                  }
+
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                  ) {
+                    OutlinedButton(
+                      onClick = { isAskQuestionOpen = false },
+                      shape = RoundedCornerShape(12.dp),
+                      modifier = Modifier
+                        .weight(0.8f)
+                        .heightIn(min = 48.dp)
+                    ) {
+                      Text("বাতিল", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                      onClick = {
+                        if (askQaText.isBlank()) {
+                          askQaError = "অনুগ্রহ করে আপনার প্রশ্নটি লিখুন!"
+                        } else {
+                          onAskQuestion(askQaName.trim(), askQaPhone.trim(), askQaText.trim())
+                          askQaText = ""
+                          askQaError = null
+                          isAskQuestionOpen = false
+                        }
+                      },
+                      colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7), contentColor = Color.White),
+                      shape = RoundedCornerShape(12.dp),
+                      modifier = Modifier
+                        .weight(1.2f)
+                        .heightIn(min = 48.dp)
+                        .testTag("qa_submit_question_button")
+                    ) {
+                      Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(15.dp))
+                      Spacer(modifier = Modifier.width(6.dp))
+                      Text("প্রশ্ন পাঠান", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          if (masterCfg.showReviewsOnDetails) {
+          Spacer(modifier = Modifier.height(16.dp))
           HorizontalDivider(color = revSecBdr)
           Spacer(modifier = Modifier.height(14.dp))
 
@@ -1611,6 +2027,7 @@ fun ProductDetailDialog(
 
           Spacer(modifier = Modifier.height(16.dp))
         }
+        }
 
         if (selectionError != null) {
           Surface(
@@ -1646,6 +2063,163 @@ fun ProductDetailDialog(
             }
           }
         )
+      }
+    }
+  }
+
+  // View All Q&A Dialog
+  if (showAllQaModal) {
+    Dialog(
+      onDismissRequest = { showAllQaModal = false },
+      properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+      Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = Color.White,
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp)
+          .heightIn(max = 580.dp)
+      ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .background(Color(0xFFFFFAF5))
+              .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "এই পণ্য সম্পর্কে সকল প্রশ্নোত্তর (${visibleQuestions.size})",
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Black,
+                color = RoyalMaroon
+              )
+              Text(
+                text = product.name,
+                fontSize = 11.sp,
+                color = Color(0xFF64748B),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+              )
+            }
+            IconButton(
+              onClick = { showAllQaModal = false },
+              modifier = Modifier.size(48.dp)
+            ) {
+              Icon(Icons.Default.Close, contentDescription = "বন্ধ করুন", tint = DarkEspresso)
+            }
+          }
+          HorizontalDivider(color = BorderGold.copy(alpha = 0.4f))
+
+          Column(
+            modifier = Modifier
+              .weight(1f, fill = false)
+              .verticalScroll(rememberScrollState())
+              .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+          ) {
+            if (visibleQuestions.isEmpty()) {
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+              ) {
+                Text("💬", fontSize = 28.sp)
+                Text("এখনও কোনো প্রশ্নোত্তর নেই", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DarkEspresso)
+                Text("নিচের বাটনে ক্লিক করে প্রথম প্রশ্নটি করুন!", fontSize = 11.5.sp, color = Color(0xFF64748B))
+              }
+            } else {
+              visibleQuestions.forEach { qa ->
+                Surface(
+                  shape = RoundedCornerShape(14.dp),
+                  color = Color(0xFFF8FAFC),
+                  border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                  modifier = Modifier.fillMaxWidth()
+                ) {
+                  Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                  ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                      Box(
+                        modifier = Modifier
+                          .size(20.dp)
+                          .clip(RoundedCornerShape(6.dp))
+                          .background(Color(0xFF0284C7)),
+                        contentAlignment = Alignment.Center
+                      ) {
+                        Text("প্র", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                      }
+                      Column(modifier = Modifier.weight(1f)) {
+                        Text(qa.question, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = DarkEspresso)
+                        Text("${qa.customerName.ifBlank { "গ্রাহক" }} • ${qa.askedAt}", fontSize = 10.sp, color = Color(0xFF94A3B8))
+                      }
+                    }
+                    if (qa.answer.isNotBlank()) {
+                      Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                        Box(
+                          modifier = Modifier
+                            .size(20.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFF16A34A)),
+                          contentAlignment = Alignment.Center
+                        ) {
+                          Text("উ", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                        }
+                        Surface(
+                          shape = RoundedCornerShape(10.dp),
+                          color = Color.White,
+                          border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                          modifier = Modifier.weight(1f)
+                        ) {
+                          Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
+                            Text(
+                              text = "✓ ${qa.answeredBy.ifBlank { "সাজগোজ এডমিন" }} • ${qa.answeredAt}",
+                              fontSize = 10.sp,
+                              fontWeight = FontWeight.ExtraBold,
+                              color = Color(0xFF166534)
+                            )
+                            Text(qa.answer, fontSize = 12.sp, color = Color(0xFF1E293B))
+                          }
+                        }
+                      }
+                    } else {
+                      Text(
+                        text = "⏳ অ্যাডমিন উত্তরের অপেক্ষায়",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFB45309),
+                        modifier = Modifier.padding(start = 28.dp)
+                      )
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          HorizontalDivider(color = Color(0xFFE2E8F0))
+          Box(modifier = Modifier.padding(12.dp)) {
+            Button(
+              onClick = {
+                showAllQaModal = false
+                isAskQuestionOpen = true
+              },
+              colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7), contentColor = Color.White),
+              shape = RoundedCornerShape(12.dp),
+              modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+            ) {
+              Text("💬 নতুন প্রশ্ন জিজ্ঞাসা করুন ›", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            }
+          }
+        }
       }
     }
   }

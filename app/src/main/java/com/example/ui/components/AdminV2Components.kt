@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.QuestionAnswer
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Tune
@@ -72,6 +73,7 @@ private fun adminTabIcon(tab: AdminTab): ImageVector = when (tab) {
   AdminTab.PRODUCTS -> Icons.Default.Inventory2
   AdminTab.ORDERS -> Icons.Default.LocalShipping
   AdminTab.USER_MANAGEMENT -> Icons.Default.ManageAccounts
+  AdminTab.QA -> Icons.Default.QuestionAnswer
   AdminTab.SUPPORT_CHAT -> Icons.Default.Forum
   AdminTab.SHIPPING_INFO -> Icons.Default.LocalShipping
   AdminTab.MARKETING -> Icons.Default.Campaign
@@ -86,6 +88,7 @@ fun AdminV2SidebarContent(
   productsCount: Int,
   unreadSupportCount: Int = 0,
   managedUsersCount: Int = 0,
+  pendingQaCount: Int = 0,
   onSelectTab: (AdminTab) -> Unit,
   onLogout: () -> Unit,
   modifier: Modifier = Modifier
@@ -95,6 +98,7 @@ fun AdminV2SidebarContent(
     AdminTab.PRODUCTS,
     AdminTab.ORDERS,
     AdminTab.USER_MANAGEMENT,
+    AdminTab.QA,
     AdminTab.SUPPORT_CHAT,
     AdminTab.SHIPPING_INFO,
     AdminTab.MARKETING,
@@ -196,6 +200,7 @@ fun AdminV2SidebarContent(
         val badge = when (tab) {
           AdminTab.ORDERS -> if (pendingOrdersCount > 0) pendingOrdersCount else null
           AdminTab.USER_MANAGEMENT -> if (managedUsersCount > 0) managedUsersCount else null
+          AdminTab.QA -> if (pendingQaCount > 0) pendingQaCount else null
           AdminTab.SUPPORT_CHAT -> if (unreadSupportCount > 0) unreadSupportCount else null
           AdminTab.PRODUCTS -> productsCount
           else -> null

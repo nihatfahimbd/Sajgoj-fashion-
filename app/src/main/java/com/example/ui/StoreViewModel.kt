@@ -28,6 +28,7 @@ import com.example.data.model.OrderTrackingSyncState
 import com.example.data.model.PixelConfig
 import com.example.data.model.PosInventoryItem
 import com.example.data.model.Product
+import com.example.data.model.ProductQuestion
 import com.example.data.model.ProductReview
 import com.example.data.model.ReelItem
 import com.example.data.model.ReturnRecord
@@ -125,6 +126,7 @@ enum class AdminTab(val title: String, val icon: String) {
   PRODUCTS("প্রোডাক্ট", "👗"),
   ORDERS("অর্ডার", "📦"),
   USER_MANAGEMENT("User Management", "🛡️"),
+  QA("Q&A", "❓"),
   SUPPORT_CHAT("সাপোর্ট চ্যাট", "💬"),
   SHIPPING_INFO("Shipping info", "🚚"),
   MARKETING("মার্কেটিং", "🎁"),
@@ -139,6 +141,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
   val products: StateFlow<List<Product>> = repository.products
   val reviews: StateFlow<List<ProductReview>> = repository.reviews
+  val productQuestions: StateFlow<List<ProductQuestion>> = repository.productQuestions
   val categories: StateFlow<List<Category>> = repository.categories
   val cart: StateFlow<List<CartItem>> = repository.cart
   val orders: StateFlow<List<Order>> = repository.orders
@@ -928,6 +931,34 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     )
     repository.addReview(review)
     emitToast("ধন্যবাদ! আপনার মূল্যবান রিভিউটি সফলভাবে যুক্ত হয়েছে! ⭐")
+  }
+
+  fun submitProductQuestion(product: Product, customerName: String, customerPhone: String, question: String) {
+    if (question.isBlank()) {
+      emitToast("⚠️ অনুগ্রহ করে আপনার প্রশ্নটি লিখুন!")
+      return
+    }
+    repository.submitProductQuestion(product, customerName, customerPhone, question)
+    emitToast("✅ আপনার প্রশ্নটি পাঠানো হয়েছে! সাজগোজ অ্যাডমিন প্যানেল থেকে উত্তর দিলে এখানে দেখাবে।")
+  }
+
+  fun replyToProductQuestion(questionId: String, answer: String) {
+    if (answer.isBlank()) {
+      emitToast("⚠️ অনুগ্রহ করে উত্তর লিখুন!")
+      return
+    }
+    repository.replyToProductQuestion(questionId, answer)
+    emitToast("✅ উত্তর সফলভাবে প্রকাশ করা হয়েছে! প্রোডাক্ট পেজে যুক্ত হয়েছে।")
+  }
+
+  fun toggleProductQuestionVisibility(questionId: String) {
+    repository.toggleProductQuestionVisibility(questionId)
+    emitToast("👁️ প্রশ্নোত্তরের দৃশ্যমানতা আপডেট করা হয়েছে।")
+  }
+
+  fun deleteProductQuestion(questionId: String) {
+    repository.deleteProductQuestion(questionId)
+    emitToast("🗑️ প্রশ্নোত্তরটি মুছে ফেলা হয়েছে।")
   }
 
   fun placeOrder(

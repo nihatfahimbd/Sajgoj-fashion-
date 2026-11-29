@@ -24,6 +24,7 @@ import com.example.data.model.WalletTransaction
 import com.example.data.model.PixelConfig
 import com.example.data.model.PosInventoryItem
 import com.example.data.model.Product
+import com.example.data.model.ProductQuestion
 import com.example.data.model.ProductReview
 import com.example.data.model.ProductVariantHelper
 import com.example.data.model.ReelItem
@@ -650,6 +651,9 @@ class StoreRepository(private val context: Context) {
 
   private val _reviews = MutableStateFlow<List<ProductReview>>(initialReviews)
   val reviews: StateFlow<List<ProductReview>> = _reviews.asStateFlow()
+
+  private val _productQuestions = MutableStateFlow<List<ProductQuestion>>(loadProductQuestionsFromPrefs())
+  val productQuestions: StateFlow<List<ProductQuestion>> = _productQuestions.asStateFlow()
 
   private val _categories = MutableStateFlow<List<Category>>(initialCategories)
   val categories: StateFlow<List<Category>> = _categories.asStateFlow()
@@ -4525,6 +4529,142 @@ class StoreRepository(private val context: Context) {
       )
     }
     prefs.edit().putString("sajgoj_managed_users", arr.toString()).apply()
+  }
+
+  // -------------------- PRODUCT Q&A MANAGEMENT --------------------
+
+  fun submitProductQuestion(
+    product: Product,
+    customerName: String,
+    customerPhone: String,
+    questionText: String
+  ): ProductQuestion {
+    val now = System.currentTimeMillis()
+    val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(now))
+    val item = ProductQuestion(
+      id = "qa-$now-${(100..999).random()}",
+      productId = product.id,
+      productName = product.name,
+      productImage = product.imageUrl,
+      customerName = customerName.trim().ifBlank { "সম্মানিত গ্রাহক" },
+      customerPhone = customerPhone.trim(),
+      question = questionText.trim(),
+      answer = "",
+      answeredBy = "",
+      status = "pending",
+      isVisible = true,
+      askedAt = dateStr,
+      answeredAt = "",
+      createdAt = now,
+      answeredAtMs = 0L
+    )
+    val next = listOf(item) + _productQuestions.value
+    _productQuestions.value = next
+    saveProductQuestionsToPrefs(next)
+    return item
+  }
+
+  fun replyToProductQuestion(
+    questionId: String,
+    answerText: String,
+    answeredBy: String = "সাজগোজ এডমিন"
+  ) {
+    val cleanAnswer = answerText.trim()
+    if (cleanAnswer.isBlank()) return
+    val now = System.currentTimeMillis()
+    val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(now))
+    val next = _productQuestions.value.map { q ->
+      if (q.id == questionId) {
+        q.copy(
+          answer = cleanAnswer,
+          answeredBy = answeredBy.ifBlank { "সাজগোজ এডমিন" },
+          status = "answered",
+          isVisible = true,
+          answeredAt = dateStr,
+          answeredAtMs = now
+        )
+      } else {
+        q
+      }
+    }
+    _productQuestions.value = next
+    saveProductQuestionsToPrefs(next)
+  }
+
+  fun toggleProductQuestionVisibility(questionId: String) {
+    val next = _productQuestions.value.map { q ->
+      if (q.id == questionId) q.copy(isVisible = !q.isVisible) else q
+    }
+    _productQuestions.value = next
+    saveProductQuestionsToPrefs(next)
+  }
+
+  fun deleteProductQuestion(questionId: String) {
+    val next = _productQuestions.value.filterNot { it.id == questionId }
+    _productQuestions.value = next
+    saveProductQuestionsToPrefs(next)
+  }
+
+  private fun loadProductQuestionsFromPrefs(): List<ProductQuestion> {
+    val raw = prefs.getString("sajgoj_product_questions", null) ?: return emptyList()
+    return try {
+      val arr = JSONArray(raw)
+      buildList {
+        for (i in 0 until arr.length()) {
+          val o = arr.optJSONObject(i) ?: continue
+          val questionText = o.optString("question", "").trim()
+          val productId = o.optString("productId", "").trim()
+          if (questionText.isBlank() || productId.isBlank()) continue
+          add(
+            ProductQuestion(
+              id = o.optString("id", "qa-$i"),
+              productId = productId,
+              productName = o.optString("productName", ""),
+              productImage = o.optString("productImage", ""),
+              customerName = o.optString("customerName", "সম্মানিত গ্রাহক"),
+              customerPhone = o.optString("customerPhone", ""),
+              question = questionText,
+              answer = o.optString("answer", ""),
+              answeredBy = o.optString("answeredBy", ""),
+              status = o.optString("status", if (o.optString("answer", "").isNotBlank()) "answered" else "pending"),
+              isVisible = o.optBoolean("isVisible", true),
+              askedAt = o.optString("askedAt", ""),
+              answeredAt = o.optString("answeredAt", ""),
+              createdAt = o.optLong("createdAt", System.currentTimeMillis()),
+              answeredAtMs = o.optLong("answeredAtMs", 0L)
+            )
+          )
+        }
+      }
+    } catch (_: Exception) {
+      emptyList()
+    }
+  }
+
+  private fun saveProductQuestionsToPrefs(list: List<ProductQuestion>) {
+    val arr = JSONArray()
+    list.take(300).forEach { q ->
+      arr.put(
+        JSONObject().apply {
+          put("id", q.id)
+          put("productId", q.productId)
+          put("productName", q.productName)
+          put("productImage", q.productImage)
+          put("customerName", q.customerName)
+          put("customerPhone", q.customerPhone)
+          put("question", q.question)
+          put("answer", q.answer)
+          put("answeredBy", q.answeredBy)
+          put("status", q.status)
+          put("isVisible", q.isVisible)
+          put("askedAt", q.askedAt)
+          put("answeredAt", q.answeredAt)
+          put("createdAt", q.createdAt)
+          put("answeredAtMs", q.answeredAtMs)
+        }
+      )
+    }
+    prefs.edit().putString("sajgoj_product_questions", arr.toString()).apply()
   }
 }
 
