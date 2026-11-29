@@ -507,6 +507,7 @@ class MainActivity : ComponentActivity() {
                     combos = combos,
                     orders = orders,
                     coupons = coupons,
+                    productQuestions = productQuestions,
                     cartItemCount = cartItems.sumOf { it.quantity },
                     cartItems = cartItems,
                     selectedCategory = selectedCategory,

@@ -4689,7 +4689,9 @@
       isSendingSupportMsg = false,
       onSendSupportMessage,
       onMarkSupportRead,
-      customerOrders = []
+      customerOrders = [],
+      combos = [],
+      productQuestions = []
     }) {
       const storeName = config?.storeName || "SAJGOJ FASHION";
       const storePhone = config?.phone || "+8809697489330";
@@ -4699,8 +4701,8 @@
       const buildWelcomeMsg = () => ({
         id: "welcome-" + Date.now(),
         isFromUser: false,
-        text: `আসসালামু আলাইকুম! আমি ${storeName}-এর ১০০% ফ্রি স্মার্ট সহায়িকা।\nরিটার্ন পলিসি, ডেলিভারি চার্জ, অর্ডার ট্র্যাকিং বা কুপন জানতে নিচের বাটনে ট্যাপ করুন অথবা সরাসরি প্রশ্ন লিখুন। হোয়াটসঅ্যাপ ছাড়াই সরাসরি কথা বলতে উপরের "💬 লাইভ চ্যাট" ট্যাবে যান।`,
-        followUps: ["রিটার্ন ও রিফান্ড", "অর্ডার ট্র্যাকিং", "সক্রিয় কুপন দেখুন"],
+        text: `আসসালামু আলাইকুম! আমি ${storeName}-এর ১০০% ফ্রি স্মার্ট সহায়িকা 🤖\nবাংলা বা Banglish-এ যেকোনো প্রশ্ন লিখতে পারেন—যেমন: "শাড়ির দাম কত?", "delivary charge koto", "kivabe order korbo" অথবা আপনার অর্ডার ID (ORD-...)। সরাসরি অ্যাডমিনের সাথে কথা বলতে উপরের "💬 অ্যাডমিন লাইভ চ্যাট" ট্যাবে যান।`,
+        followUps: ["কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "কুপন ও কম্বো অফার", "অর্ডার ট্র্যাকিং"],
         showSupportActions: false
       });
 
@@ -4754,11 +4756,13 @@
       const unreadCustomerCount = Number(supportThread?.unreadByCustomer || 0);
 
       const quickTopics = [
-        { label: "🔄 রিটার্ন ও রিফান্ড", query: "রিটার্ন ও রিফান্ড পলিসি কী?" },
+        { label: "🛍️ কীভাবে অর্ডার করব?", query: "কীভাবে অর্ডার করব?" },
         { label: "🚚 ডেলিভারি চার্জ", query: "ডেলিভারি চার্জ ও সময় কত?" },
+        { label: "🔄 রিটার্ন ও রিফান্ড", query: "রিটার্ন ও রিফান্ড পলিসি কী?" },
         { label: "📦 অর্ডার ট্র্যাকিং", query: "আমার অর্ডার ট্র্যাক করতে চাই" },
         { label: "💳 পেমেন্ট ও COD", query: "পেমেন্ট মাধ্যম ও ক্যাশ অন ডেলিভারি" },
-        { label: "🎁 কুপন ও ছাড়", query: "কুপন কোড ও বিশেষ অফার কী আছে?" },
+        { label: "🎁 কুপন ও কম্বো", query: "কুপন কোড, কম্বো ও বিশেষ অফার কী আছে?" },
+        { label: "📏 সাইজ ও কোয়ালিটি", query: "সাইজ গাইড ও পণ্যের কোয়ালিটি কেমন?" },
         { label: "📞 যোগাযোগ ও ঠিকানা", query: "শোরুম ঠিকানা ও যোগাযোগ নম্বর" }
       ];
 
@@ -4773,13 +4777,28 @@
           return {
             id: mkId(),
             isFromUser: false,
-            text: "অনুগ্রহ করে আপনার প্রশ্নটি লিখুন অথবা উপরের দ্রুত বাটনগুলো থেকে একটি বিষয় বেছে নিন।"
+            text: "অনুগ্রহ করে বাংলা বা Banglish-এ আপনার প্রশ্নটি লিখুন অথবা উপরের দ্রুত বাটনগুলো থেকে একটি বিষয় বেছে নিন।"
           };
         }
 
-        // 1. Order ID / Tracking / Phone lookup
+        // Normalize common Banglish typos & spacing for reliable matching
+        const norm = lower
+          .replace(/[^\u0980-\u09FFa-z0-9\s#-]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .replace(/\b(delivary|deliveri|dilivery|delevary|dilivary)\b/g, "delivery")
+          .replace(/\b(cupon|copon|kupn|kupon)\b/g, "coupon")
+          .replace(/\b(cansel|kancel|cencel|cancle)\b/g, "cancel")
+          .replace(/\b(trak|traking|treck)\b/g, "track")
+          .replace(/\b(pyment|peyment|peiment)\b/g, "payment")
+          .replace(/\b(charj|chrg|crg)\b/g, "charge")
+          .replace(/\b(kivabe|kibhabe|kemne|ki vabe)\b/g, "kivabe")
+          .replace(/\b(ofar|offar|ofr)\b/g, "offer");
+
+        // 1. Direct Order ID / Tracking Code / Phone lookup (avoid false match on prices/sizes)
         const digitsOnly = q.replace(/[^0-9]/g, "");
-        const looksLikeOrder = lower.includes("ord-") || lower.includes("trk") || (digitsOnly.length >= 6 && !lower.includes("টাকা") && !lower.includes("দাম"));
+        const hasPriceOrSizeUnit = matchesAny(norm, ["টাকা", "দাম", "taka", "tk", "size", "সাইজ", "বছর", "yrs", "age"]);
+        const looksLikeOrder = norm.includes("ord-") || norm.includes("trk") || (digitsOnly.length >= 6 && !hasPriceOrSizeUnit);
         if (looksLikeOrder) {
           const matched = (orders || []).filter(ord => {
             const oId = String(ord.id || "").toLowerCase();
@@ -4795,66 +4814,265 @@
               text: `আপনার তথ্যের সাথে মিলে যাওয়া ${matched.length}টি অর্ডারের বর্তমান অবস্থান নিচে দেওয়া হলো:`,
               matchedOrders: matched,
               showSupportActions: true,
-              handoffQuery: `আমার অর্ডার #${matched[0].id} সম্পর্কে জানতে চাই।`
+              handoffQuery: `আমার অর্ডার #${matched[0].id} সম্পর্কে জানতে চাই।`,
+              followUps: ["অর্ডার বাতিলের নিয়ম", "রিটার্ন ও রিফান্ড পলিসি"]
             };
           }
           return {
             id: mkId(),
             isFromUser: false,
-            text: `"${q}" দিয়ে লোকাল তালিকায় কোনো অর্ডার পাওয়া যায়নি। অর্ডার ট্র্যাকিং পেজে ক্লাউড থেকে খুঁজতে পারেন অথবা সরাসরি কল/WhatsApp করুন।`,
+            text: `"${q}" দিয়ে এই মুহূর্তে লোকাল তালিকায় কোনো অর্ডার পাওয়া যায়নি।\nনিচের বাটন থেকে অর্ডার ট্র্যাকিং পেজে ক্লাউড থেকে খুঁজুন অথবা অ্যাডমিন লাইভ চ্যাটে আপনার নাম্বার দিন।`,
             trackQueryFallback: q,
             showSupportActions: true,
-            handoffQuery: `হ্যালো, আমি আমার অর্ডার (${q}) ট্র্যাক করতে চাই।`
+            handoffQuery: `হ্যালো, আমি আমার অর্ডার (${q}) ট্র্যাক করতে চাই।`,
+            followUps: ["ডেলিভারি সময় কত?", "যোগাযোগ ও ঠিকানা"]
           };
         }
 
-        // 2. Greeting
-        if (matchesAny(lower, ["হাই", "হ্যালো", "সালাম", "আসসালামু", "নমস্কার", "hi", "hello", "hey", "salam"])) {
+        // 2. Bilingual Catalog & Q&A Intelligence (check product intent first so "এই শাড়ি অর্ডার করব" or "sharee er dam koto" shows the product!)
+        const banglishProductSynonyms = {
+          "shari": ["শাড়ি", "শাড়ি", "কাতান", "জামদানি", "সিল্ক"],
+          "sharee": ["শাড়ি", "শাড়ি", "কাতান", "জামদানি", "সিল্ক"],
+          "saree": ["শাড়ি", "শাড়ি", "কাতান", "জামদানি", "সিল্ক"],
+          "sari": ["শাড়ি", "শাড়ি"],
+          "katan": ["কাতান", "শাড়ি"],
+          "jamdani": ["জামদানি", "শাড়ি"],
+          "silk": ["সিল্ক"],
+          "tussar": ["তসর"],
+          "jama": ["থ্রি পিস", "কুর্তি", "জামা", "ড্রেস"],
+          "kamiz": ["থ্রি পিস", "কামিজ", "কুর্তি"],
+          "kameez": ["থ্রি পিস", "কামিজ", "কুর্তি"],
+          "kurti": ["কুর্তি", "থ্রি পিস"],
+          "threepiece": ["থ্রি পিস"],
+          "3piece": ["থ্রি পিস"],
+          "dress": ["ড্রেস", "থ্রি পিস", "গাউন"],
+          "gown": ["গাউন", "ড্রেস"],
+          "churi": ["চুড়ি", "চুরি", "বালা"],
+          "choori": ["চুড়ি", "চুরি", "বালা"],
+          "bala": ["বালা", "চুড়ি"],
+          "bangle": ["চুড়ি", "বালা", "ব্রেসলেট"],
+          "bangles": ["চুড়ি", "বালা"],
+          "bracelet": ["ব্রেসলেট", "চুড়ি"],
+          "jhumka": ["ঝুমকা", "কানের দুল", "দুল"],
+          "dul": ["কানের দুল", "দুল", "ঝুমকা"],
+          "kaner": ["কানের দুল"],
+          "earring": ["কানের দুল", "দুল", "ঝুমকা"],
+          "earrings": ["কানের দুল", "দুল", "ঝুমকা"],
+          "angti": ["আংটি", "রিং"],
+          "ring": ["আংটি", "রিং"],
+          "har": ["হার", "নেকলেস", "চোকার"],
+          "haar": ["হার", "নেকলেস", "চোকার"],
+          "necklace": ["নেকলেস", "হার", "চোকার"],
+          "choker": ["চোকার", "নেকলেস"],
+          "locket": ["লকেট", "পেন্ডেন্ট"],
+          "jewelry": ["জুয়েলারি", "গয়না"],
+          "jewellery": ["জুয়েলারি", "গয়না"],
+          "goyna": ["গয়না", "জুয়েলারি"],
+          "goina": ["গয়না", "জুয়েলারি"],
+          "hijab": ["হিজাব", "ওড়না"],
+          "orna": ["ওড়না", "দোপাট্টা", "হিজাব"],
+          "dupatta": ["ওড়না", "দোপাট্টা"],
+          "borka": ["বোরকা", "হিজাব"],
+          "bag": ["ব্যাগ", "পার্স"],
+          "purse": ["পার্স", "ব্যাগ"],
+          "handbag": ["হ্যান্ডব্যাগ", "ব্যাগ"],
+          "makeup": ["মেকআপ", "কসমেটিক", "লিপস্টিক"],
+          "cosmetic": ["কসমেটিক", "মেকআপ"],
+          "cosmetics": ["কসমেটিক", "মেকআপ"],
+          "lipstick": ["লিপস্টিক", "মেকআপ"],
+          "cream": ["ক্রিম", "স্কিনকেয়ার"],
+          "watch": ["ঘড়ি", "ওয়াচ"],
+          "ghori": ["ঘড়ি"],
+          "kid": ["বাচ্চা", "কিডস", "বেবি"],
+          "kids": ["বাচ্চা", "কিডস", "বেবি"],
+          "baby": ["বেবি", "বাচ্চা", "কিডস"],
+          "bacha": ["বাচ্চা", "কিডস"],
+          "baccha": ["বাচ্চা", "কিডস"],
+          "frock": ["ফ্রক", "বাচ্চা"],
+          "panjabi": ["পাঞ্জাবি"],
+          "punjabi": ["পাঞ্জাবি"],
+          "shoe": ["জুতা", "স্যান্ডেল"],
+          "shoes": ["জুতা", "স্যান্ডেল"],
+          "sandal": ["স্যান্ডেল", "জুতা"],
+          "juta": ["জুতা"],
+          "lal": ["লাল", "red"],
+          "kalo": ["কালো", "black"],
+          "shada": ["সাদা", "white"],
+          "sada": ["সাদা", "white"],
+          "nil": ["নীল", "blue"],
+          "sobuj": ["সবুজ", "green"],
+          "holud": ["হলুদ", "yellow"],
+          "golapi": ["গোলাপি", "pink"],
+          "beguni": ["বেগুনি", "purple"],
+          "komola": ["কমলা", "orange"],
+          "sonali": ["গোল্ডেন", "gold", "golden"]
+        };
+
+        const stopWords = new Set([
+          "ami","amar","amader","apni","apnar","apnader","tumi","tomar","ei","eta","ota","shei","aita","oita",
+          "er","tar","ta","ti","gulo","gulor","koto","kt","dam","daam","price","rate","taka","tk","ki","k",
+          "ace","ache","ase","naki","na","lagbe","chai","cay","nite","kinte","kinbo","korte","korbo","dibo",
+          "order","kivabe","kemon","details","detail","bistarito","dekhao","dekhau","dekhte","bolo","bolen",
+          "size","color","colour","stock","available","please","pls","vai","bhai","apu","bro","sis","about",
+          "for","the","is","in","on","of","with","this","that","want","buy","get","how","much","have","any",
+          "আমি","আমার","আমাদের","আপনি","আপনার","আপনাদের","এই","এটা","ওটা","সেই","এর","টার","টা","টি","গুলো",
+          "কত","দাম","মূল্য","টাকা","কি","কী","আছে","নাকি","না","লাগবে","চাই","নিতে","কিনতে","কিনব","করতে",
+          "করব","দেব","দিব","অর্ডার","কীভাবে","কেমন","বিস্তারিত","দেখান","দেখুন","বলুন","বলেন","সাইজ","কালার",
+          "রঙ","স্টক","সম্পর্কে","জানতে","পণ্য","প্রোডাক্ট","কালেকশন","দেওয়া","যাবে","হবে","নেন","দিন"
+        ]);
+
+        const policyGuardWords = [
+          "রিটার্ন", "রিফান্ড", "ফেরত", "এক্সচেঞ্জ", "বদল", "ভাঙা", "নষ্ট", "ত্রুটি",
+          "বাতিল", "ক্যানসেল", "ট্র্যাক", "পার্সেল", "ডেলিভারি", "চার্জ", "কুরিয়ার", "শিপিং",
+          "পেমেন্ট", "বিকাশ", "নগদ", "রকেট", "ক্যাশ", "কুপন", "ভাউচার", "ছাড়", "কম্বো",
+          "যোগাযোগ", "ঠিকানা", "শোরুম", "ম্যাপ", "হটলাইন", "লগইন", "অ্যাকাউন্ট", "পাসওয়ার্ড",
+          "return", "refund", "exchange", "damage", "broken", "cancel", "track", "tracking",
+          "parcel", "delivery", "shipping", "courier", "payment", "bkash", "nagad", "rocket",
+          "cod", "coupon", "voucher", "discount", "combo", "contact", "address", "showroom",
+          "map", "helpline", "whatsapp", "login", "account", "password"
+        ];
+        const isPolicyExplicit = matchesAny(norm, policyGuardWords);
+
+        const rawTokens = norm.split(/\s+/).filter(w => w.length >= 2 && !stopWords.has(w) && !policyGuardWords.includes(w));
+        const expandedTokens = [];
+        rawTokens.forEach(tok => {
+          expandedTokens.push(tok);
+          const syns = banglishProductSynonyms[tok];
+          if (Array.isArray(syns)) syns.forEach(s => expandedTokens.push(s.toLowerCase()));
+        });
+        const uniqueSearchTokens = Array.from(new Set(expandedTokens));
+
+        const activeProds = (products || []).filter(p => p && !p.isDraft && p.enabledForWeb !== false);
+        const answeredQas = (productQuestions || []).filter(qa => qa && qa.isVisible !== false && String(qa.answer || "").trim());
+
+        const scoredProds = uniqueSearchTokens.length > 0
+          ? activeProds.map(p => {
+              const pName = String(p.name || "").toLowerCase();
+              const pCat = String(p.category || "").toLowerCase();
+              const pBrand = String(p.brand || "").toLowerCase();
+              const pSku = String(p.sku || "").toLowerCase();
+              const pDesc = String(p.description || "").toLowerCase();
+              const pHigh = Array.isArray(p.highlights) ? p.highlights.join(" ").toLowerCase() : "";
+              const pVars = [
+                ...(Array.isArray(p.colors) ? p.colors : []),
+                ...(Array.isArray(p.sizes) ? p.sizes : []),
+                ...(Array.isArray(p.ageGroups) ? p.ageGroups : [])
+              ].join(" ").toLowerCase();
+              const pQas = answeredQas.filter(qa => qa.productId === p.id);
+              const qaBlob = pQas.map(qa => `${qa.question || ""} ${qa.answer || ""}`).join(" ").toLowerCase();
+
+              let score = 0;
+              uniqueSearchTokens.forEach(t => {
+                if (pName.includes(t)) score += 10;
+                if (pCat.includes(t)) score += 6;
+                if (pBrand.includes(t) || pSku.includes(t)) score += 5;
+                if (pVars.includes(t)) score += 4;
+                if (qaBlob.includes(t)) score += 4;
+                if (pDesc.includes(t) || pHigh.includes(t)) score += 2;
+              });
+              if (Number(p.stock || 0) > 0 && score > 0) score += 1;
+              return { product: p, score, qas: pQas };
+            })
+            .filter(item => item.score > 0)
+            .sort((a, b) => b.score - a.score)
+          : [];
+
+        // If clear product match and user is NOT explicitly asking a store-wide policy question
+        if (scoredProds.length > 0 && (!isPolicyExplicit || scoredProds[0].score >= 10)) {
+          const top = scoredProds[0].product;
+          const topQas = scoredProds[0].qas;
+          const regPrice = Number(top.regularPrice || 0);
+          const curPrice = Number(top.price || 0);
+          const discPct = regPrice > curPrice && regPrice > 0 ? Math.round(((regPrice - curPrice) * 100) / regPrice) : 0;
+          const stockNum = Number(top.stock || 0);
+          const colorsStr = Array.isArray(top.colors) && top.colors.length > 0 ? top.colors.join(", ") : "";
+          const sizesStr = Array.isArray(top.sizes) && top.sizes.length > 0 ? top.sizes.join(", ") : "";
+          const agesStr = Array.isArray(top.ageGroups) && top.ageGroups.length > 0 ? top.ageGroups.join(", ") : "";
+          const topQa = topQas[0];
+
+          const lines = [
+            `🛍️ "${top.name}" সম্পর্কে বিস্তারিত তথ্য:`,
+            `• দাম: ৳${curPrice.toLocaleString()}${discPct > 0 ? ` (আগের দাম ৳${regPrice.toLocaleString()} · ${discPct}% ছাড়!)` : ""}`,
+            `• স্টক: ${stockNum > 0 ? `✅ স্টকে ${stockNum}টি আছে` : "❌ বর্তমানে স্টক শেষ"}`,
+            colorsStr ? `• 🎨 কালার: ${colorsStr}` : "",
+            (sizesStr || agesStr) ? `• 📏 সাইজ/বয়স: ${[sizesStr, agesStr].filter(Boolean).join(" | ")}` : "",
+            top.warrantyType && top.warrantyType !== "No Warranty" ? `• 🛡️ ওয়ারেন্টি: ${top.warrantyType}${top.warrantyPeriod ? ` (${top.warrantyPeriod})` : ""}` : "",
+            topQa ? `\n❓ ক্রেতার প্রশ্নোত্তর:\nপ্র: ${topQa.question}\nউ: ${topQa.answer}` : ""
+          ].filter(Boolean).join("\n");
+
           return {
             id: mkId(),
             isFromUser: false,
-            text: `ওয়ালাইকুম আসসালাম! ${storeName}-এ স্বাগতম। আজকে আপনাকে কীভাবে সাহায্য করতে পারি?\nআপনি ডেলিভারি চার্জ, রিটার্ন পলিসি, কুপন, অর্ডার ট্র্যাকিং বা পণ্যের দাম জানতে পারেন।`,
-            followUps: ["রিটার্ন ও রিফান্ড নিয়ম", "ডেলিভারি চার্জ কত?", "কুপন ও ছাড়"]
+            text: `${lines}\n\nনিচের কার্ডে ট্যাপ করে ছবি, বিস্তারিত ও সরাসরি অর্ডার করুন:`,
+            matchedProducts: scoredProds.slice(0, 3).map(s => s.product),
+            followUps: ["কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "কুপন ও ছাড়"],
+            showSupportActions: stockNum <= 0,
+            handoffQuery: `হ্যালো, আমি "${top.name}" পণ্যটি সম্পর্কে বিস্তারিত জানতে চাই।`
           };
         }
 
-        // 3. Return, Refund & Exchange
-        if (matchesAny(lower, ["রিটার্ন", "রিফান্ড", "ফেরত", "এক্সচেঞ্জ", "বদল", "পরিবর্তন", "ভাঙা", "নষ্ট", "ত্রুটি", "return", "refund", "exchange", "damage", "faulty", "broken"])) {
+        // 3. How to Order / Checkout Guide (placed BEFORE Order Tracking so "kivabe order korbo" works accurately!)
+        const isAskingHowToOrder = matchesAny(norm, [
+          "কীভাবে অর্ডার", "কিভাবে অর্ডার", "অর্ডার করব", "অর্ডার দিতে", "অর্ডার করতে", "অর্ডার নিয়ম",
+          "কিনতে চাই", "কিনব", "নিতে চাই", "কার্ট", "চেকআউট",
+          "how to order", "kivabe order", "order korbo", "order dibo", "order nite", "kinte chai", "kinbo", "checkout", "add to cart", "buy now"
+        ]) && !matchesAny(norm, ["ট্র্যাক", "কোথায়", "অবস্থা", "track", "status", "kothay"]);
+
+        if (isAskingHowToOrder) {
+          return {
+            id: mkId(),
+            isFromUser: false,
+            text: `🛒 ${storeName}-এ মাত্র ৪টি সহজ ধাপে অর্ডার করুন:\n\n` +
+              `১️⃣ পছন্দের প্রোডাক্টে ট্যাপ করে কালার, সাইজ ও পরিমাণ (QTY) বেছে নিন।\n` +
+              `২️⃣ সরাসরি অর্ডার করতে "Buy Now" অথবা একাধিক পণ্য নিতে "Add To Cart" চাপুন।\n` +
+              `৩️⃣ চেকআউট পেজে আপনার নাম, সচল মোবাইল নম্বর ও ডেলিভারি ঠিকানা লিখুন।\n` +
+              `৪️⃣ Cash on Delivery (হাতে পেয়ে টাকা) বা bKash/Nagad বেছে "Confirm Order" চাপুন—সাথে সাথেই অর্ডার ID পেয়ে যাবেন!`,
+            followUps: ["ডেলিভারি চার্জ কত?", "পেমেন্ট মাধ্যমসমূহ", "কুপন ও কম্বো অফার"]
+          };
+        }
+
+        // 4. Return, Refund & Exchange
+        if (matchesAny(norm, ["রিটার্ন", "রিফান্ড", "ফেরত", "এক্সচেঞ্জ", "বদল", "পরিবর্তন", "ভাঙা", "নষ্ট", "ত্রুটি", "ভুল পণ্য", "ছেঁড়া", "ফাটা", "return", "refund", "exchange", "ferot", "bodol", "poriborton", "damage", "faulty", "broken", "wrong", "fata", "noshto", "vanga"])) {
           const days = Number(config?.returnPolicyDays) > 0 ? Number(config.returnPolicyDays) : 7;
           return {
             id: mkId(),
             isFromUser: false,
-            text: `🔄 রিটার্ন, এক্সচেঞ্জ ও রিফান্ড নীতিমালা (${days} দিন):\n\n• ডেলিভারি পাওয়ার ${days} দিনের মধ্যে ত্রুটিপূর্ণ, ভুল বা ক্ষতিগ্রস্ত পণ্য ১০০% রিটার্ন/রিফান্ড সুবিধা পাবেন।\n• পণ্যটি অবশ্যই অব্যবহৃত থাকতে হবে এবং অরিজিনাল ট্যাগ ও প্যাকেজিং অক্ষত থাকতে হবে।\n• সাইজ বা কালার পরিবর্তনের ক্ষেত্রে আমাদের ভুল হলে ডেলিভারি চার্জ সম্পূর্ণ ফ্রি।\n• রিটার্ন যাচাইয়ের ২-৩ কর্মদিবসের মধ্যে bKash, Nagad বা ব্যাংক অ্যাকাউন্টে রিফান্ড পাঠানো হয়।`,
+            text: `🔄 রিটার্ন, এক্সচেঞ্জ ও রিফান্ড নীতিমালা (${days} দিন):\n\n` +
+              `• ডেলিভারি পাওয়ার ${days} দিনের মধ্যে ত্রুটিপূর্ণ, ভুল বা ক্ষতিগ্রস্ত পণ্য ১০০% রিটার্ন/রিফান্ড সুবিধা পাবেন।\n` +
+              `• পণ্যটি অবশ্যই অব্যবহৃত থাকতে হবে এবং অরিজিনাল ট্যাগ ও প্যাকেজিং অক্ষত থাকতে হবে।\n` +
+              `• সাইজ বা কালার পরিবর্তনের ক্ষেত্রে আমাদের ভুল হলে ডেলিভারি চার্জ সম্পূর্ণ ফ্রি।\n` +
+              `• রিটার্ন যাচাইয়ের ২-৩ কর্মদিবসের মধ্যে bKash, Nagad বা ব্যাংক অ্যাকাউন্টে রিফান্ড পাঠানো হয়।`,
             showSupportActions: true,
             handoffQuery: "হ্যালো, আমার একটি অর্ডারের রিটার্ন/এক্সচেঞ্জ সম্পর্কে সাহায্য প্রয়োজন।",
-            followUps: ["অর্ডার বাতিলের নিয়ম", "যোগাযোগ ও হটলাইন"]
+            followUps: ["অর্ডার বাতিলের নিয়ম", "যোগাযোগ ও ঠিকানা"]
           };
         }
 
-        // 4. Order Cancellation
-        if (matchesAny(lower, ["বাতিল", "ক্যানসেল", "cancel", "cancellation"])) {
+        // 5. Order Cancellation
+        if (matchesAny(norm, ["বাতিল", "ক্যানসেল", "অর্ডার অফ", "cancel", "cancellation", "batil"])) {
           return {
             id: mkId(),
             isFromUser: false,
-            text: `✖️ অর্ডার বাতিলের নিয়ম:\n\n• পার্সেল কুরিয়ারে হস্তান্তরের (Shipped) আগে যেকোনো সময় অর্ডার বাতিল করা যাবে।\n• দ্রুত বাতিল করতে অর্ডার ID সহ হটলাইন (${storePhone}) বা WhatsApp-এ যোগাযোগ করুন।`,
+            text: `✖️ অর্ডার বাতিলের নিয়ম:\n\n• পার্সেল কুরিয়ারে হস্তান্তরের (Shipped) আগে যেকোনো সময় অর্ডার বাতিল করা যাবে।\n• দ্রুত বাতিল করতে আপনার অর্ডার ID সহ "অ্যাডমিন লাইভ চ্যাট" বা হটলাইনে (${storePhone}) যোগাযোগ করুন।`,
             showSupportActions: true,
             handoffQuery: "হ্যালো, আমি আমার একটি অর্ডার বাতিল (Cancel) করতে চাচ্ছি।"
           };
         }
 
-        // 5. Order Tracking Prompt
-        if (matchesAny(lower, ["ট্র্যাক", "অর্ডার", "পার্সেল", "কোথায়", "কবে পাব", "অবস্থা", "track", "tracking", "status", "order"])) {
+        // 6. Order Tracking Prompt (targeted phrases — never hijacks "how to order")
+        if (matchesAny(norm, ["ট্র্যাক", "পার্সেল", "কোথায় আছে", "কবে পাব", "অর্ডার অবস্থা", "অর্ডারের অবস্থা", "আমার অর্ডার", "track", "tracking", "status", "parcel", "kothay", "kobe pabo", "obostha", "amar order", "my order"])) {
           return {
             id: mkId(),
             isFromUser: false,
-            text: `📦 লাইভ অর্ডার ট্র্যাকিং:\n\nআপনার অর্ডার ID (যেমন: ORD-1002), ট্র্যাকিং কোড অথবা অর্ডারের মোবাইল নম্বরটি নিচে লিখে পাঠান—সাথে সাথে স্ট্যাটাস দেখিয়ে দেব!`,
+            text: `📦 লাইভ অর্ডার ট্র্যাকিং:\n\nআপনার অর্ডার ID (যেমন: ORD-1002), কুরিয়ার ট্র্যাকিং কোড অথবা অর্ডার করার মোবাইল নম্বরটি নিচে লিখে পাঠান—সাথে সাথে স্ট্যাটাস দেখিয়ে দেব!`,
             showSupportActions: true,
-            handoffQuery: "হ্যালো সাজগোজ, আমি আমার অর্ডারের বর্তমান অবস্থা জানতে চাই।"
+            handoffQuery: "হ্যালো সাজগোজ, আমি আমার অর্ডারের বর্তমান অবস্থা জানতে চাই।",
+            followUps: ["ডেলিভারি সময় কত?", "অর্ডার বাতিলের নিয়ম"]
           };
         }
 
-        // 6. Shipping & Delivery Charges
-        if (matchesAny(lower, ["ডেলিভারি", "চার্জ", "কুরিয়ার", "শিপিং", "চাঁদপুর", "ঢাকা", "সময়", "ফ্রি ডেলিভারি", "delivery", "shipping", "courier", "fee", "express", "standard"])) {
+        // 7. Shipping & Delivery Charges
+        if (matchesAny(norm, ["ডেলিভারি", "চার্জ", "কুরিয়ার", "শিপিং", "চাঁদপুর", "ঢাকা", "কতদিন", "কত দিন", "সময় লাগে", "ফ্রি ডেলিভারি", "delivery", "shipping", "courier", "fee", "charge", "express", "standard", "steadfast", "pathao", "kotodin", "koto din", "chandpur", "dhaka", "home delivery"])) {
           const opts = Array.isArray(config?.shippingInfo?.options) ? config.shippingInfo.options : [];
           const stdOpt = opts.find(o => String(o.deliveryType || "").toLowerCase() === "standard");
           const expOpt = opts.find(o => String(o.deliveryType || "").toLowerCase() === "express");
@@ -4867,94 +5085,140 @@
           return {
             id: mkId(),
             isFromUser: false,
-            text: `🚚 ডেলিভারি চার্জ ও সময়সূচি:\n\n• চাঁদপুর জেলা: Standard ৳${chandpurStdFee} · Express ৳${expFee} (${expDays})\n• সারা দেশে ৬৪ জেলা (Standard): ৳${outsideFee} (${stdDays})${freeAbove > 0 ? `\n• 🎁 ফ্রি ডেলিভারি: ৳${freeAbove}+ টাকার Standard অর্ডারে ডেলিভারি চার্জ সম্পূর্ণ ফ্রি!` : ""}\n• ডেলিভারি ম্যানের সামনে প্যাকেট খুলে পণ্য যাচাইয়ের সুবিধা রয়েছে।`,
-            followUps: ["পেমেন্ট মাধ্যমসমূহ", "রিটার্ন ও রিফান্ড নিয়ম"]
+            text: `🚚 ডেলিভারি চার্জ ও সময়সূচি:\n\n` +
+              `• চাঁদপুর জেলা: Standard ৳${chandpurStdFee} · Express ৳${expFee} (${expDays})\n` +
+              `• সারা দেশে ৬৪ জেলা (Standard): ৳${outsideFee} (${stdDays})` +
+              `${freeAbove > 0 ? `\n• 🎁 ফ্রি ডেলিভারি: ৳${freeAbove}+ টাকার Standard অর্ডারে ডেলিভারি চার্জ সম্পূর্ণ ফ্রি!` : ""}` +
+              `\n• ডেলিভারি ম্যানের সামনে প্যাকেট খুলে পণ্য যাচাইয়ের সুবিধা রয়েছে।`,
+            followUps: ["পেমেন্ট মাধ্যম ও COD", "কীভাবে অর্ডার করব?", "রিটার্ন ও রিফান্ড পলিসি"]
           };
         }
 
-        // 7. Payment & COD
-        if (matchesAny(lower, ["পেমেন্ট", "বিকাশ", "নগদ", "রকেট", "ক্যাশ", "কার্ড", "অগ্রিম", "bkash", "nagad", "rocket", "cod", "cash", "payment", "visa", "mastercard"])) {
+        // 8. Payment, COD, Wallet & VIP Points
+        if (matchesAny(norm, ["পেমেন্ট", "বিকাশ", "নগদ", "রকেট", "ক্যাশ", "কার্ড", "অগ্রিম", "ওয়ালেট", "পয়েন্ট", "ভিআইপি", "payment", "pay", "bkash", "nagad", "rocket", "cod", "cash", "hate peye", "advance", "ogrim", "wallet", "vip", "point", "visa", "mastercard"])) {
           const f = config?.footer || {};
           const methods = [
+            f.cod !== false && "Cash on Delivery (COD - হাতে পেয়ে টাকা)",
             f.bkash !== false && "bKash",
             f.nagad !== false && "Nagad",
             f.rocket !== false && "Rocket",
-            f.cod !== false && "Cash on Delivery (COD)",
             f.visa !== false && "Visa / Mastercard"
           ].filter(Boolean).join(", ");
           return {
             id: mkId(),
             isFromUser: false,
-            text: `💳 পেমেন্ট সুবিধাসমূহ:\n\n• উপলব্ধ মাধ্যম: ${methods || "Cash on Delivery, bKash, Nagad"}\n• সারা দেশে পণ্য হাতে পেয়ে ও চেক করে ক্যাশ অন ডেলিভারিতে (COD) মূল্য পরিশোধ করতে পারবেন।`,
-            followUps: ["ডেলিভারি চার্জ কত?", "কুপন ও ছাড়"]
+            text: `💳 পেমেন্ট ও ক্যাশ অন ডেলিভারি (COD) সুবিধা:\n\n` +
+              `• উপলব্ধ মাধ্যম: ${methods || "Cash on Delivery, bKash, Nagad"}\n` +
+              `• সারা দেশে পণ্য হাতে পেয়ে ও চেক করে সম্পূর্ণ Cash on Delivery-তে মূল্য পরিশোধ করতে পারবেন।\n` +
+              `• এছাড়া রেজিস্টার্ড ক্রেতারা প্রোফাইলে সাজগোজ ওয়ালেট ও VIP রিওয়ার্ড পয়েন্ট ব্যবহার করতে পারবেন।`,
+            followUps: ["কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "কুপন ও কম্বো অফার"]
           };
         }
 
-        // 8. Coupons & B2G1
-        if (matchesAny(lower, ["কুপন", "ছাড়", "ডিসকাউন্ট", "ভাউচার", "অফার", "ফ্রি গিফট", "b2g1", "coupon", "discount", "voucher", "promo", "offer"])) {
+        // 9. Coupons, Combos, B2G1 & Spin Wheel
+        if (matchesAny(norm, ["কুপন", "ছাড়", "ডিসকাউন্ট", "ভাউচার", "অফার", "কম্বো", "ফ্রি গিফট", "ভাগ্যচাকা", "স্পিন", "b2g1", "coupon", "discount", "char", "voucher", "promo", "offer", "combo", "spin", "free gift"])) {
           const activeCoupons = (coupons || []).filter(c => c && c.active !== false && c.isActive !== false).slice(0, 5);
+          const activeCombos = (combos || []).filter(cb => cb && cb.active !== false && cb.isActive !== false).slice(0, 3);
           const b2g1Line = config?.b2g1?.enabled
             ? `\n🎁 ${config.b2g1.title}: ${config.b2g1.subtitle}`
             : "";
+          const comboLines = activeCombos.length > 0
+            ? `\n\n🎀 জনপ্রিয় কম্বো প্যাক (আলাদা কেনার চেয়ে সাশ্রয়ী):\n` + activeCombos.map(cb => `• ${cb.title} — ৳${Number(cb.comboPrice || 0).toLocaleString()}${cb.savings ? ` (৳${cb.savings} সাশ্রয়!)` : ""}`).join("\n")
+            : "";
           const text = activeCoupons.length > 0
-            ? `🏷️ বর্তমানে সক্রিয় কুপন ও বিশেষ অফারসমূহ (চেকআউটে ব্যবহার করুন):${b2g1Line}`
-            : `🎁 আমাদের স্টোরের অফার:${b2g1Line}\n• হোমপেজের ভাউচার স্ট্রিপ ও ভাগ্যচাকা স্পিন থেকে নিয়মিত বিশেষ ছাড় ও কুপন সংগ্রহ করতে পারবেন।`;
+            ? `🏷️ বর্তমানে সক্রিয় কুপন ও বিশেষ অফারসমূহ (চেকআউটে "Copy" করে ব্যবহার করুন):${b2g1Line}${comboLines}`
+            : `🎁 আমাদের স্টোরের চলমান অফার:${b2g1Line}${comboLines}\n• হোমপেজের ডিসকাউন্ট ভাউচার স্ট্রিপ ও ভাগ্যচাকা (Spin Wheel) থেকে নিয়মিত স্পেশাল ছাড় ও কুপন সংগ্রহ করতে পারবেন!`;
           return {
             id: mkId(),
             isFromUser: false,
             text,
             coupons: activeCoupons,
-            followUps: ["ডেলিভারি চার্জ কত?", "প্রোডাক্ট খুঁজুন"]
+            followUps: ["কীভাবে অর্ডার করব?", "জনপ্রিয় প্রোডাক্ট দেখুন", "ডেলিভারি চার্জ কত?"]
           };
         }
 
-        // 9. Contact, Showroom & Map
-        if (matchesAny(lower, ["যোগাযোগ", "ঠিকানা", "শোরুম", "দোকান", "ম্যাপ", "নম্বর", "ফোন", "হটলাইন", "হোয়াটসঅ্যাপ", "হোয়াটসঅ্যাপ", "ইমেইল", "contact", "address", "location", "map", "phone", "whatsapp", "email", "helpline"])) {
+        // 10. Size Guide & Quality / Authenticity
+        if (matchesAny(norm, ["সাইজ", "মাপ", "চার্ট", "ফিট", "কোয়ালিটি", "অরিজিনাল", "আসল", "নকল", "কাপড়", "রঙ উঠবে", "মান কেমন", "size", "chart", "fit", "map", "quality", "original", "authentic", "nokhol", "copy", "kapor", "fabric", "color fade"])) {
           return {
             id: mkId(),
             isFromUser: false,
-            text: `📞 যোগাযোগ ও শোরুম ঠিকানা:\n\n• হটলাইন: ${storePhone}\n• WhatsApp: ${storeWhatsapp}\n• ইমেইল: ${config?.email || "nihatfahimbd@gmail.com"}\n• ঠিকানা: ${config?.address || "Dhaka"}`,
+            text: `📏 সাইজ গাইড ও পণ্যের কোয়ালিটি নিশ্চয়তা:\n\n` +
+              `• প্রতিটি প্রোডাক্ট পেজে কালার/সাইজ বাছাইয়ের ঠিক নিচে "📏 সাইজ গাইড" বাটন রয়েছে—সেখান থেকে বুকের মাপ, লম্বা ও বয়স অনুযায়ী সঠিক সাইজ দেখে নিতে পারবেন।\n` +
+              `• আমাদের সকল শাড়ি, ড্রেস ও জুয়েলারি কোয়ালিটি চেক করে প্যাক করা হয় এবং ডেলিভারি ম্যানের সামনে দেখে নেওয়ার সুযোগ থাকে।\n` +
+              `• নির্দিষ্ট কোনো প্রোডাক্টের সাইজ বা কাপড় নিয়ে সন্দেহ থাকলে "অ্যাডমিন লাইভ চ্যাট"-এ মেসেজ দিন।`,
+            showSupportActions: true,
+            handoffQuery: "আসসালামু আলাইকুম, আমি পণ্যের সাইজ ও কোয়ালিটি সম্পর্কে জানতে চাই।",
+            followUps: ["রিটার্ন ও রিফান্ড পলিসি", "জনপ্রিয় প্রোডাক্ট দেখুন"]
+          };
+        }
+
+        // 11. Account / Login / Profile
+        if (matchesAny(norm, ["লগইন", "অ্যাকাউন্ট", "একাউন্ট", "সাইন ইন", "পাসওয়ার্ড", "প্রোফাইল", "login", "sign in", "signup", "account", "profile", "password"])) {
+          return {
+            id: mkId(),
+            isFromUser: false,
+            text: `👤 অ্যাকাউন্ট ও প্রোফাইল তথ্য:\n\n` +
+              `• আপনি কোনো অ্যাকাউন্ট ছাড়াই গেস্ট হিসেবে সরাসরি অর্ডার করতে পারবেন।\n` +
+              `• অর্ডার হিস্ট্রি, সেভড ঠিকানা, ওয়ালেট, VIP পয়েন্ট ও সরাসরি অ্যাডমিন লাইভ চ্যাট ব্যবহার করতে নিচের বারের "একাউন্ট" বাটনে ট্যাপ করে ১-ক্লিকে Google দিয়ে সাইন ইন করুন।`,
+            followUps: ["কীভাবে অর্ডার করব?", "অর্ডার ট্র্যাকিং"]
+          };
+        }
+
+        // 12. Contact, Showroom & Map
+        if (matchesAny(norm, ["যোগাযোগ", "ঠিকানা", "শোরুম", "দোকান", "ম্যাপ", "নম্বর", "নাম্বার", "ফোন", "হটলাইন", "হোয়াটসঅ্যাপ", "হোয়াটসঅ্যাপ", "ইমেইল", "কথা বলব", "অ্যাডমিন", "এডমিন", "সাপোর্ট", "contact", "jogajog", "thikana", "address", "location", "map", "phone", "number", "whatsapp", "email", "helpline", "showroom", "dokan", "shop", "admin", "support", "kotha"])) {
+          return {
+            id: mkId(),
+            isFromUser: false,
+            text: `📞 যোগাযোগ ও শোরুম ঠিকানা:\n\n` +
+              `• হটলাইন: ${storePhone}\n` +
+              `• WhatsApp: ${storeWhatsapp}\n` +
+              `• ইমেইল: ${config?.email || "nihatfahimbd@gmail.com"}\n` +
+              `• শোরুম ঠিকানা: ${config?.address || "Dhaka"}\n\n` +
+              `হোয়াটসঅ্যাপ ছাড়াই সরাসরি চ্যাট করতে নিচের "💬 অ্যাডমিন লাইভ চ্যাট" বাটনে ট্যাপ করুন।`,
             showSupportActions: true,
             showMapAction: config?.showGoogleMap !== false,
             handoffQuery: `আসসালামু আলাইকুম, আমি ${storeName} সম্পর্কে জানতে চাই।`
           };
         }
 
-        // 10. Product search
-        const activeProds = (products || []).filter(p => p && p.enabledForWeb !== false);
-        const words = lower.split(/\s+/).filter(w => w.length >= 2);
-        const matchedProds = activeProds.filter(p => {
-          const pn = String(p.name || "").toLowerCase();
-          const pc = String(p.category || "").toLowerCase();
-          return words.some(w => pn.includes(w) || pc.includes(w));
-        }).slice(0, 3);
-
-        if (matchedProds.length > 0) {
+        // 13. Greeting & Gratitude / Polite replies
+        if (matchesAny(norm, ["ধন্যবাদ", "থ্যাংকস", "থ্যাঙ্ক", "ওকে", "ঠিক আছে", "বুঝেছি", "ভালো", "thanks", "thank you", "tnx", "thnx", "ok", "okay", "thik ache", "bujhlam", "valoi"])) {
           return {
             id: mkId(),
             isFromUser: false,
-            text: "🛍️ আপনার খোঁজের সাথে মিলে যাওয়া কিছু কালেকশন (বিস্তারিত দেখতে কার্ডে ট্যাপ করুন):",
-            matchedProducts: matchedProds
+            text: `আপনাকেও অসংখ্য ধন্যবাদ! 😊 ${storeName}-এর সাথে থাকার জন্য কৃতজ্ঞতা। আর কোনো সাহায্য লাগলে যেকোনো সময় জিজ্ঞাসা করুন।`,
+            followUps: ["জনপ্রিয় প্রোডাক্ট দেখুন", "কুপন ও কম্বো অফার"]
           };
         }
 
-        if (matchesAny(lower, ["দাম", "প্রাইস", "স্টক", "শাড়ি", "জুয়েলারি", "গয়না", "আংটি", "চুড়ি", "পণ্য", "প্রোডাক্ট", "price", "stock", "saree", "jewelry", "product"])) {
+        if (matchesAny(norm, ["হাই", "হ্যালো", "সালাম", "আসসালামু", "নমস্কার", "কেমন আছেন", "hi", "hello", "hlw", "helo", "hey", "salam", "slm", "assalam", "kemon achen", "vai", "apu"])) {
           return {
             id: mkId(),
             isFromUser: false,
-            text: "🛍️ নির্দিষ্ট কোনো পণ্যের দাম বা স্টক জানতে পণ্যের নাম লিখুন (যেমন: 'শাড়ি' বা 'চুড়ি')। আমাদের জনপ্রিয় কিছু কালেকশন:",
-            matchedProducts: activeProds.slice(0, 3)
+            text: `ওয়ালাইকুম আসসালাম! ${storeName}-এ স্বাগতম 😊 আজকে আপনাকে কীভাবে সাহায্য করতে পারি?\nআপনি পণ্যের নাম লিখে দাম/সাইজ/স্টক জানতে পারেন, অথবা নিচের যেকোনো টপিক বেছে নিন:`,
+            followUps: ["কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "কুপন ও কম্বো অফার", "জনপ্রিয় প্রোডাক্ট দেখুন"]
           };
         }
 
-        // 11. Smart Fallback
+        // 14. Generic Browse Products (when user asks for "দাম", "প্রাইস", "পণ্য", "কালেকশন", "নতুন", etc. without specific keyword match)
+        if (matchesAny(norm, ["দাম", "প্রাইস", "স্টক", "পণ্য", "প্রোডাক্ট", "কালেকশন", "নতুন", "দেখান", "সব", "price", "stock", "product", "products", "collection", "new arrival", "hot sale", "item", "items"])) {
+          return {
+            id: mkId(),
+            isFromUser: false,
+            text: `🛍️ নির্দিষ্ট পণ্যের দাম, কালার, সাইজ ও স্টক জানতে পণ্যের নাম লিখুন (যেমন: "কাতান শাড়ি", "churi", "kids frock")।\nআমাদের কিছু জনপ্রিয় কালেকশন:`,
+            matchedProducts: activeProds.slice(0, 4),
+            followUps: ["কীভাবে অর্ডার করব?", "কুপন ও কম্বো অফার"]
+          };
+        }
+
+        // 15. Smart Helpful Fallback
         return {
           id: mkId(),
           isFromUser: false,
-          text: "আমি আপনার প্রশ্নটি পুরোপুরি বুঝতে পারিনি, তবে রিটার্ন পলিসি, ডেলিভারি চার্জ, পেমেন্ট, কুপন বা অর্ডার ট্র্যাকিং বিষয়ে সাথে সাথে সাহায্য করতে পারি। চাইলে নিচের বাটন থেকে সরাসরি কল বা WhatsApp করতে পারেন।",
+          text: `আমি আপনার বার্তাটি ("${q}") বুঝতে চেষ্টা করেছি, কিন্তু সরাসরি মিল পাইনি।\n\nআপনি চাইলে বাংলা বা Banglish-এ এভাবে লিখতে পারেন:\n• পণ্যের নাম: যেমন "sharee er dam koto" বা "চুড়ি আছে?"\n• তথ্য: "ডেলিভারি চার্জ", "কীভাবে অর্ডার করব", "রিটার্ন পলিসি"\n• ট্র্যাকিং: অর্ডার ID (ORD-...) বা মোবাইল নম্বর\n\nঅথবা সরাসরি আমাদের অ্যাডমিনের সাথে কথা বলুন:`,
           showSupportActions: true,
           handoffQuery: q,
-          followUps: ["রিটার্ন ও রিফান্ড নিয়ম", "ডেলিভারি চার্জ কত?", "আমার অর্ডার ট্র্যাক করুন"]
+          followUps: ["কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "জনপ্রিয় প্রোডাক্ট দেখুন"]
         };
       };
 
@@ -5185,25 +5449,41 @@
                         {/* Matched Products */}
                         {Array.isArray(msg.matchedProducts) && msg.matchedProducts.length > 0 && (
                           <div className="mt-2 space-y-1.5">
-                            {msg.matchedProducts.map(prod => (
-                              <button
-                                key={prod.id}
-                                type="button"
-                                onClick={() => {
-                                  onClose();
-                                  onSelectProduct(prod);
-                                }}
-                                className="w-full text-left bg-white rounded-xl p-2.5 border border-[#d4a574] hover:border-[#7a1c2b] flex items-center justify-between gap-2 cursor-pointer transition"
-                              >
-                                <div className="min-w-0">
-                                  <span className="font-bold text-[#2c1810] block truncate">{prod.name}</span>
-                                  <span className={`text-[10px] font-semibold ${Number(prod.stock) > 0 ? "text-emerald-700" : "text-red-600"}`}>
-                                    ৳{Number(prod.price || 0).toLocaleString()} • {Number(prod.stock) > 0 ? `স্টকে আছে (${prod.stock})` : "স্টক শেষ"}
-                                  </span>
-                                </div>
-                                <span className="text-[11px] font-black text-[#0f294a] shrink-0">দেখুন →</span>
-                              </button>
-                            ))}
+                            {msg.matchedProducts.map(prod => {
+                              const regP = Number(prod.regularPrice || 0);
+                              const curP = Number(prod.price || 0);
+                              const discP = regP > curP && regP > 0 ? Math.round(((regP - curP) * 100) / regP) : 0;
+                              return (
+                                <button
+                                  key={prod.id}
+                                  type="button"
+                                  onClick={() => {
+                                    onClose();
+                                    onSelectProduct(prod);
+                                  }}
+                                  className="w-full text-left bg-white rounded-xl p-2.5 border border-[#d4a574] hover:border-[#7a1c2b] flex items-center justify-between gap-2 cursor-pointer transition"
+                                >
+                                  <div className="min-w-0">
+                                    <span className="font-bold text-[#2c1810] block truncate">{prod.name}</span>
+                                    <div className="flex items-center flex-wrap gap-1.5 text-[10px] font-semibold">
+                                      <span className={Number(prod.stock) > 0 ? "text-emerald-700" : "text-red-600"}>
+                                        ৳{curP.toLocaleString()}
+                                      </span>
+                                      {discP > 0 && (
+                                        <span className="line-through text-gray-400">৳{regP.toLocaleString()}</span>
+                                      )}
+                                      {discP > 0 && (
+                                        <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-black">-{discP}%</span>
+                                      )}
+                                      <span className={Number(prod.stock) > 0 ? "text-emerald-700" : "text-red-600"}>
+                                        • {Number(prod.stock) > 0 ? `স্টকে আছে (${prod.stock})` : "স্টক শেষ"}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <span className="text-[11px] font-black text-[#0f294a] shrink-0">দেখুন →</span>
+                                </button>
+                              );
+                            })}
                           </div>
                         )}
 
@@ -5285,7 +5565,7 @@
                     type="text"
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
-                    placeholder="প্রশ্ন বা অর্ডার ID লিখুন..."
+                    placeholder="বাংলা বা Banglish-এ প্রশ্ন / অর্ডার ID লিখুন..."
                     className="flex-1 bg-[#fffaf5] border border-[#d4a574] rounded-full px-4 py-2 text-xs text-gray-900 placeholder-gray-500 outline-none focus:border-[#0f294a]"
                   />
                   <button
@@ -47187,6 +47467,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   const uEm = String(fbAuthUser?.email || currentUser?.email || "").toLowerCase();
                   return (uPh && oPh === uPh) || (uEm && String(o.customerEmail || "").toLowerCase() === uEm);
                 })}
+                combos={combos}
+                productQuestions={productQuestions}
               />
 
               <button

@@ -71,14 +71,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.data.model.ComboPack
 import com.example.data.model.Coupon
 import com.example.data.model.Order
 import com.example.data.model.Product
+import com.example.data.model.ProductDiscountHelper
+import com.example.data.model.ProductQuestion
 import com.example.data.model.StoreConfig
 import com.example.data.model.SupportChatFeedState
 import com.example.data.model.SupportChatMessage
@@ -118,20 +122,124 @@ data class FaqChatMessage(
 object FaqBotEngine {
 
   val quickTopics = listOf(
-    FaqQuickTopic("🔄 রিটার্ন ও রিফান্ড", "রিটার্ন ও রিফান্ড পলিসি কী?"),
+    FaqQuickTopic("🛍️ কীভাবে অর্ডার করব?", "কীভাবে অর্ডার করব?"),
     FaqQuickTopic("🚚 ডেলিভারি চার্জ", "ডেলিভারি চার্জ ও সময় কত?"),
+    FaqQuickTopic("🔄 রিটার্ন ও রিফান্ড", "রিটার্ন ও রিফান্ড পলিসি কী?"),
     FaqQuickTopic("📦 অর্ডার ট্র্যাকিং", "আমার অর্ডার ট্র্যাক করতে চাই"),
     FaqQuickTopic("💳 পেমেন্ট ও COD", "পেমেন্ট মাধ্যম ও ক্যাশ অন ডেলিভারি"),
-    FaqQuickTopic("🎁 কুপন ও ছাড়", "কুপন কোড ও বিশেষ অফার কী আছে?"),
+    FaqQuickTopic("🎁 কুপন ও কম্বো", "কুপন কোড, কম্বো ও বিশেষ অফার কী আছে?"),
+    FaqQuickTopic("📏 সাইজ ও কোয়ালিটি", "সাইজ গাইড ও পণ্যের কোয়ালিটি কেমন?"),
     FaqQuickTopic("📞 যোগাযোগ ও ঠিকানা", "শোরুম ঠিকানা ও যোগাযোগ নম্বর")
+  )
+
+  private val banglishProductSynonyms = mapOf(
+    "shari" to listOf("শাড়ি", "শাড়ি", "কাতান", "জামদানি", "সিল্ক"),
+    "sharee" to listOf("শাড়ি", "শাড়ি", "কাতান", "জামদানি", "সিল্ক"),
+    "saree" to listOf("শাড়ি", "শাড়ি", "কাতান", "জামদানি", "সিল্ক"),
+    "sari" to listOf("শাড়ি", "শাড়ি"),
+    "katan" to listOf("কাতান", "শাড়ি"),
+    "jamdani" to listOf("জামদানি", "শাড়ি"),
+    "silk" to listOf("সিল্ক"),
+    "tussar" to listOf("তসর"),
+    "jama" to listOf("থ্রি পিস", "কুর্তি", "জামা", "ড্রেস"),
+    "kamiz" to listOf("থ্রি পিস", "কামিজ", "কুর্তি"),
+    "kameez" to listOf("থ্রি পিস", "কামিজ", "কুর্তি"),
+    "kurti" to listOf("কুর্তি", "থ্রি পিস"),
+    "threepiece" to listOf("থ্রি পিস"),
+    "3piece" to listOf("থ্রি পিস"),
+    "dress" to listOf("ড্রেস", "থ্রি পিস", "গাউন"),
+    "gown" to listOf("গাউন", "ড্রেস"),
+    "churi" to listOf("চুড়ি", "চুরি", "বালা"),
+    "choori" to listOf("চুড়ি", "চুরি", "বালা"),
+    "bala" to listOf("বালা", "চুড়ি"),
+    "bangle" to listOf("চুড়ি", "বালা", "ব্রেসলেট"),
+    "bangles" to listOf("চুড়ি", "বালা"),
+    "bracelet" to listOf("ব্রেসলেট", "চুড়ি"),
+    "jhumka" to listOf("ঝুমকা", "কানের দুল", "দুল"),
+    "dul" to listOf("কানের দুল", "দুল", "ঝুমকা"),
+    "kaner" to listOf("কানের দুল"),
+    "earring" to listOf("কানের দুল", "দুল", "ঝুমকা"),
+    "earrings" to listOf("কানের দুল", "দুল", "ঝুমকা"),
+    "angti" to listOf("আংটি", "রিং"),
+    "ring" to listOf("আংটি", "রিং"),
+    "har" to listOf("হার", "নেকলেস", "চোকার"),
+    "haar" to listOf("হার", "নেকলেস", "চোকার"),
+    "necklace" to listOf("নেকলেস", "হার", "চোকার"),
+    "choker" to listOf("চোকার", "নেকলেস"),
+    "locket" to listOf("লকেট", "পেন্ডেন্ট"),
+    "jewelry" to listOf("জুয়েলারি", "গয়না"),
+    "jewellery" to listOf("জুয়েলারি", "গয়না"),
+    "goyna" to listOf("গয়না", "জুয়েলারি"),
+    "goina" to listOf("গয়না", "জুয়েলারি"),
+    "hijab" to listOf("হিজাব", "ওড়না"),
+    "orna" to listOf("ওড়না", "দোপাট্টা", "হিজাব"),
+    "dupatta" to listOf("ওড়না", "দোপাট্টা"),
+    "borka" to listOf("বোরকা", "হিজাব"),
+    "bag" to listOf("ব্যাগ", "পার্স"),
+    "purse" to listOf("পার্স", "ব্যাগ"),
+    "handbag" to listOf("হ্যান্ডব্যাগ", "ব্যাগ"),
+    "makeup" to listOf("মেকআপ", "কসমেটিক", "লিপস্টিক"),
+    "cosmetic" to listOf("কসমেটিক", "মেকআপ"),
+    "cosmetics" to listOf("কসমেটিক", "মেকআপ"),
+    "lipstick" to listOf("লিপস্টিক", "মেকআপ"),
+    "cream" to listOf("ক্রিম", "স্কিনকেয়ার"),
+    "watch" to listOf("ঘড়ি", "ওয়াচ"),
+    "ghori" to listOf("ঘড়ি"),
+    "kid" to listOf("বাচ্চা", "কিডস", "বেবি"),
+    "kids" to listOf("বাচ্চা", "কিডস", "বেবি"),
+    "baby" to listOf("বেবি", "বাচ্চা", "কিডস"),
+    "bacha" to listOf("বাচ্চা", "কিডস"),
+    "baccha" to listOf("বাচ্চা", "কিডস"),
+    "frock" to listOf("ফ্রক", "বাচ্চা"),
+    "panjabi" to listOf("পাঞ্জাবি"),
+    "punjabi" to listOf("পাঞ্জাবি"),
+    "shoe" to listOf("জুতা", "স্যান্ডেল"),
+    "shoes" to listOf("জুতা", "স্যান্ডেল"),
+    "sandal" to listOf("স্যান্ডেল", "জুতা"),
+    "juta" to listOf("জুতা"),
+    "lal" to listOf("লাল", "red"),
+    "kalo" to listOf("কালো", "black"),
+    "shada" to listOf("সাদা", "white"),
+    "sada" to listOf("সাদা", "white"),
+    "nil" to listOf("নীল", "blue"),
+    "sobuj" to listOf("সবুজ", "green"),
+    "holud" to listOf("হলুদ", "yellow"),
+    "golapi" to listOf("গোলাপি", "pink"),
+    "beguni" to listOf("বেগুনি", "purple"),
+    "komola" to listOf("কমলা", "orange"),
+    "sonali" to listOf("গোল্ডেন", "gold", "golden")
+  )
+
+  private val stopWords = setOf(
+    "ami", "amar", "amader", "apni", "apnar", "apnader", "tumi", "tomar", "ei", "eta", "ota", "shei", "aita", "oita",
+    "er", "tar", "ta", "ti", "gulo", "gulor", "koto", "kt", "dam", "daam", "price", "rate", "taka", "tk", "ki", "k",
+    "ace", "ache", "ase", "naki", "na", "lagbe", "chai", "cay", "nite", "kinte", "kinbo", "korte", "korbo", "dibo",
+    "order", "kivabe", "kemon", "details", "detail", "bistarito", "dekhao", "dekhau", "dekhte", "bolo", "bolen",
+    "size", "color", "colour", "stock", "available", "please", "pls", "vai", "bhai", "apu", "bro", "sis", "about",
+    "for", "the", "is", "in", "on", "of", "with", "this", "that", "want", "buy", "get", "how", "much", "have", "any",
+    "আমি", "আমার", "আমাদের", "আপনি", "আপনার", "আপনাদের", "এই", "এটা", "ওটা", "সেই", "এর", "টার", "টা", "টি", "গুলো",
+    "কত", "দাম", "মূল্য", "টাকা", "কি", "কী", "আছে", "নাকি", "না", "লাগবে", "চাই", "নিতে", "কিনতে", "কিনব", "করতে",
+    "করব", "দেব", "দিব", "অর্ডার", "কীভাবে", "কেমন", "বিস্তারিত", "দেখান", "দেখুন", "বলুন", "বলেন", "সাইজ", "কালার",
+    "রঙ", "স্টক", "সম্পর্কে", "জানতে", "পণ্য", "প্রোডাক্ট", "কালেকশন", "দেওয়া", "যাবে", "হবে", "নেন", "দিন"
+  )
+
+  private val policyGuardWords = listOf(
+    "রিটার্ন", "রিফান্ড", "ফেরত", "এক্সচেঞ্জ", "বদল", "ভাঙা", "নষ্ট", "ত্রুটি",
+    "বাতিল", "ক্যানসেল", "ট্র্যাক", "পার্সেল", "ডেলিভারি", "চার্জ", "কুরিয়ার", "শিপিং",
+    "পেমেন্ট", "বিকাশ", "নগদ", "রকেট", "ক্যাশ", "কুপন", "ভাউচার", "ছাড়", "কম্বো",
+    "যোগাযোগ", "ঠিকানা", "শোরুম", "ম্যাপ", "হটলাইন", "লগইন", "অ্যাকাউন্ট", "পাসওয়ার্ড",
+    "return", "refund", "exchange", "damage", "broken", "cancel", "track", "tracking",
+    "parcel", "delivery", "shipping", "courier", "payment", "bkash", "nagad", "rocket",
+    "cod", "coupon", "voucher", "discount", "combo", "contact", "address", "showroom",
+    "map", "helpline", "whatsapp", "login", "account", "password"
   )
 
   fun welcomeMessage(config: StoreConfig): FaqChatMessage {
     return FaqChatMessage(
       isFromUser = false,
-      text = "আসসালামু আলাইকুম! আমি ${config.storeName}-এর ১০০% ফ্রি ও আনলিমিটেড স্মার্ট সহায়িকা। " +
-        "রিটার্ন পলিসি, ডেলিভারি চার্জ, অর্ডার ট্র্যাকিং বা কুপন সম্পর্কে নিচের বাটনে ট্যাপ করুন অথবা সরাসরি প্রশ্ন লিখুন।",
-      followUps = listOf("রিটার্ন ও রিফান্ড", "অর্ডার ট্র্যাকিং", "সক্রিয় কুপন দেখুন")
+      text = "আসসালামু আলাইকুম! আমি ${config.storeName}-এর ১০০% ফ্রি স্মার্ট সহায়িকা 🤖\n" +
+        "বাংলা বা Banglish-এ যেকোনো প্রশ্ন লিখতে পারেন—যেমন: \"শাড়ির দাম কত?\", \"delivary charge koto\", \"kivabe order korbo\" অথবা আপনার অর্ডার ID (ORD-...)। সরাসরি কথা বলতে উপরের \"💬 লাইভ অ্যাডমিন চ্যাট\" ট্যাবে যান।",
+      followUps = listOf("কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "কুপন ও কম্বো অফার", "অর্ডার ট্র্যাকিং")
     )
   }
 
@@ -140,7 +248,9 @@ object FaqBotEngine {
     config: StoreConfig,
     orders: List<Order>,
     coupons: List<Coupon>,
-    products: List<Product>
+    products: List<Product>,
+    combos: List<ComboPack> = emptyList(),
+    productQuestions: List<ProductQuestion> = emptyList()
   ): FaqChatMessage {
     val q = rawQuery.trim()
     val lower = q.lowercase()
@@ -148,15 +258,29 @@ object FaqBotEngine {
     if (q.isEmpty()) {
       return FaqChatMessage(
         isFromUser = false,
-        text = "অনুগ্রহ করে আপনার প্রশ্নটি লিখুন অথবা উপরের দ্রুত বাটনগুলো থেকে একটি বিষয় বেছে নিন।"
+        text = "অনুগ্রহ করে বাংলা বা Banglish-এ আপনার প্রশ্নটি লিখুন অথবা উপরের দ্রুত বাটনগুলো থেকে একটি বিষয় বেছে নিন।"
       )
     }
 
-    // 1. Direct Order ID / Tracking Code / Phone Lookup
+    val norm = lower
+      .replace(Regex("[^\\u0980-\\u09FFa-z0-9\\s#-]"), " ")
+      .replace(Regex("\\s+"), " ")
+      .trim()
+      .replace(Regex("\\b(delivary|deliveri|dilivery|delevary|dilivary)\\b"), "delivery")
+      .replace(Regex("\\b(cupon|copon|kupn|kupon)\\b"), "coupon")
+      .replace(Regex("\\b(cansel|kancel|cencel|cancle)\\b"), "cancel")
+      .replace(Regex("\\b(trak|traking|treck)\\b"), "track")
+      .replace(Regex("\\b(pyment|peyment|peiment)\\b"), "payment")
+      .replace(Regex("\\b(charj|chrg|crg)\\b"), "charge")
+      .replace(Regex("\\b(kivabe|kibhabe|kemne|ki vabe)\\b"), "kivabe")
+      .replace(Regex("\\b(ofar|offar|ofr)\\b"), "offer")
+
+    // 1. Direct Order ID / Tracking Code / Phone Lookup (ignore prices/sizes)
     val normalizedDigits = q.replace(Regex("[^0-9]"), "")
-    val looksLikeOrderLookup = lower.contains("ord-") ||
-      lower.contains("trk") ||
-      (normalizedDigits.length >= 6 && !lower.contains("টাকা") && !lower.contains("দাম"))
+    val hasPriceOrSizeUnit = matchesAny(norm, listOf("টাকা", "দাম", "taka", "tk", "size", "সাইজ", "বছর", "yrs", "age"))
+    val looksLikeOrderLookup = norm.contains("ord-") ||
+      norm.contains("trk") ||
+      (normalizedDigits.length >= 6 && !hasPriceOrSizeUnit)
 
     if (looksLikeOrderLookup) {
       val matched = orders.filter { ord ->
@@ -171,29 +295,119 @@ object FaqBotEngine {
           text = "আপনার তথ্যের সাথে মিলে যাওয়া ${matched.size}টি অর্ডারের বর্তমান অবস্থান নিচে দেওয়া হলো:",
           matchedOrders = matched,
           showSupportActions = true,
-          handoffQuery = "আমার অর্ডার #${matched.first().id} সম্পর্কে জানতে চাই।"
+          handoffQuery = "আমার অর্ডার #${matched.first().id} সম্পর্কে জানতে চাই।",
+          followUps = listOf("অর্ডার বাতিলের নিয়ম", "রিটার্ন ও রিফান্ড পলিসি")
         )
       }
       return FaqChatMessage(
         isFromUser = false,
-        text = "\"$q\" দিয়ে কোনো অর্ডার পাওয়া যায়নি। সঠিক অর্ডার ID (যেমন ORD-1002) অথবা অর্ডার করার মোবাইল নম্বরটি আবার যাচাই করুন।",
+        text = "\"$q\" দিয়ে কোনো অর্ডার পাওয়া যায়নি। সঠিক অর্ডার ID (যেমন ORD-1002) অথবা অর্ডার করার মোবাইল নম্বরটি আবার যাচাই করুন কিংবা লাইভ চ্যাটে আমাদের জানান।",
         showSupportActions = true,
-        handoffQuery = "হ্যালো, আমি আমার অর্ডার ($q) ট্র্যাক করতে চাই।"
+        handoffQuery = "হ্যালো, আমি আমার অর্ডার ($q) ট্র্যাক করতে চাই।",
+        followUps = listOf("ডেলিভারি সময় কত?", "যোগাযোগ ও ঠিকানা")
       )
     }
 
-    // 2. Greeting
-    if (matchesAny(lower, listOf("হাই", "হ্যালো", "সালাম", "আসসালামু", "নমস্কার", "hi", "hello", "hey", "salam"))) {
+    // 2. Bilingual Catalog & Q&A Intelligence (check product intent BEFORE order prompt so "ei sharee order korbo" shows product)
+    val isPolicyExplicit = matchesAny(norm, policyGuardWords)
+    val rawTokens = norm.split(Regex("\\s+")).filter { it.length >= 2 && !stopWords.contains(it) && !policyGuardWords.contains(it) }
+    val expandedTokens = buildSet {
+      rawTokens.forEach { tok ->
+        add(tok)
+        banglishProductSynonyms[tok]?.forEach { syn -> add(syn.lowercase()) }
+      }
+    }
+
+    val activeProducts = products.filter { !it.isDraft && it.enabledForWeb }
+    val answeredQas = productQuestions.filter { it.isVisible && it.answer.isNotBlank() }
+
+    data class ScoredProduct(val product: Product, val score: Int, val qas: List<ProductQuestion>)
+
+    val scoredProducts = if (expandedTokens.isNotEmpty()) {
+      activeProducts.map { p ->
+        val pName = p.name.lowercase()
+        val pCat = p.category.lowercase()
+        val pBrand = p.brand.lowercase()
+        val pSku = p.sku.lowercase()
+        val pDesc = p.description.lowercase()
+        val pHigh = p.highlights.joinToString(" ").lowercase()
+        val pVars = (p.colors + p.sizes + p.ageGroups).joinToString(" ").lowercase()
+        val pQas = answeredQas.filter { it.productId == p.id }
+        val qaBlob = pQas.joinToString(" ") { "${it.question} ${it.answer}" }.lowercase()
+
+        var score = 0
+        expandedTokens.forEach { t ->
+          if (pName.contains(t)) score += 10
+          if (pCat.contains(t)) score += 6
+          if (pBrand.contains(t) || pSku.contains(t)) score += 5
+          if (pVars.contains(t)) score += 4
+          if (qaBlob.contains(t)) score += 4
+          if (pDesc.contains(t) || pHigh.contains(t)) score += 2
+        }
+        if (p.stock > 0 && score > 0) score += 1
+        ScoredProduct(p, score, pQas)
+      }
+        .filter { it.score > 0 }
+        .sortedByDescending { it.score }
+    } else emptyList()
+
+    if (scoredProducts.isNotEmpty() && (!isPolicyExplicit || scoredProducts.first().score >= 10)) {
+      val top = scoredProducts.first().product
+      val topQa = scoredProducts.first().qas.firstOrNull()
+      val discPct = ProductDiscountHelper.effectiveDiscountPercent(top)
+      val colorsStr = top.colors.joinToString(", ")
+      val sizesStr = top.sizes.joinToString(", ")
+      val agesStr = top.ageGroups.joinToString(", ")
+      val sizeAgeLine = listOf(sizesStr, agesStr).filter { it.isNotBlank() }.joinToString(" | ")
+
+      val lines = buildList {
+        add("🛍️ \"${top.name}\" সম্পর্কে বিস্তারিত তথ্য:")
+        add("• দাম: ৳${top.price}${if (discPct > 0 && top.regularPrice > top.price) " (আগের দাম ৳${top.regularPrice} · $discPct% ছাড়!)" else ""}")
+        add("• স্টক: ${if (top.stock > 0) "✅ স্টকে ${top.stock}টি আছে" else "❌ বর্তমানে স্টক শেষ"}")
+        if (colorsStr.isNotBlank()) add("• 🎨 কালার: $colorsStr")
+        if (sizeAgeLine.isNotBlank()) add("• 📏 সাইজ/বয়স: $sizeAgeLine")
+        if (top.warrantyType.isNotBlank() && top.warrantyType != "No Warranty") {
+          add("• 🛡️ ওয়ারেন্টি: ${top.warrantyType}${if (top.warrantyPeriod.isNotBlank()) " (${top.warrantyPeriod})" else ""}")
+        }
+        if (topQa != null) {
+          add("\n❓ ক্রেতার প্রশ্নোত্তর:\nপ্র: ${topQa.question}\nউ: ${topQa.answer}")
+        }
+      }.joinToString("\n")
+
       return FaqChatMessage(
         isFromUser = false,
-        text = "ওয়ালাইকুম আসসালাম! ${config.storeName}-এ স্বাগতম। আজকে আপনাকে কীভাবে সাহায্য করতে পারি? " +
-          "আপনি ডেলিভারি চার্জ, রিটার্ন/এক্সচেঞ্জ পলিসি, কুপন বা পণ্যের দাম সম্পর্কে জানতে পারেন।",
-        followUps = listOf("রিটার্ন ও রিফান্ড নিয়ম", "ডেলিভারি চার্জ কত?", "কুপন ও ছাড়")
+        text = "$lines\n\nনিচের কার্ডে ট্যাপ করে ছবি, বিস্তারিত ও সরাসরি অর্ডার করুন:",
+        matchedProducts = scoredProducts.take(3).map { it.product },
+        followUps = listOf("কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "কুপন ও কম্বো অফার"),
+        showSupportActions = top.stock <= 0,
+        handoffQuery = "হ্যালো, আমি \"${top.name}\" পণ্যটি সম্পর্কে বিস্তারিত জানতে চাই।"
       )
     }
 
-    // 3. Return, Refund & Exchange
-    if (matchesAny(lower, listOf("রিটার্ন", "রিফান্ড", "ফেরত", "এক্সচেঞ্জ", "বদল", "পরিবর্তন", "ভাঙা", "নষ্ট", "ত্রুটি", "return", "refund", "exchange", "damage", "faulty", "broken"))) {
+    // 3. How to Order / Checkout Guide (BEFORE Order Tracking prompt)
+    val isAskingHowToOrder = matchesAny(
+      norm,
+      listOf(
+        "কীভাবে অর্ডার", "কিভাবে অর্ডার", "অর্ডার করব", "অর্ডার দিতে", "অর্ডার করতে", "অর্ডার নিয়ম",
+        "কিনতে চাই", "কিনব", "নিতে চাই", "কার্ট", "চেকআউট",
+        "how to order", "kivabe order", "order korbo", "order dibo", "order nite", "kinte chai", "kinbo", "checkout", "add to cart", "buy now"
+      )
+    ) && !matchesAny(norm, listOf("ট্র্যাক", "কোথায়", "অবস্থা", "track", "status", "kothay"))
+
+    if (isAskingHowToOrder) {
+      return FaqChatMessage(
+        isFromUser = false,
+        text = "🛒 ${config.storeName}-এ মাত্র ৪টি সহজ ধাপে অর্ডার করুন:\n\n" +
+          "১️⃣ পছন্দের প্রোডাক্টে ট্যাপ করে কালার, সাইজ ও পরিমাণ (QTY) বেছে নিন।\n" +
+          "২️⃣ সরাসরি অর্ডার করতে \"Buy Now\" অথবা একাধিক পণ্য নিতে \"Add To Cart\" চাপুন।\n" +
+          "৩️⃣ চেকআউট পেজে আপনার নাম, সচল মোবাইল নম্বর ও ডেলিভারি ঠিকানা লিখুন।\n" +
+          "৪️⃣ Cash on Delivery (হাতে পেয়ে টাকা) বা bKash/Nagad বেছে \"Confirm Order\" চাপুন—সাথে সাথেই অর্ডার ID পেয়ে যাবেন!",
+        followUps = listOf("ডেলিভারি চার্জ কত?", "পেমেন্ট মাধ্যমসমূহ", "কুপন ও কম্বো অফার")
+      )
+    }
+
+    // 4. Return, Refund & Exchange
+    if (matchesAny(norm, listOf("রিটার্ন", "রিফান্ড", "ফেরত", "এক্সচেঞ্জ", "বদল", "পরিবর্তন", "ভাঙা", "নষ্ট", "ত্রুটি", "ভুল পণ্য", "ছেঁড়া", "ফাটা", "return", "refund", "exchange", "ferot", "bodol", "poriborton", "damage", "faulty", "broken", "wrong", "fata", "noshto", "vanga"))) {
       val days = if (config.returnPolicyDays > 0) config.returnPolicyDays else 7
       return FaqChatMessage(
         isFromUser = false,
@@ -204,35 +418,36 @@ object FaqBotEngine {
           "• রিটার্ন যাচাইয়ের ২-৩ কর্মদিবসের মধ্যে bKash, Nagad বা ব্যাংক অ্যাকাউন্টে রিফান্ড পাঠানো হয়।",
         showSupportActions = true,
         handoffQuery = "হ্যালো, আমার একটি অর্ডারের রিটার্ন/এক্সচেঞ্জ সম্পর্কে সাহায্য প্রয়োজন।",
-        followUps = listOf("অর্ডার বাতিলের নিয়ম", "যোগাযোগ ও হটলাইন")
+        followUps = listOf("অর্ডার বাতিলের নিয়ম", "যোগাযোগ ও ঠিকানা")
       )
     }
 
-    // 4. Order Cancellation
-    if (matchesAny(lower, listOf("বাতিল", "ক্যানসেল", "cancel", "cancellation"))) {
+    // 5. Order Cancellation
+    if (matchesAny(norm, listOf("বাতিল", "ক্যানসেল", "অর্ডার অফ", "cancel", "cancellation", "batil"))) {
       return FaqChatMessage(
         isFromUser = false,
         text = "✖️ অর্ডার বাতিলের নিয়ম:\n\n" +
           "• পার্সেল কুরিয়ারে হস্তান্তরের (Shipped) আগে যেকোনো সময় আপনার অর্ডারটি বাতিল করা যাবে।\n" +
-          "• দ্রুত অর্ডার বাতিল করতে আপনার অর্ডার ID সহ আমাদের হটলাইন (${config.phone}) বা WhatsApp-এ মেসেজ দিন।",
+          "• দ্রুত অর্ডার বাতিল করতে আপনার অর্ডার ID সহ লাইভ চ্যাটে মেসেজ দিন অথবা হটলাইনে (${config.phone}) যোগাযোগ করুন।",
         showSupportActions = true,
         handoffQuery = "হ্যালো, আমি আমার একটি অর্ডার বাতিল (Cancel) করতে চাচ্ছি।"
       )
     }
 
-    // 5. Order Tracking Prompt
-    if (matchesAny(lower, listOf("ট্র্যাক", "অর্ডার", "পার্সেল", "কোথায়", "কবে পাব", "অবস্থা", "track", "tracking", "status", "order"))) {
+    // 6. Order Tracking Prompt (targeted phrases only)
+    if (matchesAny(norm, listOf("ট্র্যাক", "পার্সেল", "কোথায় আছে", "কবে পাব", "অর্ডার অবস্থা", "অর্ডারের অবস্থা", "আমার অর্ডার", "track", "tracking", "status", "parcel", "kothay", "kobe pabo", "obostha", "amar order", "my order"))) {
       return FaqChatMessage(
         isFromUser = false,
         text = "📦 লাইভ অর্ডার ট্র্যাকিং:\n\n" +
           "আপনার অর্ডার ID (যেমন: ORD-1002), কুরিয়ার ট্র্যাকিং কোড অথবা অর্ডারের মোবাইল নম্বরটি নিচে লিখে পাঠান—আমি সাথে সাথে অর্ডারের অবস্থা দেখিয়ে দেব!",
         showSupportActions = true,
-        handoffQuery = "হ্যালো সাজগোজ, আমি আমার অর্ডারের বর্তমান অবস্থা জানতে চাই।"
+        handoffQuery = "হ্যালো সাজগোজ, আমি আমার অর্ডারের বর্তমান অবস্থা জানতে চাই।",
+        followUps = listOf("ডেলিভারি সময় কত?", "অর্ডার বাতিলের নিয়ম")
       )
     }
 
-    // 6. Shipping & Delivery Charges
-    if (matchesAny(lower, listOf("ডেলিভারি", "চার্জ", "কুরিয়ার", "শিপিং", "চাঁদপুর", "ঢাকা", "সময়", "ফ্রি ডেলিভারি", "delivery", "shipping", "courier", "fee", "express", "standard"))) {
+    // 7. Shipping & Delivery Charges
+    if (matchesAny(norm, listOf("ডেলিভারি", "চার্জ", "কুরিয়ার", "শিপিং", "চাঁদপুর", "ঢাকা", "কতদিন", "কত দিন", "সময় লাগে", "ফ্রি ডেলিভারি", "delivery", "shipping", "courier", "fee", "charge", "express", "standard", "steadfast", "pathao", "kotodin", "koto din", "chandpur", "dhaka", "home delivery"))) {
       val stdOpt = config.shippingInfo.options.firstOrNull { it.deliveryType.equals("Standard", ignoreCase = true) }
       val expOpt = config.shippingInfo.options.firstOrNull { it.deliveryType.equals("Express", ignoreCase = true) }
       val chandpurStdFee = config.shippingInfo.chandpurStandardFee
@@ -249,99 +464,138 @@ object FaqBotEngine {
           "• সারা বাংলাদেশে ৬৪ জেলা (Standard): ৳$outsideFee ($stdDays)\n" +
           (if (freeAbove > 0) "• 🎁 ফ্রি ডেলিভারি: ৳$freeAbove+ টাকার Standard অর্ডারে ডেলিভারি চার্জ সম্পূর্ণ ফ্রি!\n" else "") +
           "• ডেলিভারি ম্যানের সামনে প্যাকেট খুলে পণ্য যাচাই করার সুবিধা রয়েছে।",
-        followUps = listOf("পেমেন্ট মাধ্যমসমূহ", "রিটার্ন ও রিফান্ড নিয়ম")
+        followUps = listOf("পেমেন্ট মাধ্যমসমূহ", "কীভাবে অর্ডার করব?", "রিটার্ন ও রিফান্ড পলিসি")
       )
     }
 
-    // 7. Payment & COD
-    if (matchesAny(lower, listOf("পেমেন্ট", "বিকাশ", "নগদ", "রকেট", "ক্যাশ", "কার্ড", "অগ্রিম", "bkash", "nagad", "rocket", "cod", "cash", "payment", "visa", "mastercard"))) {
+    // 8. Payment, COD, Wallet & VIP Points
+    if (matchesAny(norm, listOf("পেমেন্ট", "বিকাশ", "নগদ", "রকেট", "ক্যাশ", "কার্ড", "অগ্রিম", "ওয়ালেট", "পয়েন্ট", "ভিআইপি", "payment", "pay", "bkash", "nagad", "rocket", "cod", "cash", "hate peye", "advance", "ogrim", "wallet", "vip", "point", "visa", "mastercard"))) {
       val methods = listOfNotNull(
+        if (config.codEnabled) "Cash on Delivery (COD - হাতে পেয়ে টাকা)" else null,
         if (config.bkashEnabled) "bKash" else null,
         if (config.nagadEnabled) "Nagad" else null,
         if (config.rocketEnabled) "Rocket" else null,
-        if (config.codEnabled) "Cash on Delivery (COD)" else null,
         if (config.visaEnabled) "Visa / Mastercard" else null
       ).joinToString(", ")
 
       return FaqChatMessage(
         isFromUser = false,
-        text = "💳 পেমেন্ট সুবিধাসমূহ:\n\n" +
+        text = "💳 পেমেন্ট ও ক্যাশ অন ডেলিভারি (COD) সুবিধা:\n\n" +
           "• আমাদের স্টোরে উপলব্ধ মাধ্যম: ${methods.ifBlank { "Cash on Delivery, bKash, Nagad" }}\n" +
-          "• সারা দেশে পণ্য হাতে পেয়ে ও চেক করে ক্যাশ অন ডেলিভারিতে (COD) মূল্য পরিশোধ করতে পারবেন।",
-        followUps = listOf("ডেলিভারি চার্জ কত?", "কুপন ও ছাড়")
+          "• সারা দেশে পণ্য হাতে পেয়ে ও চেক করে সম্পূর্ণ Cash on Delivery-তে মূল্য পরিশোধ করতে পারবেন।\n" +
+          "• এছাড়া রেজিস্টার্ড ক্রেতারা প্রোফাইলে সাজগোজ ওয়ালেট ও VIP রিওয়ার্ড পয়েন্ট ব্যবহার করতে পারবেন।",
+        followUps = listOf("কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "কুপন ও কম্বো অফার")
       )
     }
 
-    // 8. Coupons, Vouchers, B2G1 & Discounts
-    if (matchesAny(lower, listOf("কুপন", "ছাড়", "ডিসকাউন্ট", "ভাউচার", "অফার", "ফ্রি গিফট", "b2g1", "coupon", "discount", "voucher", "promo", "offer"))) {
+    // 9. Coupons, Combos, B2G1 & Discounts
+    if (matchesAny(norm, listOf("কুপন", "ছাড়", "ডিসকাউন্ট", "ভাউচার", "অফার", "কম্বো", "ফ্রি গিফট", "ভাগ্যচাকা", "স্পিন", "b2g1", "coupon", "discount", "char", "voucher", "promo", "offer", "combo", "spin", "free gift"))) {
       val activeCoupons = coupons.filter { it.isActive }.take(5)
+      val activeCombos = combos.filter { it.isActive }.take(3)
       val b2g1Line = if (config.b2g1.enabled) {
         "\n🎁 ${config.b2g1.title}: ${config.b2g1.subtitle}"
-      } else {
-        ""
-      }
+      } else ""
+      val comboLines = if (activeCombos.isNotEmpty()) {
+        "\n\n🎀 জনপ্রিয় কম্বো প্যাক (আলাদা কেনার চেয়ে সাশ্রয়ী):\n" +
+          activeCombos.joinToString("\n") { cb ->
+            "• ${cb.title} — ৳${cb.comboPrice}${if (cb.savings > 0) " (৳${cb.savings} সাশ্রয়!)" else ""}"
+          }
+      } else ""
+
       val text = if (activeCoupons.isNotEmpty()) {
-        "🏷️ বর্তমানে সক্রিয় কুপন ও বিশেষ অফারসমূহ (চেকআউটে ব্যবহার করুন):$b2g1Line"
+        "🏷️ বর্তমানে সক্রিয় কুপন ও বিশেষ অফারসমূহ (চেকআউটে \"কপি\" করে ব্যবহার করুন):$b2g1Line$comboLines"
       } else {
-        "🎁 আমাদের স্টোরের অফার:$b2g1Line\n• ডিসকাউন্ট ভাউচার স্ট্রিপ ও ভাগ্যচাকা স্পিন থেকে নিয়মিত বিশেষ ছাড় ও কুপন সংগ্রহ করতে পারবেন।"
+        "🎁 আমাদের স্টোরের চলমান অফার:$b2g1Line$comboLines\n• ডিসকাউন্ট ভাউচার সেন্টার ও ভাগ্যচাকা (Spin Wheel) থেকে নিয়মিত স্পেশাল ছাড় ও কুপন সংগ্রহ করতে পারবেন!"
       }
       return FaqChatMessage(
         isFromUser = false,
         text = text,
         coupons = activeCoupons,
-        followUps = listOf("ডেলিভারি চার্জ কত?", "প্রোডাক্ট খুঁজুন")
+        followUps = listOf("কীভাবে অর্ডার করব?", "জনপ্রিয় প্রোডাক্ট দেখুন", "ডেলিভারি চার্জ কত?")
       )
     }
 
-    // 9. Contact, Showroom Address & Map
-    if (matchesAny(lower, listOf("যোগাযোগ", "ঠিকানা", "শোরুম", "দোকান", "ম্যাপ", "নম্বর", "ফোন", "হটলাইন", "হোয়াটসঅ্যাপ", "ইমেইল", "contact", "address", "location", "map", "phone", "whatsapp", "email", "helpline"))) {
+    // 10. Size Guide & Quality / Authenticity
+    if (matchesAny(norm, listOf("সাইজ", "মাপ", "চার্ট", "ফিট", "কোয়ালিটি", "অরিজিনাল", "আসল", "নকল", "কাপড়", "রঙ উঠবে", "মান কেমন", "size", "chart", "fit", "map", "quality", "original", "authentic", "nokhol", "copy", "kapor", "fabric", "color fade"))) {
+      return FaqChatMessage(
+        isFromUser = false,
+        text = "📏 সাইজ গাইড ও পণ্যের কোয়ালিটি নিশ্চয়তা:\n\n" +
+          "• প্রতিটি প্রোডাক্ট পেজে কালার/সাইজ বাছাইয়ের ঠিক নিচে \"📏 সাইজ গাইড\" বাটন রয়েছে—সেখান থেকে বুকের মাপ, লম্বা ও বয়স অনুযায়ী সঠিক সাইজ দেখে নিতে পারবেন।\n" +
+          "• আমাদের সকল শাড়ি, ড্রেস ও জুয়েলারি কোয়ালিটি চেক করে প্যাক করা হয় এবং ডেলিভারি ম্যানের সামনে দেখে নেওয়ার সুযোগ থাকে।\n" +
+          "• নির্দিষ্ট কোনো প্রোডাক্টের সাইজ বা কাপড় নিয়ে সন্দেহ থাকলে \"লাইভ চ্যাট\"-এ মেসেজ দিন।",
+        showSupportActions = true,
+        handoffQuery = "আসসালামু আলাইকুম, আমি পণ্যের সাইজ ও কোয়ালিটি সম্পর্কে জানতে চাই।",
+        followUps = listOf("রিটার্ন ও রিফান্ড পলিসি", "জনপ্রিয় প্রোডাক্ট দেখুন")
+      )
+    }
+
+    // 11. Account / Login / Profile
+    if (matchesAny(norm, listOf("লগইন", "অ্যাকাউন্ট", "একাউন্ট", "সাইন ইন", "পাসওয়ার্ড", "প্রোফাইল", "login", "sign in", "signup", "account", "profile", "password"))) {
+      return FaqChatMessage(
+        isFromUser = false,
+        text = "👤 অ্যাকাউন্ট ও প্রোফাইল তথ্য:\n\n" +
+          "• আপনি কোনো অ্যাকাউন্ট ছাড়াই সরাসরি অর্ডার করতে পারবেন।\n" +
+          "• অর্ডার হিস্ট্রি, সেভড ঠিকানা, ওয়ালেট, VIP পয়েন্ট ও সরাসরি অ্যাডমিন লাইভ চ্যাট ব্যবহার করতে নিচের বারের \"একাউন্ট\" ট্যাবে ১-ক্লিকে Google দিয়ে সাইন ইন করুন।",
+        followUps = listOf("কীভাবে অর্ডার করব?", "অর্ডার ট্র্যাকিং")
+      )
+    }
+
+    // 12. Contact, Showroom Address & Map
+    if (matchesAny(norm, listOf("যোগাযোগ", "ঠিকানা", "শোরুম", "দোকান", "ম্যাপ", "নম্বর", "নাম্বার", "ফোন", "হটলাইন", "হোয়াটসঅ্যাপ", "ইমেইল", "কথা বলব", "অ্যাডমিন", "এডমিন", "সাপোর্ট", "contact", "jogajog", "thikana", "address", "location", "map", "phone", "number", "whatsapp", "email", "helpline", "showroom", "dokan", "shop", "admin", "support", "kotha"))) {
       return FaqChatMessage(
         isFromUser = false,
         text = "📞 যোগাযোগ ও শোরুম ঠিকানা:\n\n" +
           "• হটলাইন: ${config.phone}\n" +
           "• WhatsApp: ${config.whatsapp}\n" +
           "• ইমেইল: ${config.email}\n" +
-          "• ঠিকানা: ${config.address}",
+          "• শোরুম ঠিকানা: ${config.address}\n\n" +
+          "হোয়াটসঅ্যাপ ছাড়াই সরাসরি চ্যাট করতে নিচের \"💬 লাইভ চ্যাট\" বাটনে ট্যাপ করুন।",
         showSupportActions = true,
         showMapAction = config.showGoogleMap,
         handoffQuery = "আসসালামু আলাইকুম, আমি ${config.storeName} সম্পর্কে জানতে চাই।"
       )
     }
 
-    // 10. Product Price / Stock Lookup
-    val activeProducts = products.filter { !it.isDraft && it.enabledForWeb }
-    val matchingProducts = activeProducts.filter { p ->
-      val pName = p.name.lowercase()
-      val pCat = p.category.lowercase()
-      val words = lower.split(Regex("\\s+")).filter { it.length >= 2 }
-      words.any { w -> pName.contains(w) || pCat.contains(w) }
-    }.take(3)
-
-    if (matchingProducts.isNotEmpty()) {
+    // 13. Greeting & Gratitude
+    if (matchesAny(norm, listOf("ধন্যবাদ", "থ্যাংকস", "থ্যাঙ্ক", "ওকে", "ঠিক আছে", "বুঝেছি", "ভালো", "thanks", "thank you", "tnx", "thnx", "ok", "okay", "thik ache", "bujhlam", "valoi"))) {
       return FaqChatMessage(
         isFromUser = false,
-        text = "🛍️ আপনার খোঁজের সাথে মিলে যাওয়া কিছু কালেকশন (বিস্তারিত দেখতে কার্ডে ট্যাপ করুন):",
-        matchedProducts = matchingProducts
+        text = "আপনাকেও অসংখ্য ধন্যবাদ! 😊 ${config.storeName}-এর সাথে থাকার জন্য কৃতজ্ঞতা। আর কোনো সাহায্য লাগলে যেকোনো সময় জিজ্ঞাসা করুন।",
+        followUps = listOf("জনপ্রিয় প্রোডাক্ট দেখুন", "কুপন ও কম্বো অফার")
       )
     }
 
-    if (matchesAny(lower, listOf("দাম", "প্রাইস", "স্টক", "শাড়ি", "জুয়েলারি", "গয়না", "আংটি", "চুড়ি", "পণ্য", "প্রোডাক্ট", "price", "stock", "saree", "jewelry", "product"))) {
-      val sample = activeProducts.take(3)
+    if (matchesAny(norm, listOf("হাই", "হ্যালো", "সালাম", "আসসালামু", "নমস্কার", "কেমন আছেন", "hi", "hello", "hlw", "helo", "hey", "salam", "slm", "assalam", "kemon achen", "vai", "apu"))) {
       return FaqChatMessage(
         isFromUser = false,
-        text = "🛍️ নির্দিষ্ট কোনো পণ্যের দাম বা স্টক জানতে পণ্যের নাম লিখুন (যেমন: 'শাড়ি' বা 'চুড়ি')। আমাদের কিছু জনপ্রিয় কালেকশন:",
-        matchedProducts = sample
+        text = "ওয়ালাইকুম আসসালাম! ${config.storeName}-এ স্বাগতম 😊 আজকে আপনাকে কীভাবে সাহায্য করতে পারি?\n" +
+          "আপনি পণ্যের নাম লিখে দাম/সাইজ/স্টক জানতে পারেন, অথবা নিচের যেকোনো টপিক বেছে নিন:",
+        followUps = listOf("কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "কুপন ও কম্বো অফার", "জনপ্রিয় প্রোডাক্ট দেখুন")
       )
     }
 
-    // 11. Smart Fallback
+    // 14. Generic Product Browse
+    if (matchesAny(norm, listOf("দাম", "প্রাইস", "স্টক", "পণ্য", "প্রোডাক্ট", "কালেকশন", "নতুন", "দেখান", "সব", "price", "stock", "product", "products", "collection", "new arrival", "hot sale", "item", "items"))) {
+      return FaqChatMessage(
+        isFromUser = false,
+        text = "🛍️ নির্দিষ্ট পণ্যের দাম, কালার, সাইজ ও স্টক জানতে পণ্যের নাম লিখুন (যেমন: \"কাতান শাড়ি\", \"churi\", \"kids frock\")।\nআমাদের কিছু জনপ্রিয় কালেকশন:",
+        matchedProducts = activeProducts.take(4),
+        followUps = listOf("কীভাবে অর্ডার করব?", "কুপন ও কম্বো অফার")
+      )
+    }
+
+    // 15. Smart Helpful Fallback
     return FaqChatMessage(
       isFromUser = false,
-      text = "আমি আপনার প্রশ্নটি পুরোপুরি বুঝতে পারিনি, তবে রিটার্ন পলিসি, ডেলিভারি চার্জ, পেমেন্ট, কুপন বা অর্ডার ট্র্যাকিং বিষয়ে সাথে সাথে সাহায্য করতে পারি। " +
-        "চাইলে নিচের বাটনে ট্যাপ করে সরাসরি আমাদের কাস্টমার কেয়ারে কথা বলতে পারেন।",
+      text = "আমি আপনার বার্তাটি (\"$q\") বুঝতে চেষ্টা করেছি, কিন্তু সরাসরি মিল পাইনি।\n\n" +
+        "আপনি চাইলে বাংলা বা Banglish-এ এভাবে লিখতে পারেন:\n" +
+        "• পণ্যের নাম: যেমন \"sharee er dam koto\" বা \"চুড়ি আছে?\"\n" +
+        "• তথ্য: \"ডেলিভারি চার্জ\", \"কীভাবে অর্ডার করব\", \"রিটার্ন পলিসি\"\n" +
+        "• ট্র্যাকিং: অর্ডার ID (ORD-...) বা মোবাইল নম্বর\n\n" +
+        "অথবা সরাসরি আমাদের অ্যাডমিনের সাথে কথা বলুন:",
       showSupportActions = true,
       handoffQuery = q,
-      followUps = listOf("রিটার্ন ও রিফান্ড নিয়ম", "ডেলিভারি চার্জ কত?", "আমার অর্ডার ট্র্যাক করুন")
+      followUps = listOf("কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "জনপ্রিয় প্রোডাক্ট দেখুন")
     )
   }
 
@@ -360,6 +614,8 @@ fun FreeFaqChatbotDialog(
   onProductClick: (Product) -> Unit,
   onOpenStoreMap: () -> Unit,
   onOpenShopping: () -> Unit = {},
+  combos: List<ComboPack> = emptyList(),
+  productQuestions: List<ProductQuestion> = emptyList(),
   authUser: AuthUserSummary? = null,
   isAuthBusy: Boolean = false,
   supportThreadState: SupportChatFeedState<SupportChatThread?> = SupportChatFeedState.Idle,
@@ -394,7 +650,9 @@ fun FreeFaqChatbotDialog(
       config = config,
       orders = orders,
       coupons = coupons,
-      products = products
+      products = products,
+      combos = combos,
+      productQuestions = productQuestions
     )
     messages.add(botReply)
     inputText = ""
@@ -915,12 +1173,44 @@ fun FreeFaqChatbotDialog(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                           )
-                          Text(
-                            text = "৳${prod.price} • ${if (prod.stock > 0) "স্টকে আছে (${prod.stock})" else "স্টক শেষ"}",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (prod.stock > 0) AccentGreen else RoyalMaroon
-                          )
+                          val discPct = ProductDiscountHelper.effectiveDiscountPercent(prod)
+                          Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                          ) {
+                            Text(
+                              text = "৳${prod.price}",
+                              fontSize = 11.5.sp,
+                              fontWeight = FontWeight.SemiBold,
+                              color = if (prod.stock > 0) AccentGreen else RoyalMaroon
+                            )
+                            if (discPct > 0 && prod.regularPrice > prod.price) {
+                              Text(
+                                text = "৳${prod.regularPrice}",
+                                fontSize = 10.5.sp,
+                                textDecoration = TextDecoration.LineThrough,
+                                color = SlateTextSecondary
+                              )
+                              Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = Color(0xFFFFE4E6)
+                              ) {
+                                Text(
+                                  text = "-$discPct%",
+                                  fontSize = 9.5.sp,
+                                  fontWeight = FontWeight.Black,
+                                  color = Color(0xFFBE123C),
+                                  modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                )
+                              }
+                            }
+                            Text(
+                              text = "• ${if (prod.stock > 0) "স্টকে (${prod.stock})" else "স্টক শেষ"}",
+                              fontSize = 11.sp,
+                              fontWeight = FontWeight.SemiBold,
+                              color = if (prod.stock > 0) AccentGreen else RoyalMaroon
+                            )
+                          }
                         }
                         Text(
                           text = "দেখুন →",
@@ -1055,9 +1345,11 @@ fun FreeFaqChatbotDialog(
             onValueChange = { inputText = it },
             placeholder = {
               Text(
-                text = "প্রশ্ন বা অর্ডার ID লিখুন...",
-                fontSize = 13.sp,
-                color = SlateTextSecondary
+                text = "বাংলা বা Banglish-এ প্রশ্ন / অর্ডার ID লিখুন...",
+                fontSize = 12.5.sp,
+                color = SlateTextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
               )
             },
             singleLine = true,

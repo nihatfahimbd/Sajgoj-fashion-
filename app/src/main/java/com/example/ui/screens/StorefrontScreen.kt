@@ -85,6 +85,7 @@ import com.example.data.model.HomePageConfig
 import com.example.data.model.HomeSectionConfig
 import com.example.data.model.Order
 import com.example.data.model.Product
+import com.example.data.model.ProductQuestion
 import com.example.data.model.ReelItem
 import com.example.data.model.StoreConfig
 import com.example.data.model.StoreDesignConfig
@@ -149,6 +150,7 @@ fun StorefrontScreen(
   combos: List<ComboPack> = emptyList(),
   orders: List<Order> = emptyList(),
   coupons: List<Coupon> = emptyList(),
+  productQuestions: List<ProductQuestion> = emptyList(),
   cartItemCount: Int = 0,
   cartItems: List<CartItem> = emptyList(),
   selectedCategory: String = "All",
@@ -1042,6 +1044,8 @@ fun StorefrontScreen(
         orders = orders,
         coupons = coupons,
         products = products,
+        combos = combos,
+        productQuestions = productQuestions,
         onProductClick = { prod ->
           showFaqChatbot = false
           onProductClick(prod)
