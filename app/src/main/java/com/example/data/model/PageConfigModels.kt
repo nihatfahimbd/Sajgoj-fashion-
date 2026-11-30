@@ -121,6 +121,7 @@ data class AddProductPageConfig(
   val draftBtnText: String = "#F97316",
   val draftBtnBorder: String = "#F97316",
   val fontFamily: String = "Sans Serif",
+  val apNormalFontV1: Boolean = true,
   val headingSize: Int = 17,
   val labelSize: Int = 14,
   val labelBold: Boolean = true,
@@ -406,6 +407,7 @@ object PageConfigJson {
       put("draftBtnText", a.draftBtnText)
       put("draftBtnBorder", a.draftBtnBorder)
       put("fontFamily", a.fontFamily)
+      put("apNormalFontV1", a.apNormalFontV1)
       put("headingSize", a.headingSize)
       put("labelSize", a.labelSize)
       put("labelBold", a.labelBold)
@@ -708,7 +710,13 @@ object PageConfigJson {
         draftBtnBg = aObj.optString("draftBtnBg", defA.draftBtnBg),
         draftBtnText = aObj.optString("draftBtnText", defA.draftBtnText),
         draftBtnBorder = aObj.optString("draftBtnBorder", defA.draftBtnBorder),
-        fontFamily = aObj.optString("fontFamily", defA.fontFamily),
+        fontFamily = run {
+          val rawF = aObj.optString("fontFamily", defA.fontFamily)
+          val normDone = aObj.optBoolean("apNormalFontV1", false)
+          val serifFonts = setOf("serif", "playfair display", "noto serif bengali", "tiro bangla")
+          if (!normDone && serifFonts.contains(rawF.trim().lowercase())) defA.fontFamily else rawF
+        },
+        apNormalFontV1 = true,
         headingSize = aObj.optInt("headingSize", defA.headingSize).coerceIn(12, 26),
         labelSize = aObj.optInt("labelSize", defA.labelSize).coerceIn(10, 22),
         labelBold = aObj.optBoolean("labelBold", defA.labelBold),

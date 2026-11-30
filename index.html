@@ -2168,6 +2168,7 @@
           draftBtnText: "#f97316",
           draftBtnBorder: "#f97316",
           fontFamily: "Hind Siliguri",
+          apNormalFontV1: true,
           headingSize: 17,
           labelSize: 14,
           labelBold: true,
@@ -2615,17 +2616,26 @@
             ? rPg.detailPage.hiddenSections
             : (Array.isArray(bPg.detailPage?.hiddenSections) ? bPg.detailPage.hiddenSections : defPg.detailPage.hiddenSections)
         },
-        addProductPage: {
-          ...defPg.addProductPage,
-          ...(bPg.addProductPage || {}),
-          ...(rPg.addProductPage || {}),
-          blockOrder: Array.isArray(rPg.addProductPage?.blockOrder) && rPg.addProductPage.blockOrder.length > 0
-            ? rPg.addProductPage.blockOrder
-            : (Array.isArray(bPg.addProductPage?.blockOrder) && bPg.addProductPage.blockOrder.length > 0 ? bPg.addProductPage.blockOrder : defPg.addProductPage.blockOrder),
-          hiddenBlocks: Array.isArray(rPg.addProductPage?.hiddenBlocks)
-            ? rPg.addProductPage.hiddenBlocks
-            : (Array.isArray(bPg.addProductPage?.hiddenBlocks) ? bPg.addProductPage.hiddenBlocks : defPg.addProductPage.hiddenBlocks)
-        },
+        addProductPage: (() => {
+          const mergedAp = {
+            ...defPg.addProductPage,
+            ...(bPg.addProductPage || {}),
+            ...(rPg.addProductPage || {}),
+            blockOrder: Array.isArray(rPg.addProductPage?.blockOrder) && rPg.addProductPage.blockOrder.length > 0
+              ? rPg.addProductPage.blockOrder
+              : (Array.isArray(bPg.addProductPage?.blockOrder) && bPg.addProductPage.blockOrder.length > 0 ? bPg.addProductPage.blockOrder : defPg.addProductPage.blockOrder),
+            hiddenBlocks: Array.isArray(rPg.addProductPage?.hiddenBlocks)
+              ? rPg.addProductPage.hiddenBlocks
+              : (Array.isArray(bPg.addProductPage?.hiddenBlocks) ? bPg.addProductPage.hiddenBlocks : defPg.addProductPage.hiddenBlocks)
+          };
+          const hasV1 = Boolean(rPg.addProductPage?.apNormalFontV1 || bPg.addProductPage?.apNormalFontV1);
+          const serifFonts = ["Playfair Display", "Noto Serif Bengali", "Tiro Bangla", "Serif"];
+          if (!hasV1 && serifFonts.includes(mergedAp.fontFamily)) {
+            mergedAp.fontFamily = "Hind Siliguri";
+          }
+          mergedAp.apNormalFontV1 = true;
+          return mergedAp;
+        })(),
         master: {
           ...defPg.master,
           ...(bPg.master || {}),
@@ -17992,14 +18002,16 @@
 
       const getFontStack = (fontName) => {
         const map = {
-          "Hind Siliguri": "'Hind Siliguri', sans-serif",
+          "Hind Siliguri": "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+          "Sans Serif": "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+          "Default": "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
           "Noto Sans Bengali": "'Noto Sans Bengali', 'Hind Siliguri', sans-serif",
           "Noto Serif Bengali": "'Noto Serif Bengali', serif",
           "Tiro Bangla": "'Tiro Bangla', serif",
           "Poppins": "'Poppins', 'Hind Siliguri', sans-serif",
           "Playfair Display": "'Playfair Display', 'Noto Serif Bengali', serif"
         };
-        return map[fontName] || "'Hind Siliguri', sans-serif";
+        return map[fontName] || "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif";
       };
 
       const getShadowCss = (shadowKey) => {
@@ -18013,6 +18025,20 @@
       const getResolvedPageConfig = () => {
         const defPg = initialStoreConfig.pageConfig;
         const curPg = config?.pageConfig || {};
+        const apResolved = {
+          ...defPg.addProductPage,
+          ...(curPg.addProductPage || {}),
+          blockOrder: Array.isArray(curPg.addProductPage?.blockOrder) && curPg.addProductPage.blockOrder.length > 0
+            ? curPg.addProductPage.blockOrder
+            : defPg.addProductPage.blockOrder,
+          hiddenBlocks: Array.isArray(curPg.addProductPage?.hiddenBlocks)
+            ? curPg.addProductPage.hiddenBlocks
+            : defPg.addProductPage.hiddenBlocks
+        };
+        const serifFonts = ["Playfair Display", "Noto Serif Bengali", "Tiro Bangla", "Serif"];
+        if (!curPg.addProductPage?.apNormalFontV1 && serifFonts.includes(apResolved.fontFamily)) {
+          apResolved.fontFamily = "Hind Siliguri";
+        }
         return {
           detailPage: {
             ...defPg.detailPage,
@@ -18024,16 +18050,7 @@
               ? curPg.detailPage.hiddenSections
               : defPg.detailPage.hiddenSections
           },
-          addProductPage: {
-            ...defPg.addProductPage,
-            ...(curPg.addProductPage || {}),
-            blockOrder: Array.isArray(curPg.addProductPage?.blockOrder) && curPg.addProductPage.blockOrder.length > 0
-              ? curPg.addProductPage.blockOrder
-              : defPg.addProductPage.blockOrder,
-            hiddenBlocks: Array.isArray(curPg.addProductPage?.hiddenBlocks)
-              ? curPg.addProductPage.hiddenBlocks
-              : defPg.addProductPage.hiddenBlocks
-          },
+          addProductPage: apResolved,
           master: {
             ...defPg.master,
             ...(curPg.master || {})
@@ -18088,7 +18105,8 @@
           const mergedSection = {
             ...(defPg[sectionKey] || {}),
             ...(prevPg[sectionKey] || {}),
-            ...patch
+            ...patch,
+            ...(sectionKey === "addProductPage" ? { apNormalFontV1: true } : {})
           };
           const next = {
             ...prev,
@@ -20429,7 +20447,16 @@
                   {pageConfigGroup === "typography" && (
                     <div className="space-y-3">
                       <div className="bg-black/45 p-3.5 rounded-2xl border border-white/10 space-y-2">
-                        <label className="block text-xs font-bold text-amber-200">ফন্ট ফ্যামিলি (Font Family)</label>
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <label className="block text-xs font-bold text-amber-200">ফন্ট ফ্যামিলি (Font Family)</label>
+                          <button
+                            type="button"
+                            onClick={() => updatePageConfigSection("addProductPage", { fontFamily: "Hind Siliguri" })}
+                            className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 cursor-pointer"
+                          >
+                            ↺ নরমাল ফন্ট (Hind Siliguri)
+                          </button>
+                        </div>
                         <select
                           value={ap.fontFamily || "Hind Siliguri"}
                           onChange={(e) => updatePageConfigSection("addProductPage", { fontFamily: e.target.value })}
@@ -24308,7 +24335,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
         const pHeadingSize = Math.max(13, Math.min(28, Number(pp.headingSize ?? 18)));
         const pBodySize = Math.max(11, Math.min(18, Number(pp.bodySize ?? 13)));
         const pBtnSize = Math.max(10, Math.min(18, Number(pp.buttonSize ?? 12)));
-        const pFont = pp.fontFamily || "Hind Siliguri";
+        const pFont = getFontStack(pp.fontFamily || "Hind Siliguri");
 
         const triggerProfileCustomAction = (actionType, customUrl = "") => {
           const act = String(actionType || "none").toLowerCase();
@@ -45156,34 +45183,34 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                 {/* BODY: EITHER SUB-EDITOR OR MAIN SERIALIZED SELLER FORM */}
                 {productFormSubEditor ? (
-                  <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#F4F6F9]">
+                  <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-4 bg-[#F4F6F9]">
                     {/* SUB-EDITOR: URL IMPORT & DIRECT IMAGE LINK */}
                     {productFormSubEditor === "url" && (
                       <div className="space-y-3">
-                        <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+                        <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 space-y-3">
                           <label className="text-xs font-extrabold text-slate-800 block">যেকোনো প্রোডাক্ট ওয়েবসাইট লিংক থেকে অটো-ফেচ</label>
-                          <div className="flex gap-2">
+                          <div className="flex gap-2 min-w-0">
                             <input
                               type="url"
                               value={externalLinkInput}
                               onChange={(e) => setExternalLinkInput(e.target.value)}
                               placeholder="https://... (Daraz / অন্য সাইটের প্রোডাক্ট লিংক)"
-                              className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 outline-none focus:border-[#f97316]"
+                              className="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs text-slate-900 outline-none focus:border-[#f97316]"
                             />
                             <button
                               type="button"
                               disabled={isFetchingUrl}
                               onClick={() => fetchProductFromUrl(externalLinkInput)}
-                              className="bg-[#f97316] hover:bg-[#ea580c] text-white px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50"
+                              className="bg-[#f97316] hover:bg-[#ea580c] text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
                             >
                               {isFetchingUrl ? "⏳..." : "ফেচ করুন"}
                             </button>
                           </div>
                         </div>
 
-                        <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+                        <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 space-y-3">
                           <label className="text-xs font-extrabold text-slate-800 block">সরাসরি ছবির URL গ্যালারিতে যোগ করুন (যত খুশি)</label>
-                          <div className="flex gap-2">
+                          <div className="flex gap-2 min-w-0">
                             <input
                               type="url"
                               value={imageUrlInput}
@@ -45192,12 +45219,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 setImgLoadStatus("idle");
                               }}
                               placeholder="https://.../product.jpg"
-                              className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 outline-none focus:border-[#f97316]"
+                              className="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs text-slate-900 outline-none focus:border-[#f97316]"
                             />
                             <button
                               type="button"
                               onClick={() => addImageToGallery(imageUrlInput)}
-                              className="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer"
+                              className="bg-slate-900 hover:bg-slate-800 text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
                             >
                               + যোগ করুন
                             </button>
@@ -45267,13 +45294,13 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         </div>
                         <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-2">
                           <label className="text-xs font-extrabold text-slate-700 block">অন্যান্য কাস্টম ব্র্যান্ড</label>
-                          <div className="flex gap-2">
+                          <div className="flex gap-2 min-w-0">
                             <input
                               type="text"
                               value={productSubCustomBrand}
                               onChange={(e) => setProductSubCustomBrand(e.target.value)}
                               placeholder="ব্র্যান্ডের নাম লিখুন..."
-                              className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#f97316]"
+                              className="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#f97316]"
                             />
                             <button
                               type="button"
@@ -45283,7 +45310,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 setProductForm(prev => ({ ...prev, brand: b }));
                                 setProductSubCustomBrand("");
                               }}
-                              className="bg-[#f97316] text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                              className="bg-[#f97316] text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer"
                             >
                               সেট
                             </button>
@@ -45682,7 +45709,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 </div>
 
                                 {/* Add custom option */}
-                                <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex gap-2">
+                                <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex gap-2 min-w-0">
                                   <input
                                     type="text"
                                     value={variantPickerCustomInput}
@@ -45706,7 +45733,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                       }
                                     }}
                                     placeholder={`নতুন ${variantPickerType} লিখুন...`}
-                                    className="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#f97316]"
+                                    className="flex-1 min-w-0 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#f97316]"
                                   />
                                   <button
                                     type="button"
@@ -45724,7 +45751,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                       });
                                       setVariantPickerCustomInput("");
                                     }}
-                                    className="bg-[#f97316] text-white px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                                    className="bg-[#f97316] text-white px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer"
                                   >
                                     + Add
                                   </button>
@@ -45812,7 +45839,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       return (
                         <div className="space-y-3 pb-4">
                           {/* Top Utility Bar: View/Hide Special Price Settings & Bulk Edit */}
-                          <div className="flex items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-2xl border border-slate-200">
+                          <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-2xl border border-slate-200">
                             <button
                               type="button"
                               onClick={() => setVariantShowSpecialSettings(prev => !prev)}
@@ -45908,20 +45935,20 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                     {/* Special Price Periods */}
                                     <div className="px-4 py-2.5 space-y-1.5" style={{ borderBottom: `${apBorderW} solid ${ap.tableBorderColor || "#f1f5f9"}` }}>
                                       <span className="text-xs font-bold block" style={{ color: ap.tableTextColor || ap.labelTextColor }}>Special Price Periods</span>
-                                      <div className="grid grid-cols-2 gap-2">
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                         <input
                                           type="date"
                                           value={v.specialPriceStart || ""}
                                           onChange={(e) => updateVarField(v.id, { specialPriceStart: e.target.value })}
                                           style={apInputStyle}
-                                          className="rounded-lg px-2 py-1 text-[11px] outline-none"
+                                          className="w-full min-w-0 rounded-lg px-2 py-1 text-[11px] outline-none"
                                         />
                                         <input
                                           type="date"
                                           value={v.specialPriceEnd || ""}
                                           onChange={(e) => updateVarField(v.id, { specialPriceEnd: e.target.value })}
                                           style={apInputStyle}
-                                          className="rounded-lg px-2 py-1 text-[11px] outline-none"
+                                          className="w-full min-w-0 rounded-lg px-2 py-1 text-[11px] outline-none"
                                         />
                                       </div>
                                     </div>
@@ -46053,26 +46080,26 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                     {/* SUB-EDITOR: SHIPPING INFORMATION */}
                     {productFormSubEditor === "shipping" && (
-                      <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3.5">
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
+                      <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 space-y-3.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="min-w-0">
                             <label className="text-xs font-bold text-slate-700 block mb-1">Package Weight (kg) *</label>
                             <input
                               type="text"
                               value={productForm.shippingWeightKg || ""}
                               onChange={(e) => setProductForm(prev => ({ ...prev, shippingWeightKg: e.target.value }))}
                               placeholder="0.5"
-                              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#f97316]"
+                              className="w-full min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#f97316]"
                             />
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <label className="text-xs font-bold text-slate-700 block mb-1">Dimensions (L×W×H cm)</label>
                             <input
                               type="text"
                               value={productForm.shippingDimensions || ""}
                               onChange={(e) => setProductForm(prev => ({ ...prev, shippingDimensions: e.target.value }))}
                               placeholder="25x18x5"
-                              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#f97316]"
+                              className="w-full min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#f97316]"
                             />
                           </div>
                         </div>
@@ -46217,7 +46244,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     {productFormSubEditor === "highlights" && (
                       <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
                         <label className="text-xs font-extrabold text-slate-800 block">প্রোডাক্ট হাইলাইটস / মূল পয়েন্টসমূহ *</label>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 min-w-0">
                           <input
                             type="text"
                             value={productSubHighlightInput}
@@ -46233,7 +46260,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               }
                             }}
                             placeholder="একটি পয়েন্ট লিখুন (যেমন: ১০০% কটন ফেব্রিক)..."
-                            className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs outline-none focus:border-[#f97316]"
+                            className="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs outline-none focus:border-[#f97316]"
                           />
                           <button
                             type="button"
@@ -46243,7 +46270,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               setProductForm(prev => ({ ...prev, highlights: [...(prev.highlights || []), t] }));
                               setProductSubHighlightInput("");
                             }}
-                            className="bg-[#f97316] text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                            className="bg-[#f97316] text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer"
                           >
                             + যোগ
                           </button>
@@ -46301,20 +46328,20 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     )}
                   </div>
                 ) : (
-                  <div className="flex-1 overflow-y-auto p-3 sm:p-4 flex flex-col gap-3" style={{ backgroundColor: ap.pageBgColor }}>
+                  <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 flex flex-col gap-3" style={{ backgroundColor: ap.pageBgColor }}>
                     {/* BLOCK 1: IMAGE + NAME + CATEGORY + VIDEO */}
                     {!(ap.hiddenBlocks || []).includes("media_identity") && (
-                    <div style={{ ...apCardStyle, order: Math.max(0, (ap.blockOrder || []).indexOf("media_identity")) }} className="overflow-hidden divide-y divide-slate-100">
+                    <div style={{ ...apCardStyle, order: Math.max(0, (ap.blockOrder || []).indexOf("media_identity")) }} className="shrink-0 w-full overflow-hidden divide-y divide-slate-100">
                       {/* 1. Product Image (Unlimited + Main Photo & Small Gallery Strip Below) * */}
                       <div className="p-3.5 sm:p-4 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span style={apLabelStyle}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span style={apLabelStyle} className="min-w-0">
                             {ap.imageLabel || "Product Image"} ({(productForm.images || []).length}টি) <span className="text-red-500">*</span>
                           </span>
                           <button
                             type="button"
                             onClick={() => setProductFormSubEditor("url")}
-                            className="text-[11px] font-bold text-[#f97316] hover:underline cursor-pointer"
+                            className="text-[11px] font-bold text-[#f97316] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                           >
                             + URL লিংক
                           </button>
@@ -46344,7 +46371,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           <div className="space-y-2.5">
                             {/* Selected Main Image on Top */}
                             <div className="flex items-start gap-3">
-                              <div className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-2xl overflow-hidden border-2 border-[#f97316] bg-slate-50 shadow-sm shrink-0">
+                              <div className="relative w-28 h-28 sm:w-40 sm:h-40 rounded-2xl overflow-hidden border-2 border-[#f97316] bg-slate-50 shadow-sm shrink-0">
                                 <img
                                   src={productForm.images[0]}
                                   alt="Main Product"
@@ -46363,13 +46390,13 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   ✕
                                 </button>
                               </div>
-                              <div className="text-[11px] text-slate-500 space-y-1 pt-1">
+                              <div className="flex-1 min-w-0 text-[11px] text-slate-500 space-y-1 pt-0.5">
                                 <p className="font-bold text-slate-700">মেইন ছবি নির্বাচিত</p>
-                                <p>নিচের গ্যালারির যেকোনো ছোট ছবিতে ক্লিক করে সেটিকে মেইন ছবি বানাতে পারবেন।</p>
+                                <p className="leading-snug">নিচের গ্যালারির যেকোনো ছোট ছবিতে ক্লিক করে সেটিকে মেইন ছবি বানাতে পারবেন।</p>
                                 <button
                                   type="button"
                                   onClick={() => productImgFileRef.current?.click()}
-                                  className="mt-1 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-50 text-[#ea580c] border border-orange-200 font-bold text-[11px] hover:bg-orange-100 cursor-pointer"
+                                  className="mt-1 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-50 text-[#ea580c] border border-orange-200 font-bold text-[11px] hover:bg-orange-100 whitespace-nowrap cursor-pointer"
                                 >
                                   <span>+</span>
                                   <span>আরও ছবি যোগ করুন</span>
@@ -46476,18 +46503,18 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <button
                         type="button"
                         onClick={() => setProductFormSubEditor("category")}
-                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-black/5 transition cursor-pointer"
+                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 transition cursor-pointer"
                       >
-                        <span style={apLabelStyle} className="shrink-0">
+                        <span style={apLabelStyle} className="min-w-0 leading-snug">
                           {ap.categoryLabel || "Category"} <span className="text-red-500">*</span>
                         </span>
-                        <span className="text-sm font-medium truncate flex items-center gap-1" style={{ color: ap.subTextColor }}>
-                          <span>
+                        <span className="text-sm font-medium shrink-0 max-w-[52%] flex items-center justify-end gap-1" style={{ color: ap.subTextColor }}>
+                          <span className="truncate">
                             {productForm.subCategory
                               ? `${productForm.category || "শাড়ি"} > ${productForm.subCategory}`
                               : (productForm.category || "শাড়ি")}
                           </span>
-                          <span className="font-bold text-base">›</span>
+                          <span className="font-bold text-base shrink-0">›</span>
                         </span>
                       </button>
 
@@ -46606,17 +46633,17 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                     {/* BLOCK 2: BRAND + ATTRIBUTES */}
                     {!(ap.hiddenBlocks || []).includes("details_specs") && (
-                    <div style={{ ...apCardStyle, order: Math.max(0, (ap.blockOrder || []).indexOf("details_specs")) }} className="overflow-hidden divide-y divide-slate-100">
+                    <div style={{ ...apCardStyle, order: Math.max(0, (ap.blockOrder || []).indexOf("details_specs")) }} className="shrink-0 w-full overflow-hidden divide-y divide-slate-100">
                       {/* 5. Brand */}
                       <button
                         type="button"
                         onClick={() => setProductFormSubEditor("brand")}
-                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between hover:bg-black/5 transition cursor-pointer"
+                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 transition cursor-pointer"
                       >
-                        <span style={apLabelStyle}>{ap.brandLabel || "Brand"}</span>
-                        <span className="text-sm font-medium flex items-center gap-1" style={{ color: ap.subTextColor }}>
-                          <span>{productForm.brand || "No Brand"}</span>
-                          <span className="font-bold text-base">›</span>
+                        <span style={apLabelStyle} className="min-w-0 leading-snug">{ap.brandLabel || "Brand"}</span>
+                        <span className="text-sm font-medium shrink-0 max-w-[52%] flex items-center justify-end gap-1" style={{ color: ap.subTextColor }}>
+                          <span className="truncate">{productForm.brand || "No Brand"}</span>
+                          <span className="font-bold text-base shrink-0">›</span>
                         </span>
                       </button>
 
@@ -46624,16 +46651,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <button
                         type="button"
                         onClick={() => setProductFormSubEditor("attributes")}
-                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between hover:bg-black/5 transition cursor-pointer"
+                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 transition cursor-pointer"
                       >
-                        <span style={apLabelStyle}>{ap.attributesLabel || "Attributes"}</span>
-                        <span className="text-sm font-medium flex items-center gap-1" style={{ color: ap.subTextColor }}>
+                        <span style={apLabelStyle} className="min-w-0 leading-snug">{ap.attributesLabel || "Attributes"}</span>
+                        <span className="text-sm font-medium shrink-0 flex items-center gap-1" style={{ color: ap.subTextColor }}>
                           <span>
                             {Object.keys(productForm.attributes || {}).length > 0
                               ? `${Object.keys(productForm.attributes).length} Set`
                               : "Set"}
                           </span>
-                          <span className="font-bold text-base">›</span>
+                          <span className="font-bold text-base shrink-0">›</span>
                         </span>
                       </button>
                     </div>
@@ -46646,8 +46673,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       const hasVars = varsCount > 0;
                       const hasAnyVarSelections = hasVars || (productForm.colors?.length || 0) > 0 || (productForm.sizes?.length || 0) > 0 || (productForm.ageGroups?.length || 0) > 0;
                       return (
-                        <div style={{ order: Math.max(0, (ap.blockOrder || []).indexOf("variants_pricing")) }} className="flex flex-col gap-3">
-                          <div style={apCardStyle} className="overflow-hidden">
+                        <div style={{ order: Math.max(0, (ap.blockOrder || []).indexOf("variants_pricing")) }} className="shrink-0 w-full flex flex-col gap-3">
+                          <div style={apCardStyle} className="shrink-0 w-full overflow-hidden">
                             <button
                               type="button"
                               onClick={() => {
@@ -46656,10 +46683,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 setVariantPickerType(null);
                                 setProductFormSubEditor("variants");
                               }}
-                              className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between hover:bg-black/5 transition cursor-pointer"
+                              className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 transition cursor-pointer"
                             >
-                              <div className="text-left">
-                                <span style={apLabelStyle} className="block">
+                              <div className="text-left min-w-0 flex-1">
+                                <span style={apLabelStyle} className="block leading-snug">
                                   {ap.variantsLabel || "Variants"} <span className="text-red-500">*</span>
                                 </span>
                                 {!hasAnyVarSelections ? (
@@ -46674,28 +46701,28 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   </span>
                                 )}
                               </div>
-                              <span className="text-sm font-medium flex items-center gap-1" style={{ color: ap.subTextColor }}>
+                              <span className="text-sm font-medium shrink-0 flex items-center gap-1 whitespace-nowrap" style={{ color: ap.subTextColor }}>
                                 <span>{hasVars ? `${varsCount} Variations` : "Add Variations"}</span>
-                                <span className="font-bold text-base">›</span>
+                                <span className="font-bold text-base shrink-0">›</span>
                               </span>
                             </button>
                           </div>
 
                           {/* BLOCK 4: PRICE + STOCK + AVAILABILITY + SPECIAL PRICE + PERIODS */}
-                          <div style={apCardStyle} className="overflow-hidden divide-y divide-slate-100">
+                          <div style={apCardStyle} className="shrink-0 w-full overflow-hidden divide-y divide-slate-100">
                             {/* 8. Price(BDT) * */}
                             {hasVars ? (
                               <button
                                 type="button"
                                 onClick={() => setProductFormSubEditor("variant_details")}
-                                className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-black/5 cursor-pointer"
+                                className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 cursor-pointer"
                               >
-                                <span style={apLabelStyle}>
+                                <span style={apLabelStyle} className="min-w-0 leading-snug">
                                   {ap.priceLabel || "Price(BDT)"} <span className="text-red-500">*</span>
                                 </span>
-                                <span className="text-sm font-bold flex items-center gap-1" style={{ color: ap.labelTextColor }}>
+                                <span className="text-sm font-bold shrink-0 flex items-center gap-1 whitespace-nowrap" style={{ color: ap.labelTextColor }}>
                                   <span>{varSum.minRegularPrice > 0 ? `${varSum.minRegularPrice} BDT` : "Set Price"}</span>
-                                  <span className="font-bold text-base" style={{ color: ap.subTextColor }}>›</span>
+                                  <span className="font-bold text-base shrink-0" style={{ color: ap.subTextColor }}>›</span>
                                 </span>
                               </button>
                             ) : (
@@ -46919,16 +46946,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   <button
                                     type="button"
                                     onClick={() => setProductFormSubEditor("special_period")}
-                                    className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between hover:bg-black/5 transition cursor-pointer"
+                                    className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 transition cursor-pointer"
                                   >
-                                    <span style={apLabelStyle}>Special Price Periods</span>
-                                    <span className="text-sm font-medium flex items-center gap-1" style={{ color: ap.subTextColor }}>
-                                      <span>
+                                    <span style={apLabelStyle} className="min-w-0 leading-snug">Special Price Periods</span>
+                                    <span className="text-sm font-medium shrink-0 max-w-[52%] flex items-center justify-end gap-1" style={{ color: ap.subTextColor }}>
+                                      <span className="truncate">
                                         {(productForm.specialPriceStart || productForm.specialPriceEnd)
                                           ? `${productForm.specialPriceStart || "Start"} - ${productForm.specialPriceEnd || "End"}`
                                           : "Start Date - End Date"}
                                       </span>
-                                      <span className="font-bold text-base">›</span>
+                                      <span className="font-bold text-base shrink-0">›</span>
                                     </span>
                                   </button>
                                 </>
@@ -46941,23 +46968,23 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                     {/* BLOCK 5: SHIPPING INFORMATION * + WARRANTY INFORMATION */}
                     {!(ap.hiddenBlocks || []).includes("shipping_warranty") && (
-                    <div style={{ ...apCardStyle, order: Math.max(0, (ap.blockOrder || []).indexOf("shipping_warranty")) }} className="overflow-hidden divide-y divide-slate-100">
+                    <div style={{ ...apCardStyle, order: Math.max(0, (ap.blockOrder || []).indexOf("shipping_warranty")) }} className="shrink-0 w-full overflow-hidden divide-y divide-slate-100">
                       {/* 12. Shipping Information * */}
                       <button
                         type="button"
                         onClick={() => setProductFormSubEditor("shipping")}
-                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between hover:bg-black/5 transition cursor-pointer"
+                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 transition cursor-pointer"
                       >
-                        <span style={apLabelStyle}>
+                        <span style={apLabelStyle} className="min-w-0 leading-snug">
                           {ap.shippingLabel || "Shipping Information"} <span className="text-red-500">*</span>
                         </span>
-                        <span className="text-sm font-medium flex items-center gap-1" style={{ color: ap.subTextColor }}>
-                          <span>
+                        <span className="text-sm font-medium shrink-0 max-w-[46%] flex items-center justify-end gap-1" style={{ color: ap.subTextColor }}>
+                          <span className="truncate">
                             {productForm.shippingWeightKg
                               ? `${productForm.shippingWeightKg} kg${productForm.shippingDimensions ? ` • ${productForm.shippingDimensions}` : ""}`
                               : "Set"}
                           </span>
-                          <span className="font-bold text-base">›</span>
+                          <span className="font-bold text-base shrink-0">›</span>
                         </span>
                       </button>
 
@@ -46965,16 +46992,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <button
                         type="button"
                         onClick={() => setProductFormSubEditor("warranty")}
-                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between hover:bg-black/5 transition cursor-pointer"
+                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 transition cursor-pointer"
                       >
-                        <span style={apLabelStyle}>{ap.warrantyLabel || "Warranty Information"}</span>
-                        <span className="text-sm font-medium flex items-center gap-1" style={{ color: ap.subTextColor }}>
-                          <span>
+                        <span style={apLabelStyle} className="min-w-0 leading-snug">{ap.warrantyLabel || "Warranty Information"}</span>
+                        <span className="text-sm font-medium shrink-0 max-w-[46%] flex items-center justify-end gap-1" style={{ color: ap.subTextColor }}>
+                          <span className="truncate">
                             {productForm.warrantyType && productForm.warrantyType !== "No Warranty"
                               ? `${productForm.warrantyType}${productForm.warrantyPeriod ? ` (${productForm.warrantyPeriod})` : ""}`
                               : "Set"}
                           </span>
-                          <span className="font-bold text-base">›</span>
+                          <span className="font-bold text-base shrink-0">›</span>
                         </span>
                       </button>
                     </div>
@@ -46982,24 +47009,24 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                     {/* BLOCK 6: DESCRIPTION * + HIGHLIGHTS * */}
                     {!(ap.hiddenBlocks || []).includes("description_highlights") && (
-                    <div style={{ ...apCardStyle, order: Math.max(0, (ap.blockOrder || []).indexOf("description_highlights")) }} className="overflow-hidden divide-y divide-slate-100">
+                    <div style={{ ...apCardStyle, order: Math.max(0, (ap.blockOrder || []).indexOf("description_highlights")) }} className="shrink-0 w-full overflow-hidden divide-y divide-slate-100">
                       {/* 14. Description * (বাংলায়) */}
                       <button
                         type="button"
                         onClick={() => setProductFormSubEditor("description")}
-                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-black/5 transition cursor-pointer"
+                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 transition cursor-pointer"
                       >
-                        <div className="text-left min-w-0">
-                          <span style={apLabelStyle} className="block">
+                        <div className="text-left min-w-0 flex-1">
+                          <span style={apLabelStyle} className="block leading-snug">
                             {ap.descriptionLabel || "পণ্যের বিবরণ (Description)"} <span className="text-red-500">*</span>
                           </span>
                           {productForm.description?.trim() ? (
-                            <span className="text-[11px] truncate block max-w-[220px]" style={{ color: ap.subTextColor }}>{productForm.description}</span>
+                            <span className="text-[11px] truncate block" style={{ color: ap.subTextColor }}>{productForm.description}</span>
                           ) : (
                             <span className="text-[11px] font-semibold text-red-500">বাংলায় বিস্তারিত বিবরণ লিখুন</span>
                           )}
                         </div>
-                        <span className="text-sm font-medium flex items-center gap-1 shrink-0" style={{ color: ap.subTextColor }}>
+                        <span className="text-sm font-medium flex items-center gap-1 shrink-0 whitespace-nowrap" style={{ color: ap.subTextColor }}>
                           <span>{productForm.description?.trim() ? "এডিট" : "লিখুন"}</span>
                           <span className="font-bold text-base">›</span>
                         </span>
@@ -47009,10 +47036,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <button
                         type="button"
                         onClick={() => setProductFormSubEditor("highlights")}
-                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-black/5 transition cursor-pointer"
+                        className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 transition cursor-pointer"
                       >
-                        <div className="text-left min-w-0">
-                          <span style={apLabelStyle} className="block">
+                        <div className="text-left min-w-0 flex-1">
+                          <span style={apLabelStyle} className="block leading-snug">
                             {ap.highlightsLabel || "Highlights"} <span className="text-red-500">*</span>
                           </span>
                           {(productForm.highlights?.length || 0) > 0 ? (
@@ -47021,7 +47048,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             <span className="text-[11px] font-semibold text-red-500">This field is required</span>
                           )}
                         </div>
-                        <span className="text-sm font-medium flex items-center gap-1 shrink-0" style={{ color: ap.subTextColor }}>
+                        <span className="text-sm font-medium flex items-center gap-1 shrink-0 whitespace-nowrap" style={{ color: ap.subTextColor }}>
                           <span>{(productForm.highlights?.length || 0) > 0 ? "Edit" : "Set"}</span>
                           <span className="font-bold text-base">›</span>
                         </span>
@@ -47031,7 +47058,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                     {/* COMPACT QUICK STRIP (SAJGOJ DISPLAY & CHANNELS) */}
                     {ap.showChannelsStrip !== false && (
-                    <div style={{ ...apCardStyle, order: 99 }} className="p-3.5 space-y-2.5">
+                    <div style={{ ...apCardStyle, order: 99 }} className="shrink-0 w-full p-3.5 space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-extrabold" style={{ color: ap.labelTextColor }}>স্টোরফ্রন্ট ও সেলস চ্যানেল</span>
                         <span className="text-[10px] font-mono" style={{ color: ap.subTextColor }}>SKU: {productForm.sku || "SAJ"}</span>
@@ -47246,13 +47273,13 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                   return (
                     <div
-                      className="px-3 sm:px-4 py-3 grid grid-cols-2 gap-3 shrink-0"
+                      className="px-3 sm:px-4 py-3 grid grid-cols-2 gap-2.5 sm:gap-3 shrink-0"
                       style={{ backgroundColor: ap.topBarBgColor, borderTop: `${apBorderW} solid ${ap.blockBorderColor}` }}
                     >
                       <button
                         type="button"
                         onClick={() => handleSaveSellerProduct(true)}
-                        className="w-full py-3 rounded-full transition cursor-pointer active:scale-98"
+                        className="w-full py-3 px-2 rounded-full transition cursor-pointer active:scale-98 whitespace-nowrap overflow-hidden text-ellipsis"
                         style={{
                           backgroundColor: ap.draftBtnBg,
                           color: ap.draftBtnText,
@@ -47267,7 +47294,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <button
                         type="button"
                         onClick={() => handleSaveSellerProduct(false)}
-                        className="w-full py-3 rounded-full shadow-md transition cursor-pointer active:scale-98"
+                        className="w-full py-3 px-2 rounded-full shadow-md transition cursor-pointer active:scale-98 whitespace-nowrap overflow-hidden text-ellipsis"
                         style={{
                           backgroundColor: ap.publishBtnBg,
                           color: ap.publishBtnText,

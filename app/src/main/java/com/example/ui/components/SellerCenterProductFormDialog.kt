@@ -440,7 +440,11 @@ fun SellerCenterProductFormDialog(
             fontFamily = apFont,
             fontSize = ap.headingSize.coerceIn(12, 26).sp,
             fontWeight = FontWeight.Bold,
-            color = topBarText
+            color = topBarText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
           )
 
           IconButton(
@@ -1246,6 +1250,7 @@ fun SellerCenterProductFormDialog(
             onClick = { buildAndSave(saveAsDraft = true) },
             shape = RoundedCornerShape(50),
             border = BorderStroke(1.5.dp, drfBdr),
+            contentPadding = PaddingValues(horizontal = 8.dp),
             colors = ButtonDefaults.outlinedButtonColors(
               containerColor = drfBg,
               contentColor = drfTxt
@@ -1260,7 +1265,9 @@ fun SellerCenterProductFormDialog(
               fontFamily = apFont,
               fontSize = ap.buttonSize.coerceIn(10, 22).sp,
               fontWeight = if (ap.buttonBold) FontWeight.Bold else FontWeight.Medium,
-              color = drfTxt
+              color = drfTxt,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
             )
           }
 
@@ -1271,6 +1278,7 @@ fun SellerCenterProductFormDialog(
               contentColor = pubTxt
             ),
             shape = RoundedCornerShape(50),
+            contentPadding = PaddingValues(horizontal = 8.dp),
             modifier = Modifier
               .weight(1.15f)
               .height(48.dp)
@@ -1281,7 +1289,9 @@ fun SellerCenterProductFormDialog(
               fontFamily = apFont,
               fontSize = ap.buttonSize.coerceIn(10, 22).sp,
               fontWeight = if (ap.buttonBold) FontWeight.Bold else FontWeight.Medium,
-              color = pubTxt
+              color = pubTxt,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
             )
           }
         }
@@ -1960,7 +1970,10 @@ private fun RequiredLabel(
       fontSize = ap.labelSize.coerceIn(10, 22).sp,
       fontWeight = if (ap.labelBold) FontWeight.Bold else FontWeight.Normal,
       fontStyle = if (ap.labelItalic) FontStyle.Italic else FontStyle.Normal,
-      color = color
+      color = color,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.weight(1f, fill = false)
     )
     if (required) {
       Text(
@@ -2014,7 +2027,7 @@ private fun SellerNavRow(
         color = valueColor,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.widthIn(max = 210.dp)
+        modifier = Modifier.widthIn(max = 155.dp)
       )
       Icon(
         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -2049,7 +2062,8 @@ private fun SellerSwitchRow(
       fontSize = ap.labelSize.coerceIn(10, 22).sp,
       fontWeight = if (ap.labelBold) FontWeight.Bold else FontWeight.Normal,
       fontStyle = if (ap.labelItalic) FontStyle.Italic else FontStyle.Normal,
-      color = labelColor
+      color = labelColor,
+      modifier = Modifier.weight(1f).padding(end = 8.dp)
     )
     Switch(
       checked = checked,
