@@ -97,11 +97,14 @@ fun HomePageLivePreview(
           .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
       ) {
-        // Header + Login Button Preview
+        // Header + Login + Wishlist + Cart Preview
         val loginStart = previewOptColor(hp.loginBtnBg, Color(0xFF0B0F19))
         val loginEnd = previewOptColor(hp.loginBtnBgEnd, loginStart)
         val loginTxt = previewOptColor(hp.loginBtnText, Color.White)
         val loginBrd = previewOptColor(hp.loginBtnBorder, Color.White)
+        val wishClr = previewOptColor(hp.headerWishlistIconColor, Color(0xFFDC2626))
+        val cartClr = previewOptColor(hp.headerCartIconColor, Color.Black)
+        val cartCountClr = previewOptColor(hp.headerCartCountColor, Color.Black)
         Row(
           modifier = Modifier
             .fillMaxWidth()
@@ -116,14 +119,39 @@ fun HomePageLivePreview(
             Text(storeConfig.storeName, fontSize = 11.sp, fontWeight = FontWeight.Black, color = RoyalMaroon, maxLines = 1)
             Text(storeConfig.tagline, fontSize = 8.sp, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
-          Box(
-            modifier = Modifier
-              .clip(RoundedCornerShape(hp.loginBtnRadiusPx.coerceIn(0, 32).dp))
-              .background(Brush.horizontalGradient(listOf(loginStart, loginEnd)))
-              .border(1.dp, loginBrd, RoundedCornerShape(hp.loginBtnRadiusPx.coerceIn(0, 32).dp))
-              .padding(horizontal = 8.dp, vertical = 4.dp)
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
           ) {
-            Text(hp.loginBtnMobileLabel.ifBlank { "লগইন" }, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = loginTxt)
+            Box(
+              modifier = Modifier
+                .clip(RoundedCornerShape(hp.loginBtnRadiusPx.coerceIn(0, 32).dp))
+                .background(Brush.horizontalGradient(listOf(loginStart, loginEnd)))
+                .border(1.dp, loginBrd, RoundedCornerShape(hp.loginBtnRadiusPx.coerceIn(0, 32).dp))
+                .padding(horizontal = 7.dp, vertical = 3.dp)
+            ) {
+              Text(hp.loginBtnMobileLabel.ifBlank { "লগইন" }, fontSize = 8.sp, fontWeight = FontWeight.Bold, color = loginTxt)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+              HeaderWishlistActionIcon(
+                styleKey = hp.headerWishlistIconStyle,
+                customIcon = hp.headerWishlistCustomIcon,
+                sizeDp = (hp.headerWishlistIconSizePx * 0.65f).coerceIn(11f, 20f).dp,
+                tint = wishClr
+              )
+              if (hp.headerWishlistShowCount) {
+                Text("1", fontSize = 8.5.sp, fontWeight = FontWeight.Black, color = previewOptColor(hp.headerWishlistCountColor, Color.Black))
+              }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+              HeaderCartActionIcon(
+                styleKey = hp.headerCartIconStyle,
+                customIcon = hp.headerCartCustomIcon,
+                sizeDp = (hp.headerCartIconSizePx * 0.65f).coerceIn(11f, 20f).dp,
+                tint = cartClr
+              )
+              Text("2", fontSize = 8.5.sp, fontWeight = FontWeight.Black, color = cartCountClr)
+            }
           }
         }
 

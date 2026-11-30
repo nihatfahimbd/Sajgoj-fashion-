@@ -22,11 +22,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.Menu
@@ -36,9 +42,21 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.ShoppingBasket
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
@@ -84,6 +102,165 @@ private fun parseOptColor(hex: String, fallback: Color): Color {
   return parseColorHex(trimmed, fallback)
 }
 
+private fun isTransparentHex(hex: String): Boolean {
+  val t = hex.trim()
+  return t.isEmpty() || t.equals("transparent", ignoreCase = true) || t.equals("none", ignoreCase = true)
+}
+
+@Composable
+internal fun HeaderCartActionIcon(
+  styleKey: String,
+  customIcon: String,
+  sizeDp: Dp,
+  tint: Color
+) {
+  if (styleKey == "custom" && customIcon.isNotBlank()) {
+    Text(
+      text = customIcon,
+      fontSize = sizeDp.value.sp,
+      color = tint,
+      lineHeight = sizeDp.value.sp
+    )
+    return
+  }
+  when (styleKey) {
+    "bag_filled" -> Icon(
+      imageVector = Icons.Filled.ShoppingBag,
+      contentDescription = "শপিং কার্ট",
+      tint = tint,
+      modifier = Modifier.size(sizeDp)
+    )
+    "cart_outline" -> Icon(
+      imageVector = Icons.Outlined.ShoppingCart,
+      contentDescription = "শপিং কার্ট",
+      tint = tint,
+      modifier = Modifier.size(sizeDp)
+    )
+    "basket" -> Icon(
+      imageVector = Icons.Filled.ShoppingBasket,
+      contentDescription = "শপিং কার্ট",
+      tint = tint,
+      modifier = Modifier.size(sizeDp)
+    )
+    else -> {
+      // Exact footer-matched bold crisp shopping bag SVG (M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z)
+      Canvas(modifier = Modifier.size(sizeDp)) {
+        val sx = size.width / 24f
+        val sy = size.height / 24f
+        val strokePx = 2.4f * sx
+        val bagPath = Path().apply {
+          moveTo(6f * sx, 2.5f * sy)
+          lineTo(3f * sx, 6.5f * sy)
+          lineTo(3f * sx, 19.5f * sy)
+          quadraticTo(3f * sx, 21.5f * sy, 5f * sx, 21.5f * sy)
+          lineTo(19f * sx, 21.5f * sy)
+          quadraticTo(21f * sx, 21.5f * sy, 21f * sx, 19.5f * sy)
+          lineTo(21f * sx, 6.5f * sy)
+          lineTo(18f * sx, 2.5f * sy)
+          close()
+        }
+        drawPath(
+          path = bagPath,
+          color = tint,
+          style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+        drawLine(
+          color = tint,
+          start = Offset(3f * sx, 6.5f * sy),
+          end = Offset(21f * sx, 6.5f * sy),
+          strokeWidth = strokePx,
+          cap = StrokeCap.Round
+        )
+        drawArc(
+          color = tint,
+          startAngle = 0f,
+          sweepAngle = 180f,
+          useCenter = false,
+          topLeft = Offset(8f * sx, 6.5f * sy),
+          size = Size(8f * sx, 7.5f * sy),
+          style = Stroke(width = strokePx, cap = StrokeCap.Round)
+        )
+      }
+    }
+  }
+}
+
+@Composable
+internal fun HeaderWishlistActionIcon(
+  styleKey: String,
+  customIcon: String,
+  sizeDp: Dp,
+  tint: Color
+) {
+  if (styleKey == "custom" && customIcon.isNotBlank()) {
+    Text(
+      text = customIcon,
+      fontSize = sizeDp.value.sp,
+      color = tint,
+      lineHeight = sizeDp.value.sp
+    )
+    return
+  }
+  when (styleKey) {
+    "heart_outline" -> Icon(
+      imageVector = Icons.Filled.FavoriteBorder,
+      contentDescription = "পছন্দের তালিকা",
+      tint = tint,
+      modifier = Modifier.size(sizeDp)
+    )
+    "star" -> Icon(
+      imageVector = Icons.Filled.Star,
+      contentDescription = "পছন্দের তালিকা",
+      tint = tint,
+      modifier = Modifier.size(sizeDp)
+    )
+    else -> Icon(
+      imageVector = Icons.Filled.Favorite,
+      contentDescription = "পছন্দের তালিকা",
+      tint = tint,
+      modifier = Modifier.size(sizeDp)
+    )
+  }
+}
+
+@Composable
+internal fun HeaderLogoutActionIcon(
+  styleKey: String,
+  customIcon: String,
+  sizeDp: Dp,
+  tint: Color
+) {
+  if (styleKey == "custom" && customIcon.isNotBlank()) {
+    Text(
+      text = customIcon,
+      fontSize = sizeDp.value.sp,
+      color = tint,
+      lineHeight = sizeDp.value.sp
+    )
+    return
+  }
+  when (styleKey) {
+    "power" -> Icon(
+      imageVector = Icons.Default.PowerSettingsNew,
+      contentDescription = "লগআউট",
+      tint = tint,
+      modifier = Modifier.size(sizeDp)
+    )
+    "exit_circle" -> Icon(
+      imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+      contentDescription = "লগআউট",
+      tint = tint,
+      modifier = Modifier.size(sizeDp)
+    )
+    else -> Icon(
+      imageVector = Icons.AutoMirrored.Filled.Logout,
+      contentDescription = "লগআউট",
+      tint = tint,
+      modifier = Modifier.size(sizeDp)
+    )
+  }
+}
+
 fun orderCategoriesByHomePage(categories: List<Category>, categoryOrder: List<String>): List<Category> {
   if (categoryOrder.isEmpty()) return categories
   val orderMap = categoryOrder.withIndex().associate { it.value to it.index }
@@ -113,6 +290,9 @@ fun StoreHeader(
   authUser: AuthUserSummary? = null,
   isAuthBusy: Boolean = false,
   onGoogleAuthClick: () -> Unit = {},
+  onOpenProfile: () -> Unit = onGoogleAuthClick,
+  wishlistCount: Int = 0,
+  onOpenWishlist: (() -> Unit)? = null,
   unreadNotificationCount: Int = 0,
   onOpenNotifications: () -> Unit = {},
   showSearchStripInHeader: Boolean = true
@@ -162,7 +342,7 @@ fun StoreHeader(
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 8.dp),
+        .padding(horizontal = 12.dp, vertical = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -174,28 +354,28 @@ fun StoreHeader(
       ) {
         Box(
           modifier = Modifier
-            .size(40.dp)
+            .size(36.dp)
             .clip(CircleShape)
             .background(CreamSurface),
           contentAlignment = Alignment.Center
         ) {
-          Text(text = "👑", fontSize = 20.sp)
+          Text(text = "👑", fontSize = 18.sp)
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Column {
           Text(
             text = config.storeName,
             color = brandTitleColor,
             fontWeight = FontWeight.Bold,
-            fontSize = 17.sp,
-            letterSpacing = 0.5.sp,
+            fontSize = 15.sp,
+            letterSpacing = 0.3.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
           )
           Text(
             text = config.tagline,
             color = AntiqueGoldDark,
-            fontSize = 10.sp,
+            fontSize = 9.5.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -203,61 +383,118 @@ fun StoreHeader(
         }
       }
 
-      // Actions: Google Account, Notifications, Switch Admin & Open Cart
+      // Actions: Clean User Name & Logout / Login, Notifications, Admin Toggle, Wishlist Heart & Shopping Bag Cart
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
       ) {
-        // Google Sign-In / Signed-in Logout Pill (styled via HomePageConfig)
-        val loginStart = parseOptColor(hp.loginBtnBg, Color(0xFF0B0F19))
-        val loginEnd = parseOptColor(hp.loginBtnBgEnd, loginStart)
-        val loginTxt = parseOptColor(hp.loginBtnText, Color.White)
-        val loginBrd = parseOptColor(hp.loginBtnBorder, Color.White)
-        val loginShape = RoundedCornerShape(hp.loginBtnRadiusPx.coerceIn(0, 32).dp)
-        Surface(
-          shape = loginShape,
-          color = Color.Transparent,
-          border = BorderStroke(
-            1.dp,
-            if (authUser != null) Color(0xFFF43F5E) else loginBrd
-          ),
-          modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(loginShape)
-            .background(
-              if (authUser != null) {
-                Brush.horizontalGradient(listOf(Color(0xFFFFF1F2), Color(0xFFFFE4E6)))
-              } else {
-                Brush.horizontalGradient(listOf(loginStart, loginEnd))
-              }
-            )
-            .clickable(enabled = !isAuthBusy) { onGoogleAuthClick() }
-            .testTag("header_google_auth_button")
-        ) {
-          Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        if (authUser != null) {
+          val uBg = parseOptColor(hp.headerUserBg, Color.Transparent)
+          val uBrd = parseOptColor(hp.headerUserBorder, Color.Transparent)
+          val uTxt = parseOptColor(hp.headerUserTextColor, Color(0xFF000000))
+          val hasUBg = !isTransparentHex(hp.headerUserBg)
+          val hasUBrd = !isTransparentHex(hp.headerUserBorder)
+          val uShape = RoundedCornerShape(hp.headerUserRadiusPx.coerceIn(0, 24).dp)
+          val firstName = authUser.displayName.trim().split(" ").firstOrNull().orEmpty().ifBlank { "প্রোফাইল" }
+
+          Box(
+            modifier = Modifier
+              .defaultMinSize(minHeight = 48.dp)
+              .clip(uShape)
+              .then(if (hasUBg) Modifier.background(uBg) else Modifier)
+              .then(if (hasUBrd) Modifier.border(1.dp, uBrd, uShape) else Modifier)
+              .clickable(enabled = !isAuthBusy) { onOpenProfile() }
+              .padding(horizontal = if (hasUBg || hasUBrd) 8.dp else 4.dp)
+              .testTag("header_user_name_button"),
+            contentAlignment = Alignment.Center
           ) {
-            Icon(
-              imageVector = if (authUser != null) Icons.Default.PowerSettingsNew else Icons.Default.AccountCircle,
-              contentDescription = if (authUser != null) "লগআউট করুন (${authUser.displayName})" else "Google সাইন-ইন",
-              tint = if (authUser != null) Color(0xFFBE123C) else loginTxt,
-              modifier = Modifier.size(16.dp)
-            )
             Text(
-              text = when {
-                isAuthBusy -> "..."
-                authUser != null -> "লগআউট"
-                else -> hp.loginBtnMobileLabel.ifBlank { "লগইন" }
-              },
-              color = if (authUser != null) Color(0xFFBE123C) else loginTxt,
-              fontSize = 11.sp,
+              text = if (isAuthBusy) "..." else firstName,
+              color = uTxt,
+              fontSize = hp.headerUserFontSizePx.coerceIn(10, 22).sp,
               fontWeight = FontWeight.Bold,
               maxLines = 1,
               softWrap = false,
               overflow = TextOverflow.Ellipsis
             )
+          }
+
+          val lBg = parseOptColor(hp.headerLogoutBg, Color.Transparent)
+          val lBrd = parseOptColor(hp.headerLogoutBorder, Color.Transparent)
+          val lClr = parseOptColor(hp.headerLogoutIconColor, Color(0xFF000000))
+          val hasLBg = !isTransparentHex(hp.headerLogoutBg)
+          val hasLBrd = !isTransparentHex(hp.headerLogoutBorder)
+          Box(
+            modifier = Modifier
+              .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+              .clip(CircleShape)
+              .then(if (hasLBg) Modifier.background(lBg) else Modifier)
+              .then(if (hasLBrd) Modifier.border(1.dp, lBrd, CircleShape) else Modifier)
+              .clickable(enabled = !isAuthBusy) { onGoogleAuthClick() }
+              .padding(horizontal = 4.dp)
+              .testTag("header_google_auth_button"),
+            contentAlignment = Alignment.Center
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+              HeaderLogoutActionIcon(
+                styleKey = hp.headerLogoutIconStyle,
+                customIcon = hp.headerLogoutCustomIcon,
+                sizeDp = hp.headerLogoutIconSizePx.coerceIn(14, 34).dp,
+                tint = lClr
+              )
+              if (hp.headerLogoutShowLabel) {
+                Text(
+                  text = hp.headerLogoutLabel.ifBlank { "লগআউট" },
+                  color = lClr,
+                  fontSize = 11.sp,
+                  fontWeight = FontWeight.Bold,
+                  maxLines = 1
+                )
+              }
+            }
+          }
+        } else {
+          // Signed-out Google Sign-In Pill (styled via HomePageConfig)
+          val loginStart = parseOptColor(hp.loginBtnBg, Color(0xFF0B0F19))
+          val loginEnd = parseOptColor(hp.loginBtnBgEnd, loginStart)
+          val loginTxt = parseOptColor(hp.loginBtnText, Color.White)
+          val loginBrd = parseOptColor(hp.loginBtnBorder, Color.White)
+          val loginShape = RoundedCornerShape(hp.loginBtnRadiusPx.coerceIn(0, 32).dp)
+          Surface(
+            shape = loginShape,
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, loginBrd),
+            modifier = Modifier
+              .heightIn(min = 48.dp)
+              .clip(loginShape)
+              .background(Brush.horizontalGradient(listOf(loginStart, loginEnd)))
+              .clickable(enabled = !isAuthBusy) { onGoogleAuthClick() }
+              .testTag("header_google_auth_button")
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+              Icon(
+                imageVector = Icons.Default.AccountCircle,
+                contentDescription = "Google সাইন-ইন",
+                tint = loginTxt,
+                modifier = Modifier.size(16.dp)
+              )
+              Text(
+                text = if (isAuthBusy) "..." else hp.loginBtnMobileLabel.ifBlank { "লগইন" },
+                color = loginTxt,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+              )
+            }
           }
         }
 
@@ -287,7 +524,7 @@ fun StoreHeader(
             ) {
               Box(
                 modifier = Modifier
-                  .size(38.dp)
+                  .size(34.dp)
                   .clip(CircleShape)
                   .background(CreamSurface),
                 contentAlignment = Alignment.Center
@@ -296,7 +533,7 @@ fun StoreHeader(
                   imageVector = if (unreadNotificationCount > 0) Icons.Default.NotificationsActive else Icons.Default.Notifications,
                   contentDescription = "অর্ডার নোটিফিকেশন",
                   tint = brandTitleColor,
-                  modifier = Modifier.size(20.dp)
+                  modifier = Modifier.size(18.dp)
                 )
               }
             }
@@ -307,63 +544,142 @@ fun StoreHeader(
         IconButton(
           onClick = onToggleScreen,
           modifier = Modifier
-            .size(42.dp)
-            .clip(CircleShape)
-            .background(CreamSurface)
+            .size(48.dp)
             .testTag("admin_toggle_button")
         ) {
-          Icon(
-            imageVector = if (currentScreen == AppScreen.STOREFRONT) Icons.Default.AdminPanelSettings else Icons.Default.Storefront,
-            contentDescription = "Switch Panel",
-            tint = brandTitleColor
-          )
+          Box(
+            modifier = Modifier
+              .size(34.dp)
+              .clip(CircleShape)
+              .background(CreamSurface),
+            contentAlignment = Alignment.Center
+          ) {
+            Icon(
+              imageVector = if (currentScreen == AppScreen.STOREFRONT) Icons.Default.AdminPanelSettings else Icons.Default.Storefront,
+              contentDescription = "Switch Panel",
+              tint = brandTitleColor,
+              modifier = Modifier.size(18.dp)
+            )
+          }
         }
 
-        // Cart Button
-        if (currentScreen == AppScreen.STOREFRONT) {
-          BadgedBox(
-            badge = {
-              if (cartItemCount > 0) {
-                Badge(
-                  containerColor = cartBadgeBg,
-                  contentColor = cartBadgeText,
-                  modifier = Modifier.offset(x = (-4).dp, y = 4.dp)
-                ) {
-                  Text(
-                    text = cartItemCount.toString(),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp
-                  )
-                }
+        // Clean Wishlist Heart Button (no bg/border/pill by default, customizable via HomePageConfig)
+        if (currentScreen == AppScreen.STOREFRONT && onOpenWishlist != null) {
+          val wBg = parseOptColor(hp.headerWishlistBg, Color.Transparent)
+          val wBrd = parseOptColor(hp.headerWishlistBorder, Color.Transparent)
+          val wClr = parseOptColor(hp.headerWishlistIconColor, Color(0xFFDC2626))
+          val wCountClr = parseOptColor(hp.headerWishlistCountColor, Color(0xFF000000))
+          val wBadgeBg = parseOptColor(hp.headerWishlistBadgeBg, Color.Transparent)
+          val hasWBg = !isTransparentHex(hp.headerWishlistBg)
+          val hasWBrd = !isTransparentHex(hp.headerWishlistBorder)
+          val hasWBadgeBg = !isTransparentHex(hp.headerWishlistBadgeBg)
+          Box(
+            modifier = Modifier
+              .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+              .clip(CircleShape)
+              .then(if (hasWBg) Modifier.background(wBg) else Modifier)
+              .then(if (hasWBrd) Modifier.border(1.dp, wBrd, CircleShape) else Modifier)
+              .clickable { onOpenWishlist() }
+              .padding(horizontal = if (hasWBg || hasWBrd) 8.dp else 4.dp)
+              .testTag("header_wishlist_button"),
+            contentAlignment = Alignment.Center
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+              HeaderWishlistActionIcon(
+                styleKey = hp.headerWishlistIconStyle,
+                customIcon = hp.headerWishlistCustomIcon,
+                sizeDp = hp.headerWishlistIconSizePx.coerceIn(14, 34).dp,
+                tint = wClr
+              )
+              if (hp.headerWishlistShowLabel) {
+                Text(
+                  text = hp.headerWishlistLabel.ifBlank { "পছন্দ" },
+                  color = wCountClr,
+                  fontSize = 11.5.sp,
+                  fontWeight = FontWeight.Bold,
+                  maxLines = 1
+                )
+              }
+              if (wishlistCount > 0 && hp.headerWishlistShowCount) {
+                Text(
+                  text = wishlistCount.toString(),
+                  color = wCountClr,
+                  fontSize = if (hasWBadgeBg) 10.sp else 13.sp,
+                  fontWeight = FontWeight.Black,
+                  maxLines = 1,
+                  modifier = if (hasWBadgeBg) {
+                    Modifier
+                      .clip(CircleShape)
+                      .background(wBadgeBg)
+                      .padding(horizontal = 5.dp, vertical = 1.dp)
+                  } else {
+                    Modifier
+                  }
+                )
               }
             }
+          }
+        }
+
+        // Clean Footer-Style Bold Black Shopping Bag Cart Button (no bg/border/pill/badge by default)
+        if (currentScreen == AppScreen.STOREFRONT) {
+          val cBg = parseOptColor(hp.headerCartBg, Color.Transparent)
+          val cBrd = parseOptColor(hp.headerCartBorder, Color.Transparent)
+          val cClr = parseOptColor(hp.headerCartIconColor, Color(0xFF000000))
+          val cCountClr = parseOptColor(hp.headerCartCountColor, Color(0xFF000000))
+          val cBadgeBg = parseOptColor(hp.headerCartBadgeBg, Color.Transparent)
+          val hasCBg = !isTransparentHex(hp.headerCartBg)
+          val hasCBrd = !isTransparentHex(hp.headerCartBorder)
+          val hasCBadgeBg = !isTransparentHex(hp.headerCartBadgeBg)
+          Box(
+            modifier = Modifier
+              .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+              .clip(CircleShape)
+              .then(if (hasCBg) Modifier.background(cBg) else Modifier)
+              .then(if (hasCBrd) Modifier.border(1.dp, cBrd, CircleShape) else Modifier)
+              .clickable { onOpenCart() }
+              .padding(horizontal = if (hasCBg || hasCBrd) 8.dp else 4.dp)
+              .testTag("cart_open_button"),
+            contentAlignment = Alignment.Center
           ) {
-            Surface(
-              shape = RoundedCornerShape(20.dp),
-              color = cartBtnBg,
-              shadowElevation = 2.dp,
-              modifier = Modifier
-                .clickable { onOpenCart() }
-                .testTag("cart_open_button")
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-              Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-              ) {
-                Icon(
-                  imageVector = Icons.Default.ShoppingCart,
-                  contentDescription = "Cart",
-                  tint = cartBtnText,
-                  modifier = Modifier.size(18.dp)
-                )
+              HeaderCartActionIcon(
+                styleKey = hp.headerCartIconStyle,
+                customIcon = hp.headerCartCustomIcon,
+                sizeDp = hp.headerCartIconSizePx.coerceIn(14, 34).dp,
+                tint = cClr
+              )
+              if (hp.headerCartShowLabel) {
                 Text(
-                  text = "কার্ট",
-                  color = cartBtnText,
-                  fontSize = 13.sp,
+                  text = hp.headerCartLabel.ifBlank { "কার্ট" },
+                  color = cCountClr,
+                  fontSize = 12.sp,
                   fontWeight = FontWeight.Bold,
                   maxLines = 1,
                   softWrap = false
+                )
+              }
+              if (cartItemCount > 0) {
+                Text(
+                  text = cartItemCount.toString(),
+                  color = cCountClr,
+                  fontSize = if (hasCBadgeBg) 10.sp else 13.5.sp,
+                  fontWeight = FontWeight.Black,
+                  maxLines = 1,
+                  modifier = if (hasCBadgeBg) {
+                    Modifier
+                      .clip(CircleShape)
+                      .background(cBadgeBg)
+                      .padding(horizontal = 5.dp, vertical = 1.dp)
+                  } else {
+                    Modifier
+                  }
                 )
               }
             }

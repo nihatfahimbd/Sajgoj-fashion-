@@ -191,6 +191,8 @@ fun StorefrontScreen(
   incomingPolicyTopic: String? = null,
   onClearIncomingPolicyTopic: () -> Unit = {},
   onOpenFooterTopic: (String) -> Unit = {},
+  wishlistIdsOverride: Set<String>? = null,
+  onToggleWishlistOverride: ((String) -> Unit)? = null,
   modifier: Modifier = Modifier
 ) {
   val context = LocalContext.current
@@ -203,7 +205,8 @@ fun StorefrontScreen(
   var activeReelForPlayback by remember { mutableStateOf<ReelItem?>(null) }
   var allProductsInlineCat by remember { mutableStateOf("All") }
   var shoppingInlineCat by remember { mutableStateOf("All") }
-  var wishlistIds by remember { mutableStateOf(setOf<String>()) }
+  var localWishlistIds by remember { mutableStateOf(setOf<String>()) }
+  val wishlistIds = wishlistIdsOverride ?: localWishlistIds
   var showFaqChatbot by remember { mutableStateOf(false) }
   val design = config.design
   val hp = config.pageConfig.homePage
@@ -233,7 +236,11 @@ fun StorefrontScreen(
     if (isOffersMode) onExitOffersMode() else onExitShoppingAllMode()
   }
   val toggleWishlist: (String) -> Unit = { pid ->
-    wishlistIds = if (wishlistIds.contains(pid)) wishlistIds - pid else wishlistIds + pid
+    if (onToggleWishlistOverride != null) {
+      onToggleWishlistOverride(pid)
+    } else {
+      localWishlistIds = if (localWishlistIds.contains(pid)) localWishlistIds - pid else localWishlistIds + pid
+    }
   }
 
   val isFilteredMode = selectedCategory != "All" ||

@@ -2039,14 +2039,14 @@
         searchBg: "#ffffff",
         searchBorder: "#ffffff",
         searchTextColor: "#000000",
-        cartIcon: "🛒",
-        cartBg: "#0f172a",
-        cartTextColor: "#ffffff",
-        cartBadgeBg: "#ef4444",
+        cartIcon: "bag_outline",
+        cartBg: "transparent",
+        cartTextColor: "#000000",
+        cartBadgeBg: "transparent",
         cartBadgeText: "#000000",
-        wishlistIcon: "❤️",
-        wishlistBg: "#fca5a5",
-        wishlistTextColor: "#000000",
+        wishlistIcon: "heart_filled",
+        wishlistBg: "transparent",
+        wishlistTextColor: "#dc2626",
         b2g1Bg: "#f87171",
         b2g1TextColor: "#000000",
         b2g1BtnBg: "#0b0f19",
@@ -2251,6 +2251,40 @@
           loginBtnText: "#ffffff",
           loginBtnBorder: "#ffffff",
           loginBtnRadiusPx: 24,
+          headerUserBg: "transparent",
+          headerUserBorder: "transparent",
+          headerUserTextColor: "#000000",
+          headerUserFontSizePx: 13,
+          headerUserRadiusPx: 8,
+          headerLogoutIconStyle: "logout_arrow",
+          headerLogoutCustomIcon: "",
+          headerLogoutLabel: "লগআউট",
+          headerLogoutShowLabel: false,
+          headerLogoutBg: "transparent",
+          headerLogoutBorder: "transparent",
+          headerLogoutIconColor: "#000000",
+          headerLogoutIconSizePx: 21,
+          headerWishlistIconStyle: "heart_filled",
+          headerWishlistCustomIcon: "❤️",
+          headerWishlistShowLabel: false,
+          headerWishlistShowCount: true,
+          headerWishlistLabel: "পছন্দ",
+          headerWishlistBg: "transparent",
+          headerWishlistBorder: "transparent",
+          headerWishlistIconColor: "#dc2626",
+          headerWishlistIconSizePx: 24,
+          headerWishlistBadgeBg: "transparent",
+          headerWishlistCountColor: "#000000",
+          headerCartIconStyle: "bag_outline",
+          headerCartCustomIcon: "",
+          headerCartShowLabel: false,
+          headerCartLabel: "কার্ট",
+          headerCartBg: "transparent",
+          headerCartBorder: "transparent",
+          headerCartIconColor: "#000000",
+          headerCartIconSizePx: 24,
+          headerCartBadgeBg: "transparent",
+          headerCartCountColor: "#000000",
           catMenuLabel: "সকল ক্যাটাগরী",
           searchPlaceholder: "খুঁজুন...",
           scanBtnLabel: "স্ক্যান",
@@ -17432,6 +17466,112 @@
         return fallback;
       };
 
+      const renderHeaderCartSvg = (styleKey = "bag_outline", customIcon = "", sizePx = 24, color = "#000000") => {
+        const px = Math.max(14, Math.min(36, Number(sizePx) || 24));
+        const ink = color && color !== "transparent" ? color : "#000000";
+        if (styleKey === "custom" && String(customIcon || "").trim()) {
+          return <span style={{ fontSize: `${px}px`, lineHeight: 1, color: ink }}>{customIcon}</span>;
+        }
+        if (styleKey === "bag_filled") {
+          return (
+            <svg style={{ width: `${px}px`, height: `${px}px` }} viewBox="0 0 24 24" fill={ink} stroke={ink} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+              <path d="M3 6h18" stroke="#ffffff" strokeWidth="1.8" />
+              <path d="M16 10a4 4 0 0 1-8 0" stroke="#ffffff" fill="none" strokeWidth="2" />
+            </svg>
+          );
+        }
+        if (styleKey === "cart_outline") {
+          return (
+            <svg style={{ width: `${px}px`, height: `${px}px` }} viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="8" cy="21" r="1.5" />
+              <circle cx="19" cy="21" r="1.5" />
+              <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+            </svg>
+          );
+        }
+        if (styleKey === "basket") {
+          return (
+            <svg style={{ width: `${px}px`, height: `${px}px` }} viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m15 11-1 9" />
+              <path d="m19 11-4-7" />
+              <path d="M2 11h20" />
+              <path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4" />
+              <path d="M4.5 15.5h15" />
+              <path d="m5 11 4-7" />
+              <path d="m9 11 1 9" />
+            </svg>
+          );
+        }
+        // Default: footer-matched crisp bold black shopping bag ("bag_outline")
+        return (
+          <svg style={{ width: `${px}px`, height: `${px}px` }} viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <path d="M3 6h18" />
+            <path d="M16 10a4 4 0 0 1-8 0" />
+          </svg>
+        );
+      };
+
+      const renderHeaderWishlistSvg = (styleKey = "heart_filled", customIcon = "", sizePx = 24, color = "#dc2626") => {
+        const px = Math.max(14, Math.min(36, Number(sizePx) || 24));
+        const ink = color && color !== "transparent" ? color : "#dc2626";
+        if (styleKey === "custom" && String(customIcon || "").trim()) {
+          return <span style={{ fontSize: `${px}px`, lineHeight: 1, color: ink }}>{customIcon}</span>;
+        }
+        if (styleKey === "heart_outline") {
+          return (
+            <svg style={{ width: `${px}px`, height: `${px}px` }} viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+          );
+        }
+        if (styleKey === "star") {
+          return (
+            <svg style={{ width: `${px}px`, height: `${px}px` }} viewBox="0 0 24 24" fill={ink} stroke={ink} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+          );
+        }
+        return (
+          <svg style={{ width: `${px}px`, height: `${px}px` }} viewBox="0 0 24 24" fill={ink} stroke={ink} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+        );
+      };
+
+      const renderHeaderLogoutSvg = (styleKey = "logout_arrow", customIcon = "", sizePx = 21, color = "#000000") => {
+        const px = Math.max(14, Math.min(34, Number(sizePx) || 21));
+        const ink = color && color !== "transparent" ? color : "#000000";
+        if (styleKey === "custom" && String(customIcon || "").trim()) {
+          return <span style={{ fontSize: `${px}px`, lineHeight: 1, color: ink }}>{customIcon}</span>;
+        }
+        if (styleKey === "power") {
+          return (
+            <svg style={{ width: `${px}px`, height: `${px}px` }} viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+              <line x1="12" y1="2" x2="12" y2="12" />
+            </svg>
+          );
+        }
+        if (styleKey === "exit_circle") {
+          return (
+            <svg style={{ width: `${px}px`, height: `${px}px` }} viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="12 8 16 12 12 16" />
+              <line x1="8" y1="12" x2="16" y2="12" />
+            </svg>
+          );
+        }
+        return (
+          <svg style={{ width: `${px}px`, height: `${px}px` }} viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+        );
+      };
+
       const renderColorInput = (label, value, onChangeFn) => {
         const safePickerVal = normalizeHexColorInput(value, "#ffffff");
         return (
@@ -17449,7 +17589,15 @@
                 placeholder="#000000"
                 className="w-[74px] font-mono text-[10px] text-[#000000] bg-white border border-[#dc2626] rounded-lg px-1.5 py-1 uppercase outline-none"
               />
-              <label data-swatch="1" className="relative w-7 h-7 rounded-lg border-2 border-[#dc2626] cursor-pointer shadow-xs shrink-0 overflow-hidden" style={{ backgroundColor: safePickerVal }} title="কালার পিকার খুলুন">
+              <button
+                type="button"
+                onClick={() => onChangeFn("transparent")}
+                className={`px-1.5 py-1 rounded-lg border text-[9px] font-bold cursor-pointer ${value === "transparent" ? "bg-[#000000] text-white border-[#000000]" : "bg-white text-[#000000] border-[#dc2626]"}`}
+                title="ব্যাকগ্রাউন্ড/বর্ডার স্বচ্ছ (Transparent) করুন"
+              >
+                স্বচ্ছ
+              </button>
+              <label data-swatch="1" className="relative w-7 h-7 rounded-lg border-2 border-[#dc2626] cursor-pointer shadow-xs shrink-0 overflow-hidden" style={{ backgroundColor: value === "transparent" ? "#ffffff" : safePickerVal }} title="কালার পিকার খুলুন">
                 <input
                   type="color"
                   value={safePickerVal}
@@ -18017,13 +18165,21 @@
               </span>
             </div>
             <div className="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                onClick={() => onChangeFn("transparent")}
+                className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold border cursor-pointer transition ${String(value || "").toLowerCase() === "transparent" ? "bg-[#8D0D1D] text-white border-[#8D0D1D]" : "bg-white text-[#1A1D23] border-[#E5E7EB] hover:bg-slate-100"}`}
+                title="কোনো ব্যাকগ্রাউন্ড/বর্ডার ছাড়া (Transparent)"
+              >
+                স্বচ্ছ
+              </button>
               {quickDots.map((dotHex) => (
                 <button
                   key={dotHex}
                   type="button"
                   data-swatch="1"
                   onClick={() => onChangeFn(dotHex)}
-                  className={`w-4 h-4 rounded-full border cursor-pointer transition ${safePicker === dotHex.toLowerCase() ? "border-[#dc2626] scale-110 ring-2 ring-[#dc2626]" : "border-black/40 opacity-85 hover:opacity-100"}`}
+                  className={`w-4 h-4 rounded-full border cursor-pointer transition ${safePicker === dotHex.toLowerCase() && String(value || "").toLowerCase() !== "transparent" ? "border-[#dc2626] scale-110 ring-2 ring-[#dc2626]" : "border-black/40 opacity-85 hover:opacity-100"}`}
                   style={{ backgroundColor: dotHex }}
                   title={dotHex}
                 />
@@ -18531,6 +18687,190 @@
                         <input type="range" min="4" max="32" value={hp.loginBtnRadiusPx ?? 24} onChange={(e) => updateHp({ loginBtnRadiusPx: Number(e.target.value) })} className="w-full accent-amber-400" />
                       </div>
                     </div>
+
+                    {/* Header User Name, Logout, Wishlist & Cart Icon Customization */}
+                    <div className="p-3.5 rounded-2xl bg-[#fffaf5] border border-[#E5E7EB] space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h6 className="text-xs sm:text-sm font-black text-[#1A1D23]">হেডার প্রোফাইল নাম, লগআউট, উইশলিস্ট ও কার্ট কাস্টমাইজেশন</h6>
+                          <p className="text-[10.5px] text-[#64748B]">ব্যাকগ্রাউন্ড, বর্ডার, আইকন ধরন, সাইজ ও কালার সম্পূর্ণভাবে নিয়ন্ত্রণ করুন</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => updateHp({
+                            headerUserBg: "transparent",
+                            headerUserBorder: "transparent",
+                            headerUserTextColor: "#000000",
+                            headerUserFontSizePx: 13,
+                            headerLogoutIconStyle: "logout_arrow",
+                            headerLogoutBg: "transparent",
+                            headerLogoutBorder: "transparent",
+                            headerLogoutIconColor: "#000000",
+                            headerLogoutIconSizePx: 21,
+                            headerLogoutShowLabel: false,
+                            headerWishlistIconStyle: "heart_filled",
+                            headerWishlistBg: "transparent",
+                            headerWishlistBorder: "transparent",
+                            headerWishlistIconColor: "#dc2626",
+                            headerWishlistIconSizePx: 24,
+                            headerWishlistBadgeBg: "transparent",
+                            headerWishlistCountColor: "#000000",
+                            headerWishlistShowLabel: false,
+                            headerWishlistShowCount: true,
+                            headerCartIconStyle: "bag_outline",
+                            headerCartBg: "transparent",
+                            headerCartBorder: "transparent",
+                            headerCartIconColor: "#000000",
+                            headerCartIconSizePx: 24,
+                            headerCartBadgeBg: "transparent",
+                            headerCartCountColor: "#000000",
+                            headerCartShowLabel: false
+                          })}
+                          className="px-3 py-1.5 rounded-lg bg-[#8D0D1D] text-white text-[10.5px] font-bold cursor-pointer hover:opacity-90"
+                        >
+                          সিম্পল ক্লিন রিসেট
+                        </button>
+                      </div>
+
+                      {/* 1. Logged-in Customer Name */}
+                      <div className="p-2.5 rounded-xl bg-white border border-[#E5E7EB] space-y-2">
+                        <p className="text-[11.5px] font-black text-[#1A1D23]">১. লগইন করার পর কাস্টমারের নাম</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {renderDevColorField("নামের ব্যাকগ্রাউন্ড", hp.headerUserBg ?? "transparent", (v) => updateHp({ headerUserBg: v }), ["#000000", "#ffffff", "#fdf2f2", "#fee2e2"])}
+                          {renderDevColorField("নামের টেক্সট কালার", hp.headerUserTextColor || "#000000", (v) => updateHp({ headerUserTextColor: v }), ["#000000", "#8D0D1D", "#1E293B", "#ffffff"])}
+                          {renderDevColorField("নামের বর্ডার", hp.headerUserBorder ?? "transparent", (v) => updateHp({ headerUserBorder: v }), ["#000000", "#dc2626", "#e5e7eb"])}
+                          <div className="bg-[#fffaf5] border border-[#dc2626] rounded-2xl px-3 py-2">
+                            <label className="text-[10.5px] font-bold text-[#000000]">ফন্ট সাইজ ({hp.headerUserFontSizePx ?? 13}px)</label>
+                            <input type="range" min="10" max="18" value={hp.headerUserFontSizePx ?? 13} onChange={(e) => updateHp({ headerUserFontSizePx: Number(e.target.value) })} className="w-full accent-[#8D0D1D]" />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 2. Logout Icon */}
+                      <div className="p-2.5 rounded-xl bg-white border border-[#E5E7EB] space-y-2">
+                        <p className="text-[11.5px] font-black text-[#1A1D23]">২. লগআউট আইকন</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="bg-[#fffaf5] border border-[#dc2626] rounded-2xl px-3 py-2 space-y-1">
+                            <label className="text-[10.5px] font-bold text-[#000000]">লগআউট আইকন ধরন</label>
+                            <select
+                              value={hp.headerLogoutIconStyle || "logout_arrow"}
+                              onChange={(e) => updateHp({ headerLogoutIconStyle: e.target.value })}
+                              className="w-full bg-white border border-[#dc2626] text-[#000000] rounded-lg px-2 py-1 text-xs outline-none"
+                            >
+                              <option value="logout_arrow">স্ট্যান্ডার্ড লগআউট (Arrow SVG)</option>
+                              <option value="power">পাওয়ার আইকন (Power SVG)</option>
+                              <option value="exit_circle">এক্সিট সার্কেল (Circle Arrow SVG)</option>
+                              <option value="custom">কাস্টম ইমোজি / টেক্সট</option>
+                            </select>
+                          </div>
+                          {hp.headerLogoutIconStyle === "custom" ? (
+                            <div className="bg-[#fffaf5] border border-[#dc2626] rounded-2xl px-3 py-2 space-y-1">
+                              <label className="text-[10.5px] font-bold text-[#000000]">কাস্টম লগআউট আইকন</label>
+                              <input type="text" value={hp.headerLogoutCustomIcon || ""} onChange={(e) => updateHp({ headerLogoutCustomIcon: e.target.value })} placeholder="যেমন: ⎋ বা টেক্সট" className="w-full bg-white border border-[#dc2626] text-[#000000] rounded-lg px-2 py-1 text-xs outline-none" />
+                            </div>
+                          ) : (
+                            <div className="bg-[#fffaf5] border border-[#dc2626] rounded-2xl px-3 py-2">
+                              <label className="text-[10.5px] font-bold text-[#000000]">লগআউট আইকন সাইজ ({hp.headerLogoutIconSizePx ?? 21}px)</label>
+                              <input type="range" min="15" max="30" value={hp.headerLogoutIconSizePx ?? 21} onChange={(e) => updateHp({ headerLogoutIconSizePx: Number(e.target.value) })} className="w-full accent-[#8D0D1D]" />
+                            </div>
+                          )}
+                          {renderDevColorField("লগআউট আইকন কালার", hp.headerLogoutIconColor || "#000000", (v) => updateHp({ headerLogoutIconColor: v }), ["#000000", "#8D0D1D", "#dc2626", "#475569"])}
+                          {renderDevColorField("লগআউট ব্যাকগ্রাউন্ড", hp.headerLogoutBg ?? "transparent", (v) => updateHp({ headerLogoutBg: v }), ["#fff1f2", "#ffffff", "#000000"])}
+                          {renderDevColorField("লগআউট বর্ডার", hp.headerLogoutBorder ?? "transparent", (v) => updateHp({ headerLogoutBorder: v }), ["#fda4af", "#dc2626", "#e5e7eb"])}
+                          <label className="flex items-center justify-between gap-2 bg-[#fffaf5] border border-[#dc2626] rounded-2xl px-3 py-2 text-[11px] font-bold text-[#000000] cursor-pointer">
+                            <span>আইকনের পাশে "লগআউট" লেখা দেখান</span>
+                            <input type="checkbox" checked={Boolean(hp.headerLogoutShowLabel)} onChange={(e) => updateHp({ headerLogoutShowLabel: e.target.checked })} className="accent-[#8D0D1D]" />
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* 3. Wishlist (Heart) Icon */}
+                      <div className="p-2.5 rounded-xl bg-white border border-[#E5E7EB] space-y-2">
+                        <p className="text-[11.5px] font-black text-[#1A1D23]">৩. উইশলিস্ট (হার্ট) আইকন</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="bg-[#fffaf5] border border-[#dc2626] rounded-2xl px-3 py-2 space-y-1">
+                            <label className="text-[10.5px] font-bold text-[#000000]">হার্ট আইকন ধরন</label>
+                            <select
+                              value={hp.headerWishlistIconStyle || "heart_filled"}
+                              onChange={(e) => updateHp({ headerWishlistIconStyle: e.target.value })}
+                              className="w-full bg-white border border-[#dc2626] text-[#000000] rounded-lg px-2 py-1 text-xs outline-none"
+                            >
+                              <option value="heart_filled">সলিড হার্ট (Filled Heart SVG)</option>
+                              <option value="heart_outline">আউটলাইন হার্ট (Outline Heart SVG)</option>
+                              <option value="star">স্টার (Star SVG)</option>
+                              <option value="custom">কাস্টম ইমোজি / আইকন</option>
+                            </select>
+                          </div>
+                          {hp.headerWishlistIconStyle === "custom" ? (
+                            <div className="bg-[#fffaf5] border border-[#dc2626] rounded-2xl px-3 py-2 space-y-1">
+                              <label className="text-[10.5px] font-bold text-[#000000]">কাস্টম হার্ট ইমোজি</label>
+                              <input type="text" value={hp.headerWishlistCustomIcon || ""} onChange={(e) => updateHp({ headerWishlistCustomIcon: e.target.value })} placeholder="❤️ বা ♡" className="w-full bg-white border border-[#dc2626] text-[#000000] rounded-lg px-2 py-1 text-xs outline-none" />
+                            </div>
+                          ) : (
+                            <div className="bg-[#fffaf5] border border-[#dc2626] rounded-2xl px-3 py-2">
+                              <label className="text-[10.5px] font-bold text-[#000000]">হার্ট আইকন সাইজ ({hp.headerWishlistIconSizePx ?? 24}px)</label>
+                              <input type="range" min="16" max="34" value={hp.headerWishlistIconSizePx ?? 24} onChange={(e) => updateHp({ headerWishlistIconSizePx: Number(e.target.value) })} className="w-full accent-[#8D0D1D]" />
+                            </div>
+                          )}
+                          {renderDevColorField("হার্ট আইকন কালার", hp.headerWishlistIconColor || "#dc2626", (v) => updateHp({ headerWishlistIconColor: v }), ["#dc2626", "#000000", "#8D0D1D", "#e11d48"])}
+                          {renderDevColorField("উইশলিস্ট ব্যাকগ্রাউন্ড", hp.headerWishlistBg ?? "transparent", (v) => updateHp({ headerWishlistBg: v }), ["#ffffff", "#fff1f2", "#000000"])}
+                          {renderDevColorField("উইশলিস্ট বর্ডার", hp.headerWishlistBorder ?? "transparent", (v) => updateHp({ headerWishlistBorder: v }), ["#e5e7eb", "#dc2626", "#000000"])}
+                          {renderDevColorField("সংখ্যা (Count) কালার", hp.headerWishlistCountColor || "#000000", (v) => updateHp({ headerWishlistCountColor: v }), ["#000000", "#dc2626", "#ffffff"])}
+                          {renderDevColorField("সংখ্যা ব্যাকগ্রাউন্ড", hp.headerWishlistBadgeBg ?? "transparent", (v) => updateHp({ headerWishlistBadgeBg: v }), ["#000000", "#dc2626", "#ffffff"])}
+                          <div className="bg-[#fffaf5] border border-[#dc2626] rounded-2xl px-3 py-2 space-y-1.5">
+                            <label className="flex items-center justify-between text-[11px] font-bold text-[#000000] cursor-pointer">
+                              <span>পছন্দের সংখ্যা (Count) দেখান</span>
+                              <input type="checkbox" checked={hp.headerWishlistShowCount !== false} onChange={(e) => updateHp({ headerWishlistShowCount: e.target.checked })} className="accent-[#8D0D1D]" />
+                            </label>
+                            <label className="flex items-center justify-between text-[11px] font-bold text-[#000000] cursor-pointer">
+                              <span>"পছন্দ" লেখা দেখান</span>
+                              <input type="checkbox" checked={Boolean(hp.headerWishlistShowLabel)} onChange={(e) => updateHp({ headerWishlistShowLabel: e.target.checked })} className="accent-[#8D0D1D]" />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 4. Top Header Cart Icon */}
+                      <div className="p-2.5 rounded-xl bg-white border border-[#E5E7EB] space-y-2">
+                        <p className="text-[11.5px] font-black text-[#1A1D23]">৪. টপ হেডার কার্ট আইকন (ফুটার শপিং ব্যাগের মতো)</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="bg-[#fffaf5] border border-[#dc2626] rounded-2xl px-3 py-2 space-y-1">
+                            <label className="text-[10.5px] font-bold text-[#000000]">কার্ট আইকন ধরন</label>
+                            <select
+                              value={hp.headerCartIconStyle || "bag_outline"}
+                              onChange={(e) => updateHp({ headerCartIconStyle: e.target.value })}
+                              className="w-full bg-white border border-[#dc2626] text-[#000000] rounded-lg px-2 py-1 text-xs outline-none"
+                            >
+                              <option value="bag_outline">ফুটারের মতো শপিং ব্যাগ (Bold Outline)</option>
+                              <option value="bag_filled">সলিড শপিং ব্যাগ (Filled Bag)</option>
+                              <option value="cart_outline">ট্রলি কার্ট (Cart SVG)</option>
+                              <option value="basket">শপিং বাস্কেট (Basket SVG)</option>
+                              <option value="custom">কাস্টম ইমোজি / আইকন</option>
+                            </select>
+                          </div>
+                          {hp.headerCartIconStyle === "custom" ? (
+                            <div className="bg-[#fffaf5] border border-[#dc2626] rounded-2xl px-3 py-2 space-y-1">
+                              <label className="text-[10.5px] font-bold text-[#000000]">কাস্টম কার্ট ইমোজি</label>
+                              <input type="text" value={hp.headerCartCustomIcon || ""} onChange={(e) => updateHp({ headerCartCustomIcon: e.target.value })} placeholder="🛍️ বা 🛒" className="w-full bg-white border border-[#dc2626] text-[#000000] rounded-lg px-2 py-1 text-xs outline-none" />
+                            </div>
+                          ) : (
+                            <div className="bg-[#fffaf5] border border-[#dc2626] rounded-2xl px-3 py-2">
+                              <label className="text-[10.5px] font-bold text-[#000000]">কার্ট আইকন সাইজ ({hp.headerCartIconSizePx ?? 24}px)</label>
+                              <input type="range" min="16" max="34" value={hp.headerCartIconSizePx ?? 24} onChange={(e) => updateHp({ headerCartIconSizePx: Number(e.target.value) })} className="w-full accent-[#8D0D1D]" />
+                            </div>
+                          )}
+                          {renderDevColorField("কার্ট আইকন কালার", hp.headerCartIconColor || "#000000", (v) => updateHp({ headerCartIconColor: v }), ["#000000", "#111827", "#8D0D1D", "#ffffff"])}
+                          {renderDevColorField("কার্ট ব্যাকগ্রাউন্ড", hp.headerCartBg ?? "transparent", (v) => updateHp({ headerCartBg: v }), ["#000000", "#ffffff", "#0f172a", "#8D0D1D"])}
+                          {renderDevColorField("কার্ট বর্ডার", hp.headerCartBorder ?? "transparent", (v) => updateHp({ headerCartBorder: v }), ["#e5e7eb", "#000000", "#dc2626"])}
+                          {renderDevColorField("Qty সংখ্যা কালার", hp.headerCartCountColor || "#000000", (v) => updateHp({ headerCartCountColor: v }), ["#000000", "#8D0D1D", "#dc2626", "#ffffff"])}
+                          {renderDevColorField("Qty ব্যাকগ্রাউন্ড (ব্যাজ)", hp.headerCartBadgeBg ?? "transparent", (v) => updateHp({ headerCartBadgeBg: v }), ["#ef4444", "#000000", "#ffffff"])}
+                          <label className="flex items-center justify-between gap-2 bg-[#fffaf5] border border-[#dc2626] rounded-2xl px-3 py-2 text-[11px] font-bold text-[#000000] cursor-pointer">
+                            <span>"কার্ট" লেখা দেখান</span>
+                            <input type="checkbox" checked={Boolean(hp.headerCartShowLabel)} onChange={(e) => updateHp({ headerCartShowLabel: e.target.checked })} className="accent-[#8D0D1D]" />
+                          </label>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -18875,7 +19215,7 @@
                       <span className="w-6 h-6 rounded-full bg-[#7a1c2b] text-white text-[10px] font-black flex items-center justify-center shrink-0">S</span>
                       <span className="text-[11px] font-black truncate">{config?.storeName || "SAJGOJ FASHION"}</span>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <span
                         className="px-2 py-0.5 text-[9px] font-bold"
                         style={{
@@ -18887,7 +19227,30 @@
                       >
                         {hp.loginBtnMobileLabel || hp.loginBtnLabel || "লগইন"}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded-full bg-white text-[9px] font-black text-black">🛒 1</span>
+                      <span
+                        className="inline-flex items-center gap-0.5 px-1"
+                        style={{
+                          background: hp.headerWishlistBg || "transparent",
+                          border: (hp.headerWishlistBorder && hp.headerWishlistBorder !== "transparent") ? `1px solid ${hp.headerWishlistBorder}` : "none",
+                          borderRadius: "9999px"
+                        }}
+                      >
+                        {renderHeaderWishlistSvg(hp.headerWishlistIconStyle || "heart_filled", hp.headerWishlistCustomIcon, 14, hp.headerWishlistIconColor || "#dc2626")}
+                        {hp.headerWishlistShowCount !== false && (
+                          <span className="text-[9px] font-black" style={{ color: hp.headerWishlistCountColor || "#000000" }}>1</span>
+                        )}
+                      </span>
+                      <span
+                        className="inline-flex items-center gap-0.5 px-1"
+                        style={{
+                          background: hp.headerCartBg || "transparent",
+                          border: (hp.headerCartBorder && hp.headerCartBorder !== "transparent") ? `1px solid ${hp.headerCartBorder}` : "none",
+                          borderRadius: "9999px"
+                        }}
+                      >
+                        {renderHeaderCartSvg(hp.headerCartIconStyle || "bag_outline", hp.headerCartCustomIcon, 15, hp.headerCartIconColor || "#000000")}
+                        <span className="text-[9px] font-black" style={{ color: hp.headerCartCountColor || "#000000" }}>1</span>
+                      </span>
                     </div>
                   </div>
 
@@ -25685,30 +26048,61 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 {activeTab === "Storefront" ? (
                   <>
-                    {/* CUSTOMER LOGIN / PROFILE + LOGOUT TABS */}
-                    {currentUser ? (
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button 
-                          type="button"
-                          onClick={() => { setProfileTab("overview"); navigateHash("/profile"); }}
-                          className="red-black-tab px-2.5 sm:px-3 py-1.5 rounded-full text-xs flex items-center gap-1 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
-                          title="আমার একাউন্ট ও কাস্টমার প্রোফাইল ড্যাশবোর্ড"
-                        >
-                          <span className="font-bold text-[11px] sm:text-xs text-[#000000] max-w-[60px] sm:max-w-[85px] truncate">
-                            {currentUser?.name && !currentUser.name.startsWith("0") ? String(currentUser.name).trim().split(" ")[0] : "প্রোফাইল"}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleCustomerLogout}
-                          className="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 px-2 sm:px-2.5 py-1.5 rounded-full text-[11px] font-bold transition active:scale-95 whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1"
-                          title="একাউন্ট থেকে লগআউট করুন"
-                        >
-                          <span>🚪</span>
-                          <span className="hidden md:inline">লগআউট</span>
-                        </button>
-                      </div>
-                    ) : (
+                    {/* CUSTOMER LOGIN / PROFILE + LOGOUT */}
+                    {currentUser ? (() => {
+                      const hpHdr = resolvedHomePageCfg;
+                      const uBg = hpHdr.headerUserBg || "transparent";
+                      const uBrd = hpHdr.headerUserBorder || "transparent";
+                      const uTxt = hpHdr.headerUserTextColor || "#000000";
+                      const uSize = Number(hpHdr.headerUserFontSizePx || 13);
+                      const uRad = Number(hpHdr.headerUserRadiusPx ?? 8);
+                      const lBg = hpHdr.headerLogoutBg || "transparent";
+                      const lBrd = hpHdr.headerLogoutBorder || "transparent";
+                      const lClr = hpHdr.headerLogoutIconColor || "#000000";
+                      const lSize = Number(hpHdr.headerLogoutIconSizePx || 21);
+                      const hasUBg = uBg !== "transparent" && uBg !== "none" && uBg !== "";
+                      const hasUBrd = uBrd !== "transparent" && uBrd !== "none" && uBrd !== "";
+                      const hasLBg = lBg !== "transparent" && lBg !== "none" && lBg !== "";
+                      const hasLBrd = lBrd !== "transparent" && lBrd !== "none" && lBrd !== "";
+                      return (
+                        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => { setProfileTab("overview"); navigateHash("/profile"); }}
+                            style={{
+                              background: hasUBg ? uBg : "transparent",
+                              border: hasUBrd ? `1px solid ${uBrd}` : "none",
+                              color: uTxt,
+                              fontSize: `${uSize}px`,
+                              borderRadius: `${uRad}px`
+                            }}
+                            className={`${hasUBg || hasUBrd ? "px-2.5 py-1" : "px-1 py-1"} font-bold flex items-center gap-1 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer max-w-[85px] sm:max-w-[120px] truncate transition`}
+                            title="আমার একাউন্ট ও কাস্টমার প্রোফাইল ড্যাশবোর্ড"
+                          >
+                            <span className="truncate">
+                              {currentUser?.name && !currentUser.name.startsWith("0") ? String(currentUser.name).trim().split(" ")[0] : "প্রোফাইল"}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCustomerLogout}
+                            style={{
+                              background: hasLBg ? lBg : "transparent",
+                              border: hasLBrd ? `1px solid ${lBrd}` : "none",
+                              color: lClr
+                            }}
+                            className={`${hasLBg || hasLBrd ? "px-2 py-1.5 rounded-full" : "p-1.5 rounded-lg"} font-bold transition active:scale-95 whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1`}
+                            title="একাউন্ট থেকে লগআউট করুন"
+                            aria-label="লগআউট"
+                          >
+                            {renderHeaderLogoutSvg(hpHdr.headerLogoutIconStyle || "logout_arrow", hpHdr.headerLogoutCustomIcon, lSize, lClr)}
+                            {hpHdr.headerLogoutShowLabel && (
+                              <span className="text-[11px] font-bold">{hpHdr.headerLogoutLabel || "লগআউট"}</span>
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })() : (
                       <button 
                         type="button"
                         onClick={() => { setAuthMode("login"); setIsAuthModalOpen(true); }}
@@ -25746,42 +26140,94 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <span>সাইজ গাইড</span>
                     </button>
 
-                    {/* Wishlist (Save for Later) Button */}
-                    <button 
-                      type="button"
-                      onClick={() => setIsWishlistOpen(true)}
-                      className={`relative ${sfDesign.useCustomHeaderColors ? "" : "red-black-tab"} px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full flex items-center gap-1 text-xs sm:text-sm font-black transition active:scale-95 shrink-0 cursor-pointer border border-white/50 shadow-sm`}
-                      style={sfDesign.useCustomHeaderColors ? { background: sfDesign.wishlistBg, color: sfDesign.wishlistTextColor } : undefined}
-                      title="পছন্দের তালিকা (Wishlist) - পরে কেনার জন্য"
-                    >
-                      <span className="text-xs sm:text-sm">{sfDesign.wishlistIcon || "❤️"}</span>
-                      <span className="hidden sm:inline">পছন্দ</span>
-                      {wishlist.length > 0 && (
-                        <span className="cta-dark-pill text-[9px] sm:text-[11px] px-1.5 py-0.2 rounded-full font-black animate-pulse">
-                          {wishlist.length}
-                        </span>
-                      )}
-                    </button>
+                    {/* Wishlist (Save for Later) Button - Clean Icon, customizable */}
+                    {(() => {
+                      const hpHdr = resolvedHomePageCfg;
+                      const wBg = hpHdr.headerWishlistBg || "transparent";
+                      const wBrd = hpHdr.headerWishlistBorder || "transparent";
+                      const wClr = hpHdr.headerWishlistIconColor || "#dc2626";
+                      const wSize = Number(hpHdr.headerWishlistIconSizePx || 24);
+                      const wBadgeBg = hpHdr.headerWishlistBadgeBg || "transparent";
+                      const wCountClr = hpHdr.headerWishlistCountColor || "#000000";
+                      const hasWBg = wBg !== "transparent" && wBg !== "none" && wBg !== "";
+                      const hasWBrd = wBrd !== "transparent" && wBrd !== "none" && wBrd !== "";
+                      const hasWBadgeBg = wBadgeBg !== "transparent" && wBadgeBg !== "none" && wBadgeBg !== "";
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => setIsWishlistOpen(true)}
+                          style={{
+                            background: hasWBg ? wBg : "transparent",
+                            border: hasWBrd ? `1px solid ${wBrd}` : "none",
+                            color: wCountClr
+                          }}
+                          className={`relative ${hasWBg || hasWBrd ? "px-2.5 py-1.5 rounded-full" : "p-1.5 rounded-lg"} flex items-center gap-1 text-xs font-black transition active:scale-95 shrink-0 cursor-pointer`}
+                          title="পছন্দের তালিকা (Wishlist)"
+                          aria-label="পছন্দের তালিকা"
+                        >
+                          {renderHeaderWishlistSvg(hpHdr.headerWishlistIconStyle || "heart_filled", hpHdr.headerWishlistCustomIcon, wSize, wClr)}
+                          {hpHdr.headerWishlistShowLabel && (
+                            <span className="text-xs font-bold" style={{ color: wCountClr }}>{hpHdr.headerWishlistLabel || "পছন্দ"}</span>
+                          )}
+                          {wishlist.length > 0 && hpHdr.headerWishlistShowCount !== false && (
+                            <span
+                              className={`${hasWBadgeBg ? "text-[10px] px-1.5 py-0.5 rounded-full" : "text-[13px] leading-none -ml-0.5"} font-black`}
+                              style={{
+                                background: hasWBadgeBg ? wBadgeBg : "transparent",
+                                color: wCountClr
+                              }}
+                            >
+                              {wishlist.length}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })()}
 
-                    {/* Cart Button */}
-                    {config?.header?.showCart !== false && (
-                      <button 
-                        onClick={() => setIsCartOpen(true)}
-                        className={`relative ${sfDesign.useCustomHeaderColors ? "" : "cta-dark-pill"} px-3 sm:px-4 py-1.5 sm:py-2 rounded-full flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-bold transition shrink-0 whitespace-nowrap cursor-pointer border border-white/40 shadow-sm`}
-                        style={sfDesign.useCustomHeaderColors ? { background: sfDesign.cartBg, color: sfDesign.cartTextColor } : undefined}
-                      >
-                        <span>{sfDesign.cartIcon || "🛒"}</span>
-                        <span className="hidden xs:inline">কার্ট</span>
-                        {cart.length > 0 && (
-                          <span
-                            className="bg-[#ef4444] text-[#000000] text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.2 rounded-full font-black border border-white/60"
-                            style={sfDesign.useCustomHeaderColors ? { background: sfDesign.cartBadgeBg, color: sfDesign.cartBadgeText } : undefined}
-                          >
-                            {cart.reduce((sum, i) => sum + i.qty, 0)}
-                          </span>
-                        )}
-                      </button>
-                    )}
+                    {/* Cart Button - Clean Footer-style Black Shopping Bag + Plain Black Qty */}
+                    {config?.header?.showCart !== false && (() => {
+                      const hpHdr = resolvedHomePageCfg;
+                      const cBg = hpHdr.headerCartBg || "transparent";
+                      const cBrd = hpHdr.headerCartBorder || "transparent";
+                      const cClr = hpHdr.headerCartIconColor || "#000000";
+                      const cSize = Number(hpHdr.headerCartIconSizePx || 24);
+                      const cBadgeBg = hpHdr.headerCartBadgeBg || "transparent";
+                      const cCountClr = hpHdr.headerCartCountColor || "#000000";
+                      const hasCBg = cBg !== "transparent" && cBg !== "none" && cBg !== "";
+                      const hasCBrd = cBrd !== "transparent" && cBrd !== "none" && cBrd !== "";
+                      const hasCBadgeBg = cBadgeBg !== "transparent" && cBadgeBg !== "none" && cBadgeBg !== "";
+                      const totalCartQty = cart.reduce((sum, i) => sum + i.qty, 0);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => setIsCartOpen(true)}
+                          style={{
+                            background: hasCBg ? cBg : "transparent",
+                            border: hasCBrd ? `1px solid ${cBrd}` : "none",
+                            color: cCountClr
+                          }}
+                          className={`relative ${hasCBg || hasCBrd ? "px-2.5 py-1.5 rounded-full" : "p-1.5 rounded-lg"} flex items-center gap-1 text-xs font-black transition active:scale-95 shrink-0 whitespace-nowrap cursor-pointer`}
+                          title="শপিং কার্ট"
+                          aria-label="শপিং কার্ট"
+                        >
+                          {renderHeaderCartSvg(hpHdr.headerCartIconStyle || "bag_outline", hpHdr.headerCartCustomIcon, cSize, cClr)}
+                          {hpHdr.headerCartShowLabel && (
+                            <span className="text-xs font-bold" style={{ color: cCountClr }}>{hpHdr.headerCartLabel || "কার্ট"}</span>
+                          )}
+                          {totalCartQty > 0 && (
+                            <span
+                              className={`${hasCBadgeBg ? "text-[10px] sm:text-xs px-1.5 py-0.5 rounded-full" : "text-[13px] sm:text-sm leading-none -ml-0.5"} font-black`}
+                              style={{
+                                background: hasCBadgeBg ? cBadgeBg : "transparent",
+                                color: cCountClr
+                              }}
+                            >
+                              {totalCartQty}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })()}
                   </>
                 ) : (
                   <div className="flex items-center gap-1.5">
@@ -25797,10 +26243,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <button
                         type="button"
                         onClick={handleAdminLogout}
-                        className="red-black-tab px-3 py-2 rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                        className="red-black-tab px-3 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                         title="অ্যাডমিন লগআউট"
                       >
-                        <span>🚪</span>
+                        {renderHeaderLogoutSvg("logout_arrow", "", 16, "#1A1D23")}
                         <span>লগআউট</span>
                       </button>
                     )}
@@ -28425,7 +28871,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           onClick={handleAdminLogout}
                           className="w-full py-2 px-3.5 rounded-xl red-black-tab font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <span>🚪</span>
+                          {renderHeaderLogoutSvg("logout_arrow", "", 15, "currentColor")}
                           <span>অ্যাডমিন লগআউট</span>
                         </button>
                       </div>
@@ -28490,9 +28936,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             <button
                               type="button"
                               onClick={() => { setAdminV2MobileSidebar(false); handleAdminLogout(); }}
-                              className="px-3.5 py-2.5 rounded-xl red-black-tab font-bold text-xs"
+                              className="px-3.5 py-2.5 rounded-xl red-black-tab font-bold text-xs flex items-center gap-1.5"
                             >
-                              🚪 লগআউট
+                              {renderHeaderLogoutSvg("logout_arrow", "", 15, "currentColor")}
+                              <span>লগআউট</span>
                             </button>
                           </div>
                         </aside>
@@ -28671,9 +29118,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                     <button
                                       type="button"
                                       onClick={() => { setAdminV2NotifOpen(false); handleAdminLogout(); }}
-                                      className="w-full text-center p-2 rounded-xl border border-[#E5E7EB] text-[#8D0D1D] font-bold hover:bg-[#FDF2F2] cursor-pointer"
+                                      className="w-full flex items-center justify-center gap-1.5 p-2 rounded-xl border border-[#E5E7EB] text-[#8D0D1D] font-bold hover:bg-[#FDF2F2] cursor-pointer"
                                     >
-                                      🚪 অ্যাডমিন লগআউট
+                                      {renderHeaderLogoutSvg("logout_arrow", "", 15, "#8D0D1D")}
+                                      <span>অ্যাডমিন লগআউট</span>
                                     </button>
                                   </div>
                                 </div>
@@ -28695,7 +29143,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               onClick={handleAdminLogout}
                               className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition cursor-pointer"
                             >
-                              <span>🚪 লগআউট</span>
+                              {renderHeaderLogoutSvg("logout_arrow", "", 15, "#ffffff")}
+                              <span>লগআউট</span>
                             </button>
                           </div>
                         </div>

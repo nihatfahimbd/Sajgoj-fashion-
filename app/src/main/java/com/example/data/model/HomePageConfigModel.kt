@@ -32,7 +32,7 @@ data class HomePageConfig(
   val categoryOrder: List<String> = emptyList(),
   val trustBadgeOrder: List<String> = listOf("payment", "delivery", "return", "authentic"),
   val bottomNavOrder: List<String> = listOf("home", "shopping", "offers", "account", "cart"),
-  // 3. Header Login & Search Strip
+  // 3. Header Login, User, Logout, Wishlist, Cart & Search Strip
   val loginBtnLabel: String = "Login / Sign",
   val loginBtnMobileLabel: String = "লগইন",
   val loginBtnBg: String = "#0b0f19",
@@ -40,6 +40,40 @@ data class HomePageConfig(
   val loginBtnText: String = "#ffffff",
   val loginBtnBorder: String = "#ffffff",
   val loginBtnRadiusPx: Int = 24,
+  val headerUserBg: String = "transparent",
+  val headerUserBorder: String = "transparent",
+  val headerUserTextColor: String = "#000000",
+  val headerUserFontSizePx: Int = 13,
+  val headerUserRadiusPx: Int = 8,
+  val headerLogoutIconStyle: String = "logout_arrow",
+  val headerLogoutCustomIcon: String = "",
+  val headerLogoutLabel: String = "লগআউট",
+  val headerLogoutShowLabel: Boolean = false,
+  val headerLogoutBg: String = "transparent",
+  val headerLogoutBorder: String = "transparent",
+  val headerLogoutIconColor: String = "#000000",
+  val headerLogoutIconSizePx: Int = 21,
+  val headerWishlistIconStyle: String = "heart_filled",
+  val headerWishlistCustomIcon: String = "",
+  val headerWishlistShowLabel: Boolean = false,
+  val headerWishlistShowCount: Boolean = true,
+  val headerWishlistLabel: String = "পছন্দ",
+  val headerWishlistBg: String = "transparent",
+  val headerWishlistBorder: String = "transparent",
+  val headerWishlistIconColor: String = "#dc2626",
+  val headerWishlistIconSizePx: Int = 24,
+  val headerWishlistBadgeBg: String = "transparent",
+  val headerWishlistCountColor: String = "#000000",
+  val headerCartIconStyle: String = "bag_outline",
+  val headerCartCustomIcon: String = "",
+  val headerCartShowLabel: Boolean = false,
+  val headerCartLabel: String = "কার্ট",
+  val headerCartBg: String = "transparent",
+  val headerCartBorder: String = "transparent",
+  val headerCartIconColor: String = "#000000",
+  val headerCartIconSizePx: Int = 24,
+  val headerCartBadgeBg: String = "transparent",
+  val headerCartCountColor: String = "#000000",
   val catMenuLabel: String = "সকল ক্যাটাগরী",
   val searchPlaceholder: String = "খুঁজুন...",
   val scanBtnLabel: String = "স্ক্যান",
@@ -233,6 +267,40 @@ object HomePageConfigJson {
     put("catMenuLabel", h.catMenuLabel)
     put("searchPlaceholder", h.searchPlaceholder)
     put("scanBtnLabel", h.scanBtnLabel)
+    put("headerUserBg", h.headerUserBg)
+    put("headerUserBorder", h.headerUserBorder)
+    put("headerUserTextColor", h.headerUserTextColor)
+    put("headerUserFontSizePx", h.headerUserFontSizePx)
+    put("headerUserRadiusPx", h.headerUserRadiusPx)
+    put("headerLogoutIconStyle", h.headerLogoutIconStyle)
+    put("headerLogoutCustomIcon", h.headerLogoutCustomIcon)
+    put("headerLogoutLabel", h.headerLogoutLabel)
+    put("headerLogoutShowLabel", h.headerLogoutShowLabel)
+    put("headerLogoutBg", h.headerLogoutBg)
+    put("headerLogoutBorder", h.headerLogoutBorder)
+    put("headerLogoutIconColor", h.headerLogoutIconColor)
+    put("headerLogoutIconSizePx", h.headerLogoutIconSizePx)
+    put("headerWishlistIconStyle", h.headerWishlistIconStyle)
+    put("headerWishlistCustomIcon", h.headerWishlistCustomIcon)
+    put("headerWishlistShowLabel", h.headerWishlistShowLabel)
+    put("headerWishlistShowCount", h.headerWishlistShowCount)
+    put("headerWishlistLabel", h.headerWishlistLabel)
+    put("headerWishlistBg", h.headerWishlistBg)
+    put("headerWishlistBorder", h.headerWishlistBorder)
+    put("headerWishlistIconColor", h.headerWishlistIconColor)
+    put("headerWishlistIconSizePx", h.headerWishlistIconSizePx)
+    put("headerWishlistBadgeBg", h.headerWishlistBadgeBg)
+    put("headerWishlistCountColor", h.headerWishlistCountColor)
+    put("headerCartIconStyle", h.headerCartIconStyle)
+    put("headerCartCustomIcon", h.headerCartCustomIcon)
+    put("headerCartShowLabel", h.headerCartShowLabel)
+    put("headerCartLabel", h.headerCartLabel)
+    put("headerCartBg", h.headerCartBg)
+    put("headerCartBorder", h.headerCartBorder)
+    put("headerCartIconColor", h.headerCartIconColor)
+    put("headerCartIconSizePx", h.headerCartIconSizePx)
+    put("headerCartBadgeBg", h.headerCartBadgeBg)
+    put("headerCartCountColor", h.headerCartCountColor)
     put("searchBarContainerBg", h.searchBarContainerBg)
     put("searchBarContainerBorder", h.searchBarContainerBorder)
     put("searchCatBtnBg", h.searchCatBtnBg)
@@ -414,6 +482,40 @@ object HomePageConfigJson {
       loginBtnText = obj.optString("loginBtnText", d.loginBtnText),
       loginBtnBorder = obj.optString("loginBtnBorder", d.loginBtnBorder),
       loginBtnRadiusPx = obj.optInt("loginBtnRadiusPx", d.loginBtnRadiusPx).coerceIn(0, 32),
+      headerUserBg = obj.optString("headerUserBg", d.headerUserBg),
+      headerUserBorder = obj.optString("headerUserBorder", d.headerUserBorder),
+      headerUserTextColor = obj.optString("headerUserTextColor", d.headerUserTextColor),
+      headerUserFontSizePx = obj.optInt("headerUserFontSizePx", d.headerUserFontSizePx).coerceIn(10, 22),
+      headerUserRadiusPx = obj.optInt("headerUserRadiusPx", d.headerUserRadiusPx).coerceIn(0, 24),
+      headerLogoutIconStyle = obj.optString("headerLogoutIconStyle", d.headerLogoutIconStyle),
+      headerLogoutCustomIcon = obj.optString("headerLogoutCustomIcon", d.headerLogoutCustomIcon),
+      headerLogoutLabel = obj.optString("headerLogoutLabel", d.headerLogoutLabel),
+      headerLogoutShowLabel = obj.optBoolean("headerLogoutShowLabel", d.headerLogoutShowLabel),
+      headerLogoutBg = obj.optString("headerLogoutBg", d.headerLogoutBg),
+      headerLogoutBorder = obj.optString("headerLogoutBorder", d.headerLogoutBorder),
+      headerLogoutIconColor = obj.optString("headerLogoutIconColor", d.headerLogoutIconColor),
+      headerLogoutIconSizePx = obj.optInt("headerLogoutIconSizePx", d.headerLogoutIconSizePx).coerceIn(14, 34),
+      headerWishlistIconStyle = obj.optString("headerWishlistIconStyle", d.headerWishlistIconStyle),
+      headerWishlistCustomIcon = obj.optString("headerWishlistCustomIcon", d.headerWishlistCustomIcon),
+      headerWishlistShowLabel = obj.optBoolean("headerWishlistShowLabel", d.headerWishlistShowLabel),
+      headerWishlistShowCount = obj.optBoolean("headerWishlistShowCount", d.headerWishlistShowCount),
+      headerWishlistLabel = obj.optString("headerWishlistLabel", d.headerWishlistLabel),
+      headerWishlistBg = obj.optString("headerWishlistBg", d.headerWishlistBg),
+      headerWishlistBorder = obj.optString("headerWishlistBorder", d.headerWishlistBorder),
+      headerWishlistIconColor = obj.optString("headerWishlistIconColor", d.headerWishlistIconColor),
+      headerWishlistIconSizePx = obj.optInt("headerWishlistIconSizePx", d.headerWishlistIconSizePx).coerceIn(14, 34),
+      headerWishlistBadgeBg = obj.optString("headerWishlistBadgeBg", d.headerWishlistBadgeBg),
+      headerWishlistCountColor = obj.optString("headerWishlistCountColor", d.headerWishlistCountColor),
+      headerCartIconStyle = obj.optString("headerCartIconStyle", d.headerCartIconStyle),
+      headerCartCustomIcon = obj.optString("headerCartCustomIcon", d.headerCartCustomIcon),
+      headerCartShowLabel = obj.optBoolean("headerCartShowLabel", d.headerCartShowLabel),
+      headerCartLabel = obj.optString("headerCartLabel", d.headerCartLabel),
+      headerCartBg = obj.optString("headerCartBg", d.headerCartBg),
+      headerCartBorder = obj.optString("headerCartBorder", d.headerCartBorder),
+      headerCartIconColor = obj.optString("headerCartIconColor", d.headerCartIconColor),
+      headerCartIconSizePx = obj.optInt("headerCartIconSizePx", d.headerCartIconSizePx).coerceIn(14, 34),
+      headerCartBadgeBg = obj.optString("headerCartBadgeBg", d.headerCartBadgeBg),
+      headerCartCountColor = obj.optString("headerCartCountColor", d.headerCartCountColor),
       catMenuLabel = obj.optString("catMenuLabel", d.catMenuLabel),
       searchPlaceholder = obj.optString("searchPlaceholder", d.searchPlaceholder),
       scanBtnLabel = obj.optString("scanBtnLabel", d.scanBtnLabel),

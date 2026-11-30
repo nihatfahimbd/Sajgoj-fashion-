@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -100,7 +101,10 @@ fun PageColorHexPickerRow(
   onHexChange: (String) -> Unit
 ) {
   var showPicker by remember { mutableStateOf(false) }
-  val resolvedColor = remember(hexValue) { parseColorHex(hexValue, RoyalMaroon) }
+  val isTransparent = remember(hexValue) { hexValue.trim().equals("transparent", ignoreCase = true) }
+  val resolvedColor = remember(hexValue, isTransparent) {
+    if (isTransparent) Color.White else parseColorHex(hexValue, RoyalMaroon)
+  }
 
   Row(
     modifier = modifier
@@ -121,17 +125,23 @@ fun PageColorHexPickerRow(
         .clickable { showPicker = true }
         .testTag("${testTag}_swatch")
     ) {
-      Box(contentAlignment = Alignment.BottomEnd, modifier = Modifier.padding(3.dp)) {
-        Icon(
-          imageVector = Icons.Default.ColorLens,
-          contentDescription = "$label কালার পিকার",
-          tint = if ((resolvedColor.red * 0.299f + resolvedColor.green * 0.587f + resolvedColor.blue * 0.114f) > 0.55f) {
-            Color(0xFF000000)
-          } else {
-            Color.White
-          },
-          modifier = Modifier.size(14.dp)
-        )
+      Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(3.dp)) {
+        if (isTransparent) {
+          Text("স্বচ্ছ", fontSize = 9.sp, fontWeight = FontWeight.Black, color = AdminHubPrimaryRed)
+        } else {
+          Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+            Icon(
+              imageVector = Icons.Default.ColorLens,
+              contentDescription = "$label কালার পিকার",
+              tint = if ((resolvedColor.red * 0.299f + resolvedColor.green * 0.587f + resolvedColor.blue * 0.114f) > 0.55f) {
+                Color(0xFF000000)
+              } else {
+                Color.White
+              },
+              modifier = Modifier.size(14.dp)
+            )
+          }
+        }
       }
     }
 
@@ -146,6 +156,26 @@ fun PageColorHexPickerRow(
         .weight(1f)
         .testTag("${testTag}_hex")
     )
+
+    Surface(
+      shape = RoundedCornerShape(10.dp),
+      color = if (isTransparent) AdminHubBlackText else Color.White,
+      border = BorderStroke(1.2.dp, if (isTransparent) AdminHubBlackText else AdminHubRedBorder),
+      modifier = Modifier
+        .heightIn(min = 48.dp)
+        .clip(RoundedCornerShape(10.dp))
+        .clickable { onHexChange("transparent") }
+        .testTag("${testTag}_transparent")
+    ) {
+      Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
+        Text(
+          text = "স্বচ্ছ",
+          fontSize = 10.sp,
+          fontWeight = FontWeight.Bold,
+          color = if (isTransparent) Color.White else AdminHubBlackText
+        )
+      }
+    }
   }
 
   if (showPicker) {

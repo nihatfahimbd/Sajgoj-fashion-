@@ -322,6 +322,34 @@ private fun HorizontalReorderChips(
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun IconStyleChipSelector(
+  title: String,
+  selectedKey: String,
+  options: List<Pair<String, String>>,
+  testTagPrefix: String,
+  onSelect: (String) -> Unit
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Text(title, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
+    FlowRow(
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+      options.forEach { (key, label) ->
+        CreamRedSubTabPill(
+          label = label,
+          selected = selectedKey == key,
+          onClick = { onSelect(key) },
+          modifier = Modifier.testTag("${testTagPrefix}_$key")
+        )
+      }
+    }
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LoginAndSearchControls(hp: HomePageConfig, onUpdate: (HomePageConfig) -> Unit) {
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -332,6 +360,163 @@ private fun LoginAndSearchControls(hp: HomePageConfig, onUpdate: (HomePageConfig
     PageColorHexPickerRow("Login বাটন টেক্সট কালার", hp.loginBtnText, "hp_login_txt") { onUpdate(hp.copy(loginBtnText = it)) }
     PageColorHexPickerRow("Login বাটন বর্ডার কালার", hp.loginBtnBorder, "hp_login_brd") { onUpdate(hp.copy(loginBtnBorder = it)) }
     PageIntSliderRow("Login বাটন Radius", hp.loginBtnRadiusPx, 0..32) { onUpdate(hp.copy(loginBtnRadiusPx = it)) }
+
+    HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.35f))
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      Text(
+        text = "প্রোফাইল নাম, লগআউট, উইশলিস্ট ও কার্ট আইকন",
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Black,
+        color = AdminHubBlackText,
+        modifier = Modifier.weight(1f)
+      )
+      OutlinedButton(
+        onClick = {
+          onUpdate(
+            hp.copy(
+              headerUserBg = "transparent",
+              headerUserBorder = "transparent",
+              headerUserTextColor = "#000000",
+              headerUserFontSizePx = 13,
+              headerUserRadiusPx = 8,
+              headerLogoutIconStyle = "logout_arrow",
+              headerLogoutCustomIcon = "",
+              headerLogoutLabel = "লগআউট",
+              headerLogoutShowLabel = false,
+              headerLogoutBg = "transparent",
+              headerLogoutBorder = "transparent",
+              headerLogoutIconColor = "#000000",
+              headerLogoutIconSizePx = 21,
+              headerWishlistIconStyle = "heart_filled",
+              headerWishlistCustomIcon = "",
+              headerWishlistShowLabel = false,
+              headerWishlistShowCount = true,
+              headerWishlistLabel = "পছন্দ",
+              headerWishlistBg = "transparent",
+              headerWishlistBorder = "transparent",
+              headerWishlistIconColor = "#dc2626",
+              headerWishlistIconSizePx = 24,
+              headerWishlistBadgeBg = "transparent",
+              headerWishlistCountColor = "#000000",
+              headerCartIconStyle = "bag_outline",
+              headerCartCustomIcon = "",
+              headerCartShowLabel = false,
+              headerCartLabel = "কার্ট",
+              headerCartBg = "transparent",
+              headerCartBorder = "transparent",
+              headerCartIconColor = "#000000",
+              headerCartIconSizePx = 24,
+              headerCartBadgeBg = "transparent",
+              headerCartCountColor = "#000000"
+            )
+          )
+        },
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.2.dp, AdminHubRedBorder),
+        modifier = Modifier.heightIn(min = 48.dp).testTag("hp_header_clean_reset_btn")
+      ) {
+        Text("সিম্পল ক্লিন রিসেট", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
+      }
+    }
+
+    // Logged-in User Name Controls
+    Text("লগইন করার পর নামের ডিজাইন", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
+    PageColorHexPickerRow("নামের ব্যাকগ্রাউন্ড", hp.headerUserBg, "hp_hdr_user_bg") { onUpdate(hp.copy(headerUserBg = it)) }
+    PageColorHexPickerRow("নামের বর্ডার", hp.headerUserBorder, "hp_hdr_user_brd") { onUpdate(hp.copy(headerUserBorder = it)) }
+    PageColorHexPickerRow("নামের টেক্সট কালার", hp.headerUserTextColor, "hp_hdr_user_txt") { onUpdate(hp.copy(headerUserTextColor = it)) }
+    PageIntSliderRow("নামের ফন্ট সাইজ (px)", hp.headerUserFontSizePx, 10..22) { onUpdate(hp.copy(headerUserFontSizePx = it)) }
+    PageIntSliderRow("নামের Radius", hp.headerUserRadiusPx, 0..24) { onUpdate(hp.copy(headerUserRadiusPx = it)) }
+
+    // Logout Icon Controls
+    HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.25f))
+    Text("লগআউট আইকন কাস্টমাইজেশন", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
+    IconStyleChipSelector(
+      title = "লগআউট আইকন স্টাইল",
+      selectedKey = hp.headerLogoutIconStyle,
+      options = listOf(
+        "logout_arrow" to "লগআউট অ্যারো",
+        "power" to "পাওয়ার",
+        "exit_circle" to "এক্সিট সার্কেল",
+        "custom" to "কাস্টম"
+      ),
+      testTagPrefix = "hp_logout_style",
+      onSelect = { onUpdate(hp.copy(headerLogoutIconStyle = it)) }
+    )
+    if (hp.headerLogoutIconStyle == "custom") {
+      PageRenameInputRow("কাস্টম লগআউট আইকন", hp.headerLogoutCustomIcon) { onUpdate(hp.copy(headerLogoutCustomIcon = it)) }
+    }
+    PageConfigSwitchRow("লগআউটে লেখা দেখান", "আইকনের পাশে টেক্সট লেবেল দেখাবে", hp.headerLogoutShowLabel, { onUpdate(hp.copy(headerLogoutShowLabel = it)) }, "hp_logout_show_lbl")
+    if (hp.headerLogoutShowLabel) {
+      PageRenameInputRow("লগআউট লেবেল", hp.headerLogoutLabel) { onUpdate(hp.copy(headerLogoutLabel = it)) }
+    }
+    PageColorHexPickerRow("লগআউট আইকন কালার", hp.headerLogoutIconColor, "hp_hdr_logout_clr") { onUpdate(hp.copy(headerLogoutIconColor = it)) }
+    PageColorHexPickerRow("লগআউট ব্যাকগ্রাউন্ড", hp.headerLogoutBg, "hp_hdr_logout_bg") { onUpdate(hp.copy(headerLogoutBg = it)) }
+    PageColorHexPickerRow("লগআউট বর্ডার", hp.headerLogoutBorder, "hp_hdr_logout_brd") { onUpdate(hp.copy(headerLogoutBorder = it)) }
+    PageIntSliderRow("লগআউট আইকন সাইজ (dp)", hp.headerLogoutIconSizePx, 14..34) { onUpdate(hp.copy(headerLogoutIconSizePx = it)) }
+
+    // Wishlist Heart Icon Controls
+    HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.25f))
+    Text("উইশলিস্ট (হার্ট) আইকন কাস্টমাইজেশন", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
+    IconStyleChipSelector(
+      title = "উইশলিস্ট আইকন স্টাইল",
+      selectedKey = hp.headerWishlistIconStyle,
+      options = listOf(
+        "heart_filled" to "ভরাট হার্ট",
+        "heart_outline" to "আউটলাইন হার্ট",
+        "star" to "স্টার",
+        "custom" to "কাস্টম"
+      ),
+      testTagPrefix = "hp_wish_style",
+      onSelect = { onUpdate(hp.copy(headerWishlistIconStyle = it)) }
+    )
+    if (hp.headerWishlistIconStyle == "custom") {
+      PageRenameInputRow("কাস্টম উইশলিস্ট আইকন", hp.headerWishlistCustomIcon) { onUpdate(hp.copy(headerWishlistCustomIcon = it)) }
+    }
+    PageConfigSwitchRow("উইশলিস্ট সংখ্যা দেখান", "পাশে সেভ করা পণ্যের সংখ্যা দেখাবে", hp.headerWishlistShowCount, { onUpdate(hp.copy(headerWishlistShowCount = it)) }, "hp_wish_show_cnt")
+    PageConfigSwitchRow("উইশলিস্ট লেখা দেখান", "হার্টের পাশে টেক্সট দেখাবে", hp.headerWishlistShowLabel, { onUpdate(hp.copy(headerWishlistShowLabel = it)) }, "hp_wish_show_lbl")
+    if (hp.headerWishlistShowLabel) {
+      PageRenameInputRow("উইশলিস্ট লেবেল", hp.headerWishlistLabel) { onUpdate(hp.copy(headerWishlistLabel = it)) }
+    }
+    PageColorHexPickerRow("হার্ট আইকন কালার", hp.headerWishlistIconColor, "hp_hdr_wish_clr") { onUpdate(hp.copy(headerWishlistIconColor = it)) }
+    PageColorHexPickerRow("উইশলিস্ট ব্যাকগ্রাউন্ড", hp.headerWishlistBg, "hp_hdr_wish_bg") { onUpdate(hp.copy(headerWishlistBg = it)) }
+    PageColorHexPickerRow("উইশলিস্ট বর্ডার", hp.headerWishlistBorder, "hp_hdr_wish_brd") { onUpdate(hp.copy(headerWishlistBorder = it)) }
+    PageColorHexPickerRow("সংখ্যা ব্যাজ ব্যাকগ্রাউন্ড", hp.headerWishlistBadgeBg, "hp_hdr_wish_bdg") { onUpdate(hp.copy(headerWishlistBadgeBg = it)) }
+    PageColorHexPickerRow("সংখ্যা টেক্সট কালার", hp.headerWishlistCountColor, "hp_hdr_wish_cnt_clr") { onUpdate(hp.copy(headerWishlistCountColor = it)) }
+    PageIntSliderRow("উইশলিস্ট আইকন সাইজ (dp)", hp.headerWishlistIconSizePx, 14..34) { onUpdate(hp.copy(headerWishlistIconSizePx = it)) }
+
+    // Cart Bag Icon Controls
+    HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.25f))
+    Text("হেডার কার্ট আইকন কাস্টমাইজেশন", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
+    IconStyleChipSelector(
+      title = "কার্ট আইকন স্টাইল",
+      selectedKey = hp.headerCartIconStyle,
+      options = listOf(
+        "bag_outline" to "শপিং ব্যাগ (ফুটার)",
+        "bag_filled" to "ভরাট ব্যাগ",
+        "cart_outline" to "ট্রলি কার্ট",
+        "basket" to "বাস্কেট",
+        "custom" to "কাস্টম"
+      ),
+      testTagPrefix = "hp_cart_style",
+      onSelect = { onUpdate(hp.copy(headerCartIconStyle = it)) }
+    )
+    if (hp.headerCartIconStyle == "custom") {
+      PageRenameInputRow("কাস্টম কার্ট আইকন", hp.headerCartCustomIcon) { onUpdate(hp.copy(headerCartCustomIcon = it)) }
+    }
+    PageConfigSwitchRow("কার্টে লেখা দেখান", "ব্যাগের পাশে 'কার্ট' টেক্সট দেখাবে", hp.headerCartShowLabel, { onUpdate(hp.copy(headerCartShowLabel = it)) }, "hp_cart_show_lbl")
+    if (hp.headerCartShowLabel) {
+      PageRenameInputRow("কার্ট লেবেল", hp.headerCartLabel) { onUpdate(hp.copy(headerCartLabel = it)) }
+    }
+    PageColorHexPickerRow("কার্ট আইকন কালার", hp.headerCartIconColor, "hp_hdr_cart_clr") { onUpdate(hp.copy(headerCartIconColor = it)) }
+    PageColorHexPickerRow("কার্ট ব্যাকগ্রাউন্ড", hp.headerCartBg, "hp_hdr_cart_bg") { onUpdate(hp.copy(headerCartBg = it)) }
+    PageColorHexPickerRow("কার্ট বর্ডার", hp.headerCartBorder, "hp_hdr_cart_brd") { onUpdate(hp.copy(headerCartBorder = it)) }
+    PageColorHexPickerRow("কার্ট সংখ্যা ব্যাকগ্রাউন্ড", hp.headerCartBadgeBg, "hp_hdr_cart_bdg") { onUpdate(hp.copy(headerCartBadgeBg = it)) }
+    PageColorHexPickerRow("কার্ট সংখ্যা কালার", hp.headerCartCountColor, "hp_hdr_cart_cnt_clr") { onUpdate(hp.copy(headerCartCountColor = it)) }
+    PageIntSliderRow("কার্ট আইকন সাইজ (dp)", hp.headerCartIconSizePx, 14..34) { onUpdate(hp.copy(headerCartIconSizePx = it)) }
 
     HorizontalDivider(color = AdminHubRedBorder.copy(alpha = 0.35f))
     PageConfigSwitchRow("সার্চ স্ট্রিপ দেখান", "হোম পেজে সার্চ ও ক্যাটাগরী স্ট্রিপ চালু রাখুন", hp.showSearchBar, { onUpdate(hp.copy(showSearchBar = it)) }, "hp_show_search")

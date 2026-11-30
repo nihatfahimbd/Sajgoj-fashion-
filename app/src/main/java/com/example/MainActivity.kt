@@ -200,6 +200,8 @@ class MainActivity : ComponentActivity() {
         var showAccountDialog by remember { mutableStateOf(false) }
         var showLiveSupportDialog by remember { mutableStateOf(false) }
         var showNotificationsDialog by remember { mutableStateOf(false) }
+        var showWishlistDialog by remember { mutableStateOf(false) }
+        var wishlistIds by remember { mutableStateOf(setOf<String>()) }
         var hasPushPermission by remember {
           mutableStateOf(OrderNotificationHelper.hasNotificationPermission(context))
         }
@@ -328,9 +330,11 @@ class MainActivity : ComponentActivity() {
             showAiStylistDialog ||
             showAccountDialog ||
             showLiveSupportDialog ||
-            showNotificationsDialog
+            showNotificationsDialog ||
+            showWishlistDialog
         ) {
           when {
+            showWishlistDialog -> showWishlistDialog = false
             showNotificationsDialog -> showNotificationsDialog = false
             showLiveSupportDialog -> showLiveSupportDialog = false
             showAccountDialog -> showAccountDialog = false
@@ -486,6 +490,12 @@ class MainActivity : ComponentActivity() {
                     viewModel.signInWithGoogle(context, unlockAdminIfVerified = false)
                   }
                 },
+                onOpenProfile = {
+                  viewModel.clearPolicyTopic()
+                  viewModel.setScreen(AppScreen.CUSTOMER_PROFILE)
+                },
+                wishlistCount = wishlistIds.size,
+                onOpenWishlist = { showWishlistDialog = true },
                 unreadNotificationCount = unreadOrderNotificationCount,
                 onOpenNotifications = {
                   hasPushPermission = OrderNotificationHelper.hasNotificationPermission(context)
@@ -569,7 +579,11 @@ class MainActivity : ComponentActivity() {
                     onMarkSupportRead = { viewModel.markCustomerSupportRead() },
                     incomingPolicyTopic = activePolicyTopic,
                     onClearIncomingPolicyTopic = { viewModel.clearPolicyTopic() },
-                    onOpenFooterTopic = { topic -> viewModel.openPolicyTopic(topic) }
+                    onOpenFooterTopic = { topic -> viewModel.openPolicyTopic(topic) },
+                    wishlistIdsOverride = wishlistIds,
+                    onToggleWishlistOverride = { pid ->
+                      wishlistIds = if (wishlistIds.contains(pid)) wishlistIds - pid else wishlistIds + pid
+                    }
                   )
                 }
 
@@ -805,6 +819,89 @@ class MainActivity : ComponentActivity() {
                   config = storeConfig,
                   onDismiss = { viewModel.closeShippingLabel() },
                   onShowToast = { viewModel.emitToast(it) }
+                )
+              }
+
+              if (showWishlistDialog) {
+                val wishProducts = remember(allProducts, wishlistIds) {
+                  allProducts.filter { wishlistIds.contains(it.id) }
+                }
+                AlertDialog(
+                  onDismissRequest = { showWishlistDialog = false },
+                  title = {
+                    Text(
+                      text = "❤️ পছন্দের তালিকা (${wishProducts.size})",
+                      fontWeight = FontWeight.Black,
+                      fontSize = 17.sp
+                    )
+                  },
+                  text = {
+                    if (wishProducts.isEmpty()) {
+                      Text(
+                        text = "আপনার পছন্দের তালিকায় এখনো কোনো পণ্য নেই। যেকোনো পণ্যের হার্ট আইকনে ট্যাপ করে সেভ করুন।",
+                        fontSize = 13.sp,
+                        color = Color.DarkGray
+                      )
+                    } else {
+                      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        wishProducts.take(10).forEach { prod ->
+                          Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = CreamSurface,
+                            border = BorderStroke(1.dp, BorderGold),
+                            modifier = Modifier
+                              .fillMaxWidth()
+                              .clickable {
+                                showWishlistDialog = false
+                                viewModel.openProductDetail(prod)
+                              }
+                          ) {
+                            Row(
+                              modifier = Modifier.padding(10.dp),
+                              verticalAlignment = Alignment.CenterVertically,
+                              horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                              Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                  text = prod.name,
+                                  fontWeight = FontWeight.Bold,
+                                  fontSize = 13.sp,
+                                  color = Color.Black,
+                                  maxLines = 1
+                                )
+                                Text(
+                                  text = "৳${prod.price}",
+                                  fontWeight = FontWeight.Black,
+                                  fontSize = 12.sp,
+                                  color = RoyalMaroon
+                                )
+                              }
+                              Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Button(
+                                  onClick = { viewModel.addToCart(prod, 1) },
+                                  colors = ButtonDefaults.buttonColors(containerColor = RoyalMaroon),
+                                  shape = RoundedCornerShape(8.dp)
+                                ) {
+                                  Text("কার্টে দিন", fontSize = 11.sp)
+                                }
+                                OutlinedButton(
+                                  onClick = { wishlistIds = wishlistIds - prod.id },
+                                  shape = RoundedCornerShape(8.dp)
+                                ) {
+                                  Text("সরান", fontSize = 11.sp, color = Color.Black)
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  confirmButton = {
+                    TextButton(onClick = { showWishlistDialog = false }) {
+                      Text("বন্ধ করুন", fontWeight = FontWeight.Bold)
+                    }
+                  }
                 )
               }
 
