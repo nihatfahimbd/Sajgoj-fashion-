@@ -2314,6 +2314,81 @@
           footerPageBtnText: "#ffffff",
           footerPageRadiusPx: 20,
           footerPageContents: {}
+        },
+        profilePage: {
+          // 1. Colors & Backgrounds
+          pageBgColor: "#fffaf5",
+          heroBgStart: "#7a1c2b",
+          heroBgEnd: "#1e1b4b",
+          heroBorderColor: "#d4a574",
+          heroTextColor: "#ffffff",
+          heroSubTextColor: "#ffdcc0",
+          kpiCardBg: "#661828",
+          kpiCardBorder: "#d4a574",
+          kpiLabelColor: "#fde68a",
+          kpiValueColor: "#ffffff",
+          cardBgColor: "#ffffff",
+          cardInnerBgColor: "#fffaf5",
+          cardBorderColor: "#f3e2d0",
+          headingColor: "#7a1c2b",
+          bodyTextColor: "#374151",
+          accentColor: "#d4a574",
+          // 2. Buttons & Tabs
+          primaryBtnBg: "#7a1c2b",
+          primaryBtnText: "#ffffff",
+          secondaryBtnBg: "#fffaf5",
+          secondaryBtnText: "#7a1c2b",
+          secondaryBtnBorder: "#d4a574",
+          tabActiveBg: "#7a1c2b",
+          tabActiveText: "#ffffff",
+          tabInactiveBg: "#fffaf5",
+          tabInactiveText: "#4b5563",
+          // 3. Borders, Radius & Typography
+          cardRadiusPx: 20,
+          buttonRadiusPx: 24,
+          borderWidthPx: 1,
+          fontFamily: "Hind Siliguri",
+          headingSize: 18,
+          headingBold: true,
+          bodySize: 13,
+          buttonSize: 12,
+          buttonBold: true,
+          // 4. Content & Editable Labels
+          pageBadgeTitle: "👤 প্রোফাইল ড্যাশবোর্ড",
+          backBtnLabel: "← স্টোরে ফিরুন",
+          guestTitle: "কাস্টমার প্রোফাইল ড্যাশবোর্ড",
+          guestSubtitle: "লগইন করে আপনার অর্ডার হিস্ট্রি, সেভ করা ডেলিভারি ঠিকানা এবং ভিআইপি লয়্যালটি পয়েন্ট স্ট্যাটাস এক জায়গায় দেখুন।",
+          heroChatBtnLabel: "💬 লাইভ চ্যাট",
+          heroSettingsBtnLabel: "⚙️ সেটিংস",
+          heroLogoutBtnLabel: "🚪 লগআউট",
+          kpiWalletLabel: "💳 ওয়ালেট",
+          kpiPointsLabel: "👑 VIP পয়েন্ট",
+          kpiCashValueLabel: "💵 ক্যাশ ভ্যালু",
+          kpiOrdersLabel: "📦 মোট অর্ডার",
+          kpiAddressLabel: "📍 সেভড ঠিকানা",
+          tabOverviewLabel: "📊 ড্যাশবোর্ড",
+          tabOrdersLabel: "📦 অর্ডার",
+          tabWalletLabel: "💳 ওয়ালেট",
+          tabAddressLabel: "📍 ঠিকানা",
+          tabLoyaltyLabel: "👑 VIP পয়েন্ট",
+          tabSpinLabel: "🎡 ভাগ্যচাকা",
+          tabSettingsLabel: "⚙️ সেটিংস",
+          walletNoticeText: "Cancel / Return রিফান্ড এখানে জমা হয় এবং চেকআউটে পেমেন্ট করা যায়।",
+          // 5. Announcement Banner
+          announcementEnabled: false,
+          announcementTitle: "✨ বিশেষ মেম্বার নোটিশ",
+          announcementText: "সাজগোজ মেম্বারদের জন্য সবসময় দ্রুত ডেলিভারি, ওয়ালেট ক্যাশব্যাক ও সহজ রিটার্ন সুবিধা!",
+          announcementBg: "#fffbeb",
+          announcementTextColor: "#78350f",
+          announcementBorderColor: "#f59e0b",
+          // 6. Block Visibility, Order & Custom Items
+          showHeroBanner: true,
+          showKpiStrip: true,
+          showSpinTab: true,
+          overviewBlockOrder: ["announcement", "custom_blocks", "wallet_card", "vip_card", "address_order_grid"],
+          hiddenOverviewBlocks: [],
+          customBlocks: [],
+          customButtons: []
         }
       },
       footer: {
@@ -2483,6 +2558,23 @@
             ...(bPg.homePage?.footerPageContents || {}),
             ...(rPg.homePage?.footerPageContents || {})
           }
+        },
+        profilePage: {
+          ...defPg.profilePage,
+          ...(bPg.profilePage || {}),
+          ...(rPg.profilePage || {}),
+          overviewBlockOrder: Array.isArray(rPg.profilePage?.overviewBlockOrder) && rPg.profilePage.overviewBlockOrder.length > 0
+            ? rPg.profilePage.overviewBlockOrder
+            : (Array.isArray(bPg.profilePage?.overviewBlockOrder) && bPg.profilePage.overviewBlockOrder.length > 0 ? bPg.profilePage.overviewBlockOrder : defPg.profilePage.overviewBlockOrder),
+          hiddenOverviewBlocks: Array.isArray(rPg.profilePage?.hiddenOverviewBlocks)
+            ? rPg.profilePage.hiddenOverviewBlocks
+            : (Array.isArray(bPg.profilePage?.hiddenOverviewBlocks) ? bPg.profilePage.hiddenOverviewBlocks : defPg.profilePage.hiddenOverviewBlocks),
+          customBlocks: Array.isArray(rPg.profilePage?.customBlocks)
+            ? rPg.profilePage.customBlocks
+            : (Array.isArray(bPg.profilePage?.customBlocks) ? bPg.profilePage.customBlocks : defPg.profilePage.customBlocks),
+          customButtons: Array.isArray(rPg.profilePage?.customButtons)
+            ? rPg.profilePage.customButtons
+            : (Array.isArray(bPg.profilePage?.customButtons) ? bPg.profilePage.customButtons : defPg.profilePage.customButtons)
         }
       };
       const legacyPhoneSet = new Set(["", "018051198888", "88018051198888", "+8801805119888", "01805119888", "8801805119888", "01700000000", "8801700000000"]);
@@ -3270,21 +3362,21 @@
       return (
         <main className="flex-1 max-w-5xl w-full mx-auto p-3 sm:p-6 space-y-5 animate-fadeIn">
           {/* Top Breadcrumb Navigation */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               onClick={onBackToStore}
-              className="red-black-tab px-4 py-2 rounded-full text-xs sm:text-sm font-black inline-flex items-center gap-2 cursor-pointer shadow-xs active:scale-95"
+              className="red-black-tab px-4 py-2 rounded-full text-xs sm:text-sm font-black inline-flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 whitespace-nowrap shrink-0"
             >
               <span>←</span>
               <span>স্টোরফ্রন্টে ফিরে যান</span>
             </button>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               {currentUser && (
                 <button
                   type="button"
                   onClick={onOpenMyOrders}
-                  className="cta-dark-pill px-4 py-2 rounded-full text-xs font-bold cursor-pointer"
+                  className="cta-dark-pill px-4 py-2 rounded-full text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
                 >
                   📦 আমার সকল অর্ডার
                 </button>
@@ -3295,11 +3387,11 @@
           {/* Search Hero Card */}
           <section className="liquid-glass-hero rounded-3xl p-5 sm:p-8 border border-white/80 shadow-xl space-y-5 text-[#000000]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="w-12 h-12 rounded-2xl cta-dark-pill flex items-center justify-center text-2xl shadow-md shrink-0">
                   📦
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-xl sm:text-2xl font-black text-[#000000]">
                     অর্ডার ট্র্যাকিং (Order Tracking)
                   </h2>
@@ -3308,7 +3400,7 @@
                   </p>
                 </div>
               </div>
-              <span className="self-start sm:self-center px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-black">
+              <span className="self-start sm:self-center px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-black whitespace-nowrap shrink-0">
                 ● লাইভ সিঙ্ক সক্রিয়
               </span>
             </div>
@@ -3860,13 +3952,13 @@
               <button
                 type="button"
                 onClick={onBackToHome}
-                className="px-4 py-2.5 text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer transition hover:opacity-90 active:scale-95"
+                className="px-4 py-2.5 text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer transition hover:opacity-90 active:scale-95 whitespace-nowrap shrink-0"
                 style={{ background: btnBg, color: btnText, borderRadius: `${Math.min(radiusPx, 14)}px` }}
               >
                 <span>←</span>
                 <span>হোমে ফিরুন</span>
               </button>
-              <span className="text-xs font-black tracking-wide uppercase opacity-75" style={{ color: headingCol }}>
+              <span className="text-xs font-black tracking-wide uppercase opacity-75 truncate min-w-0" style={{ color: headingCol }}>
                 {config?.storeName || "SAJGOJ FASHION"}
               </span>
             </div>
@@ -3904,10 +3996,10 @@
 
               {topicKey === "contact" && (
                 <div className="pt-2 space-y-4">
-                  <div className="flex flex-wrap gap-2.5">
+                  <div className="flex flex-wrap gap-2">
                     <a
                       href={`tel:${config?.phone || "+8809697489330"}`}
-                      className="px-4 py-2.5 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
+                      className="px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap shrink-0"
                       style={{ background: btnBg, color: btnText, borderRadius: `${Math.min(radiusPx, 12)}px` }}
                     >
                       <span>📞 কল করুন</span>
@@ -3916,7 +4008,7 @@
                       href={`https://wa.me/${waDigits}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-4 py-2.5 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm bg-emerald-700 text-white"
+                      className="px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm bg-emerald-700 text-white whitespace-nowrap shrink-0"
                       style={{ borderRadius: `${Math.min(radiusPx, 12)}px` }}
                     >
                       <span>💬 WhatsApp</span>
@@ -3925,7 +4017,7 @@
                       href={mapUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-4 py-2.5 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm bg-[#0f294a] text-white"
+                      className="px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm bg-[#0f294a] text-white whitespace-nowrap shrink-0"
                       style={{ borderRadius: `${Math.min(radiusPx, 12)}px` }}
                     >
                       <span>🗺️ Google Map</span>
@@ -5996,6 +6088,8 @@
       const [userWalletType, setUserWalletType] = useState("credit");
       const [userWalletAmount, setUserWalletAmount] = useState("");
       const [userWalletNote, setUserWalletNote] = useState("");
+      const [userMgmtMainMode, setUserMgmtMainMode] = useState("users"); // "users" | "profile_customizer"
+      const [profileCustomizerGroup, setProfileCustomizerGroup] = useState("colors"); // "colors" | "buttons_tabs" | "fonts_borders" | "content_labels" | "blocks_order" | "custom_items"
       const [useWalletInCheckout, setUseWalletInCheckout] = useState(false);
       const [profilePassForm, setProfilePassForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
       const [pageConfigSubTab, setPageConfigSubTab] = useState("home_page"); // "home_page" | "detail_page" | "add_product" | "master" | "json"
@@ -11125,19 +11219,858 @@
           ? allUsers.find(u => u.key === selectedManagedUserKey) || null
           : null;
 
+        const pp = getResolvedPageConfig().profilePage;
+        const updatePp = (patch) => updatePageConfigSection("profilePage", patch);
+        const saveProfileConfigCloud = async () => {
+          try {
+            await syncDocToCloud("config", "store", config);
+            notify("✅ প্রোফাইল পেজ কাস্টমাইজেশন ক্লাউডে সেভ হয়েছে!");
+          } catch (e) {
+            notify("⚠️ ক্লাউড সেভ সমস্যা: " + (e?.message || "আবার চেষ্টা করুন"));
+          }
+        };
+
+        const addNewCustomBlock = (preset = "blank") => {
+          const cur = Array.isArray(pp.customBlocks) ? [...pp.customBlocks] : [];
+          const newBlk = preset === "offer"
+            ? {
+                id: "blk_" + Date.now(),
+                title: "🎁 মেম্বার স্পেশাল অফার",
+                badge: "VIP Offer",
+                body: "সাজগোজ মেম্বার হিসেবে কম্বো প্যাক ও Buy 2 Get 1 Free অফারে বিশেষ সুবিধা উপভোগ করুন!",
+                buttonText: "অফার দেখুন →",
+                buttonAction: "offers",
+                buttonUrl: "",
+                placement: "overview",
+                bgColor: "#fffbeb",
+                borderColor: "#f59e0b",
+                titleColor: "#7a1c2b",
+                textColor: "#451a03",
+                buttonBg: "#7a1c2b",
+                buttonTextColor: "#ffffff",
+                enabled: true
+              }
+            : {
+                id: "blk_" + Date.now(),
+                title: "✨ নতুন কাস্টম তথ্য ব্লক",
+                badge: "নতুন",
+                body: "এখানে আপনার কাস্টম ঘোষণা, শপিং গাইড বা বিশেষ তথ্য লিখুন।",
+                buttonText: "শপিং করুন →",
+                buttonAction: "shopping",
+                buttonUrl: "",
+                placement: "overview",
+                bgColor: "#ffffff",
+                borderColor: "#d4a574",
+                titleColor: "#7a1c2b",
+                textColor: "#374151",
+                buttonBg: "#7a1c2b",
+                buttonTextColor: "#ffffff",
+                enabled: true
+              };
+          updatePp({ customBlocks: [...cur, newBlk] });
+          notify("➕ নতুন কাস্টম ব্লক যুক্ত হয়েছে!");
+        };
+
+        const updateCustomBlockItem = (blkId, patch) => {
+          const next = (pp.customBlocks || []).map(b => b.id === blkId ? { ...b, ...patch } : b);
+          updatePp({ customBlocks: next });
+        };
+
+        const removeCustomBlockItem = (blkId) => {
+          const next = (pp.customBlocks || []).filter(b => b.id !== blkId);
+          updatePp({ customBlocks: next });
+        };
+
+        const moveCustomBlockItem = (blkId, dir) => {
+          const arr = [...(pp.customBlocks || [])];
+          const idx = arr.findIndex(b => b.id === blkId);
+          if (idx === -1) return;
+          const target = dir === "up" ? idx - 1 : idx + 1;
+          if (target < 0 || target >= arr.length) return;
+          [arr[idx], arr[target]] = [arr[target], arr[idx]];
+          updatePp({ customBlocks: arr });
+        };
+
+        const addNewCustomButton = () => {
+          const cur = Array.isArray(pp.customButtons) ? [...pp.customButtons] : [];
+          const newBtn = {
+            id: "btn_" + Date.now(),
+            icon: "🎁",
+            label: "অফার দেখুন",
+            actionType: "offers",
+            url: "",
+            bgColor: "#ffffff",
+            textColor: "#7a1c2b",
+            borderColor: "#d4a574",
+            enabled: true
+          };
+          updatePp({ customButtons: [...cur, newBtn] });
+          notify("➕ নতুন হিরো বাটন যুক্ত হয়েছে!");
+        };
+
+        const updateCustomButtonItem = (btnId, patch) => {
+          const next = (pp.customButtons || []).map(b => b.id === btnId ? { ...b, ...patch } : b);
+          updatePp({ customButtons: next });
+        };
+
+        const removeCustomButtonItem = (btnId) => {
+          const next = (pp.customButtons || []).filter(b => b.id !== btnId);
+          updatePp({ customButtons: next });
+        };
+
+        const moveCustomButtonItem = (btnId, dir) => {
+          const arr = [...(pp.customButtons || [])];
+          const idx = arr.findIndex(b => b.id === btnId);
+          if (idx === -1) return;
+          const target = dir === "up" ? idx - 1 : idx + 1;
+          if (target < 0 || target >= arr.length) return;
+          [arr[idx], arr[target]] = [arr[target], arr[idx]];
+          updatePp({ customButtons: arr });
+        };
+
+        const blockDisplayNames = {
+          announcement: "📢 বিশেষ মেম্বার নোটিশ ব্যানার",
+          custom_blocks: "✨ নতুন যুক্ত করা কাস্টম ব্লকসমূহ",
+          wallet_card: "💳 ওয়ালেট ব্যালেন্স কুইক কার্ড",
+          vip_card: "👑 VIP লয়্যালটি মেম্বারশিপ কার্ড",
+          address_order_grid: "📍 ডিফল্ট ঠিকানা ও লাইভ অর্ডার গ্রিড"
+        };
+
         return (
           <div className="space-y-5 v2-animate-in">
+            {/* Master Mode Switcher Bar: Users Control vs Profile Page Customizer */}
+            <div className="liquid-glass-surface rounded-[22px] p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("Dashboard")}
+                  className="red-black-tab px-3.5 py-2 rounded-xl text-xs transition cursor-pointer"
+                >
+                  ← ওভারভিউ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUserMgmtMainMode("users")}
+                  className={`px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer border ${
+                    userMgmtMainMode === "users"
+                      ? "bg-[#7a1c2b] text-white border-[#7a1c2b] shadow"
+                      : "bg-white text-slate-900 border-slate-300 hover:bg-slate-50"
+                  }`}
+                >
+                  👥 ইউজার লিস্ট ও কন্ট্রোল ({allUsers.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUserMgmtMainMode("profile_customizer")}
+                  className={`px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer border ${
+                    userMgmtMainMode === "profile_customizer"
+                      ? "bg-[#7a1c2b] text-white border-[#7a1c2b] shadow"
+                      : "bg-[#fffaf5] text-[#7a1c2b] border-[#dc2626] hover:bg-amber-50"
+                  }`}
+                >
+                  🎨 প্রোফাইল পেজ কাস্টমাইজ (Full Access)
+                </button>
+              </div>
+              {userMgmtMainMode === "profile_customizer" && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setActiveTab("Storefront"); navigateHash("/profile"); }}
+                    className="bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-2 rounded-xl text-xs font-black shadow-xs transition cursor-pointer"
+                  >
+                    👁️ লাইভ প্রোফাইল দেখুন
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => resetPageConfigSection("profilePage")}
+                    className="bg-[#fff3e4] border border-[#dc2626] text-[#000000] px-3.5 py-2 rounded-xl text-xs font-black transition cursor-pointer"
+                  >
+                    ↺ ডিফল্ট রিসেট
+                  </button>
+                  <button
+                    type="button"
+                    onClick={saveProfileConfigCloud}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-black shadow transition cursor-pointer"
+                  >
+                    💾 সেভ ও ক্লাউড সিঙ্ক
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {userMgmtMainMode === "profile_customizer" ? (
+              <div className="admin-cream-red-hub space-y-4">
+                {/* Live Mobile Profile Preview */}
+                <div
+                  className="keep-custom-preview rounded-[24px] border-2 border-[#dc2626] p-4 shadow-sm space-y-3"
+                  style={{
+                    background: pp.pageBgColor,
+                    fontFamily: pp.fontFamily || "Hind Siliguri"
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span
+                      className="px-3 py-1 text-[11px] font-bold"
+                      style={{
+                        background: pp.secondaryBtnBg,
+                        color: pp.secondaryBtnText,
+                        border: `${pp.borderWidthPx ?? 1}px solid ${pp.secondaryBtnBorder}`,
+                        borderRadius: `${pp.buttonRadiusPx ?? 24}px`
+                      }}
+                    >
+                      {pp.backBtnLabel}
+                    </span>
+                    <span
+                      className="px-3 py-1 text-[11px] font-black"
+                      style={{
+                        background: pp.cardInnerBgColor,
+                        color: pp.headingColor,
+                        border: `${pp.borderWidthPx ?? 1}px solid ${pp.cardBorderColor}`,
+                        borderRadius: `${pp.buttonRadiusPx ?? 24}px`
+                      }}
+                    >
+                      {pp.pageBadgeTitle} • LIVE PREVIEW
+                    </span>
+                  </div>
+
+                  {pp.showHeroBanner !== false && (
+                    <div
+                      className="p-4 space-y-3"
+                      style={{
+                        background: `linear-gradient(135deg, ${pp.heroBgStart}, ${pp.heroBgEnd})`,
+                        border: `${Math.max(1, pp.borderWidthPx ?? 1)}px solid ${pp.heroBorderColor}`,
+                        borderRadius: `${pp.cardRadiusPx ?? 20}px`,
+                        color: pp.heroTextColor
+                      }}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="w-11 h-11 rounded-full flex items-center justify-center font-black text-base shrink-0"
+                          style={{ background: "rgba(255,255,255,0.16)", border: `2px solid ${pp.accentColor}`, color: pp.accentColor }}
+                        >
+                          S
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-black text-sm truncate" style={{ color: pp.heroTextColor }}>সাজগোজ মেম্বার (প্রিভিউ)</p>
+                          <p className="text-[10.5px]" style={{ color: pp.heroSubTextColor }}>017XXXXXXXX • মেম্বার পোর্টাল</p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <span className="px-2.5 py-1 text-[10.5px] font-bold" style={{ background: pp.primaryBtnBg, color: pp.primaryBtnText, borderRadius: `${pp.buttonRadiusPx ?? 24}px`, border: `1px solid ${pp.accentColor}` }}>
+                          {pp.heroChatBtnLabel}
+                        </span>
+                        <span className="px-2.5 py-1 text-[10.5px] font-bold" style={{ background: pp.secondaryBtnBg, color: pp.secondaryBtnText, borderRadius: `${pp.buttonRadiusPx ?? 24}px`, border: `1px solid ${pp.secondaryBtnBorder}` }}>
+                          {pp.heroSettingsBtnLabel}
+                        </span>
+                        {(pp.customButtons || []).filter(b => b.enabled !== false).map(cb => (
+                          <span key={cb.id} className="px-2.5 py-1 text-[10.5px] font-bold" style={{ background: cb.bgColor, color: cb.textColor, border: `1px solid ${cb.borderColor}`, borderRadius: `${pp.buttonRadiusPx ?? 24}px` }}>
+                            {cb.icon} {cb.label}
+                          </span>
+                        ))}
+                      </div>
+                      {pp.showKpiStrip !== false && (
+                        <div className="grid grid-cols-5 gap-1.5">
+                          {[
+                            { l: pp.kpiWalletLabel, v: "৳৫০০" },
+                            { l: pp.kpiPointsLabel, v: "২৫০" },
+                            { l: pp.kpiCashValueLabel, v: "৳২৫" },
+                            { l: pp.kpiOrdersLabel, v: "৪" },
+                            { l: pp.kpiAddressLabel, v: "২" }
+                          ].map((k, i) => (
+                            <div
+                              key={i}
+                              className="p-1.5 text-center"
+                              style={{
+                                background: pp.kpiCardBg,
+                                border: `1px solid ${pp.kpiCardBorder}`,
+                                borderRadius: `${Math.max(8, (pp.cardRadiusPx ?? 20) - 6)}px`
+                              }}
+                            >
+                              <span className="text-[9px] font-bold block truncate" style={{ color: pp.kpiLabelColor }}>{k.l}</span>
+                              <span className="text-xs font-black font-mono" style={{ color: pp.kpiValueColor }}>{k.v}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {pp.announcementEnabled && (
+                    <div
+                      className="p-3"
+                      style={{
+                        background: pp.announcementBg,
+                        color: pp.announcementTextColor,
+                        border: `${pp.borderWidthPx ?? 1}px solid ${pp.announcementBorderColor}`,
+                        borderRadius: `${pp.cardRadiusPx ?? 20}px`
+                      }}
+                    >
+                      <p className="text-xs font-black">{pp.announcementTitle}</p>
+                      <p className="text-[11px]">{pp.announcementText}</p>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { id: "ov", lbl: pp.tabOverviewLabel, active: true },
+                      { id: "or", lbl: `${pp.tabOrdersLabel} (4)`, active: false },
+                      { id: "wl", lbl: pp.tabWalletLabel, active: false },
+                      { id: "ad", lbl: pp.tabAddressLabel, active: false },
+                      { id: "ly", lbl: pp.tabLoyaltyLabel, active: false }
+                    ].map(t => (
+                      <span
+                        key={t.id}
+                        className="px-2.5 py-1 text-[10.5px] font-bold"
+                        style={{
+                          background: t.active ? pp.tabActiveBg : pp.tabInactiveBg,
+                          color: t.active ? pp.tabActiveText : pp.tabInactiveText,
+                          border: `1px solid ${t.active ? pp.tabActiveBg : pp.cardBorderColor}`,
+                          borderRadius: `${pp.buttonRadiusPx ?? 24}px`
+                        }}
+                      >
+                        {t.lbl}
+                      </span>
+                    ))}
+                  </div>
+
+                  {(pp.customBlocks || []).filter(b => b.enabled !== false).length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(pp.customBlocks || []).filter(b => b.enabled !== false).slice(0, 2).map(cb => (
+                        <div
+                          key={cb.id}
+                          className="p-3 space-y-1.5"
+                          style={{
+                            background: cb.bgColor,
+                            border: `${pp.borderWidthPx ?? 1}px solid ${cb.borderColor}`,
+                            borderRadius: `${pp.cardRadiusPx ?? 20}px`
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-black truncate" style={{ color: cb.titleColor }}>{cb.title}</p>
+                            {cb.badge && <span className="text-[9px] font-black px-2 py-0.5 rounded-full" style={{ background: cb.buttonBg, color: cb.buttonTextColor }}>{cb.badge}</span>}
+                          </div>
+                          <p className="text-[11px] line-clamp-2" style={{ color: cb.textColor }}>{cb.body}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Customizer Group Selector Tabs */}
+                <div className="bg-[#fffaf5] border-2 border-[#dc2626] rounded-[22px] p-3 flex flex-wrap gap-1.5">
+                  {[
+                    { id: "colors", label: "🎨 কালার ও ব্যাকগ্রাউন্ড" },
+                    { id: "buttons_tabs", label: "🔘 বাটন ও ট্যাব" },
+                    { id: "fonts_borders", label: "🔤 ফন্ট, বর্ডার ও সাইজ" },
+                    { id: "content_labels", label: "✏️ কনটেন্ট ও লেবেল Edit" },
+                    { id: "blocks_order", label: "🧱 ব্লক অর্ডার ও শো/হাইড" },
+                    { id: "custom_items", label: `➕ নতুন ব্লক ও বাটন (${(pp.customBlocks || []).length + (pp.customButtons || []).length})` }
+                  ].map(tab => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setProfileCustomizerGroup(tab.id)}
+                      className={`px-3 py-2 rounded-xl text-xs font-black transition cursor-pointer border ${
+                        profileCustomizerGroup === tab.id
+                          ? "bg-[#dc2626] text-white keep-white-text border-[#dc2626] shadow"
+                          : "bg-white text-[#000000] border-[#dc2626]"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* GROUP 1: COLORS & BACKGROUNDS */}
+                {profileCustomizerGroup === "colors" && (
+                  <div className="bg-[#fffaf5] border-2 border-[#dc2626] rounded-[22px] p-4 space-y-3">
+                    <h4 className="text-sm font-black text-[#000000]">🎨 পেইজ, হিরো, KPI ও কার্ড কালার কন্ট্রোল</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {renderDevColorField("পেইজ ব্যাকগ্রাউন্ড", pp.pageBgColor, (v) => updatePp({ pageBgColor: v }))}
+                      {renderDevColorField("হিরো ব্যাকগ্রাউন্ড (Start)", pp.heroBgStart, (v) => updatePp({ heroBgStart: v }))}
+                      {renderDevColorField("হিরো ব্যাকগ্রাউন্ড (End)", pp.heroBgEnd, (v) => updatePp({ heroBgEnd: v }))}
+                      {renderDevColorField("হিরো বর্ডার কালার", pp.heroBorderColor, (v) => updatePp({ heroBorderColor: v }))}
+                      {renderDevColorField("হিরো প্রধান টেক্সট", pp.heroTextColor, (v) => updatePp({ heroTextColor: v }))}
+                      {renderDevColorField("হিরো সাব-টেক্সট", pp.heroSubTextColor, (v) => updatePp({ heroSubTextColor: v }))}
+                      {renderDevColorField("KPI বক্স ব্যাকগ্রাউন্ড", pp.kpiCardBg, (v) => updatePp({ kpiCardBg: v }))}
+                      {renderDevColorField("KPI বক্স বর্ডার", pp.kpiCardBorder, (v) => updatePp({ kpiCardBorder: v }))}
+                      {renderDevColorField("KPI লেবেল কালার", pp.kpiLabelColor, (v) => updatePp({ kpiLabelColor: v }))}
+                      {renderDevColorField("KPI ভ্যালু কালার", pp.kpiValueColor, (v) => updatePp({ kpiValueColor: v }))}
+                      {renderDevColorField("মূল ড্যাশবোর্ড কার্ড BG", pp.cardBgColor, (v) => updatePp({ cardBgColor: v }))}
+                      {renderDevColorField("ভেতরের সাব-কার্ড BG", pp.cardInnerBgColor, (v) => updatePp({ cardInnerBgColor: v }))}
+                      {renderDevColorField("কার্ড বর্ডার কালার", pp.cardBorderColor, (v) => updatePp({ cardBorderColor: v }))}
+                      {renderDevColorField("শিরোনাম (Heading) কালার", pp.headingColor, (v) => updatePp({ headingColor: v }))}
+                      {renderDevColorField("বডি টেক্সট কালার", pp.bodyTextColor, (v) => updatePp({ bodyTextColor: v }))}
+                      {renderDevColorField("গোল্ড / অ্যাক্সেন্ট কালার", pp.accentColor, (v) => updatePp({ accentColor: v }))}
+                    </div>
+                  </div>
+                )}
+
+                {/* GROUP 2: BUTTONS & TABS */}
+                {profileCustomizerGroup === "buttons_tabs" && (
+                  <div className="bg-[#fffaf5] border-2 border-[#dc2626] rounded-[22px] p-4 space-y-4">
+                    <h4 className="text-sm font-black text-[#000000]">🔘 বাটন, পিল ও ট্যাব কালার ডিজাইন</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {renderDevColorField("Primary বাটন BG", pp.primaryBtnBg, (v) => updatePp({ primaryBtnBg: v }))}
+                      {renderDevColorField("Primary বাটন টেক্সট", pp.primaryBtnText, (v) => updatePp({ primaryBtnText: v }))}
+                      {renderDevColorField("Secondary বাটন BG", pp.secondaryBtnBg, (v) => updatePp({ secondaryBtnBg: v }))}
+                      {renderDevColorField("Secondary বাটন টেক্সট", pp.secondaryBtnText, (v) => updatePp({ secondaryBtnText: v }))}
+                      {renderDevColorField("Secondary বাটন বর্ডার", pp.secondaryBtnBorder, (v) => updatePp({ secondaryBtnBorder: v }))}
+                      {renderDevColorField("Active ট্যাব BG", pp.tabActiveBg, (v) => updatePp({ tabActiveBg: v }))}
+                      {renderDevColorField("Active ট্যাব টেক্সট", pp.tabActiveText, (v) => updatePp({ tabActiveText: v }))}
+                      {renderDevColorField("Inactive ট্যাব BG", pp.tabInactiveBg, (v) => updatePp({ tabInactiveBg: v }))}
+                      {renderDevColorField("Inactive ট্যাব টেক্সট", pp.tabInactiveText, (v) => updatePp({ tabInactiveText: v }))}
+                    </div>
+                    <div className="bg-white border border-[#dc2626] rounded-2xl p-3">
+                      <div className="flex justify-between text-xs font-black text-[#000000] mb-1">
+                        <span>বাটন ও ট্যাব কর্নার রাউন্ডনেস (Radius)</span>
+                        <span>{pp.buttonRadiusPx ?? 24} px</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="32"
+                        value={pp.buttonRadiusPx ?? 24}
+                        onChange={(e) => updatePp({ buttonRadiusPx: Number(e.target.value) })}
+                        className="w-full accent-[#dc2626]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* GROUP 3: FONTS, BORDERS & SIZES */}
+                {profileCustomizerGroup === "fonts_borders" && (
+                  <div className="bg-[#fffaf5] border-2 border-[#dc2626] rounded-[22px] p-4 space-y-4">
+                    <h4 className="text-sm font-black text-[#000000]">🔤 ফন্ট, বর্ডার থিকনেস ও টেক্সট সাইজ</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="bg-white border border-[#dc2626] rounded-2xl p-3 space-y-2">
+                        <label className="text-xs font-black text-[#000000] block">প্রোফাইল পেজ ফন্ট (Font Family)</label>
+                        <select
+                          value={pp.fontFamily || "Hind Siliguri"}
+                          onChange={(e) => updatePp({ fontFamily: e.target.value })}
+                          className="w-full bg-[#fffaf5] border border-[#dc2626] rounded-xl px-3 py-2 text-xs font-bold text-[#000000]"
+                        >
+                          {["Hind Siliguri", "Noto Sans Bengali", "Poppins", "Playfair Display", "Roboto", "Sans Serif", "Serif", "Monospace"].map(f => (
+                            <option key={f} value={f}>{f}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="bg-white border border-[#dc2626] rounded-2xl p-3 space-y-2">
+                        <div className="flex justify-between text-xs font-black text-[#000000]">
+                          <span>কার্ড কর্নার রাউন্ডনেস</span>
+                          <span>{pp.cardRadiusPx ?? 20} px</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="32"
+                          value={pp.cardRadiusPx ?? 20}
+                          onChange={(e) => updatePp({ cardRadiusPx: Number(e.target.value) })}
+                          className="w-full accent-[#dc2626]"
+                        />
+                      </div>
+
+                      <div className="bg-white border border-[#dc2626] rounded-2xl p-3 space-y-2">
+                        <div className="flex justify-between text-xs font-black text-[#000000]">
+                          <span>কার্ড ও বাটন বর্ডার প্রস্থ (Border Width)</span>
+                          <span>{pp.borderWidthPx ?? 1} px</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="4"
+                          value={pp.borderWidthPx ?? 1}
+                          onChange={(e) => updatePp({ borderWidthPx: Number(e.target.value) })}
+                          className="w-full accent-[#dc2626]"
+                        />
+                      </div>
+
+                      <div className="bg-white border border-[#dc2626] rounded-2xl p-3 space-y-2">
+                        <div className="flex items-center justify-between text-xs font-black text-[#000000]">
+                          <span>শিরোনাম (Heading) সাইজ: {pp.headingSize ?? 18}px</span>
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={pp.headingBold !== false}
+                              onChange={(e) => updatePp({ headingBold: e.target.checked })}
+                            />
+                            <span>Bold</span>
+                          </label>
+                        </div>
+                        <input
+                          type="range"
+                          min="13"
+                          max="28"
+                          value={pp.headingSize ?? 18}
+                          onChange={(e) => updatePp({ headingSize: Number(e.target.value) })}
+                          className="w-full accent-[#dc2626]"
+                        />
+                      </div>
+
+                      <div className="bg-white border border-[#dc2626] rounded-2xl p-3 space-y-2">
+                        <div className="flex justify-between text-xs font-black text-[#000000]">
+                          <span>বডি টেক্সট সাইজ</span>
+                          <span>{pp.bodySize ?? 13} px</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="11"
+                          max="18"
+                          value={pp.bodySize ?? 13}
+                          onChange={(e) => updatePp({ bodySize: Number(e.target.value) })}
+                          className="w-full accent-[#dc2626]"
+                        />
+                      </div>
+
+                      <div className="bg-white border border-[#dc2626] rounded-2xl p-3 space-y-2">
+                        <div className="flex items-center justify-between text-xs font-black text-[#000000]">
+                          <span>বাটন টেক্সট সাইজ: {pp.buttonSize ?? 12}px</span>
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={pp.buttonBold !== false}
+                              onChange={(e) => updatePp({ buttonBold: e.target.checked })}
+                            />
+                            <span>Bold</span>
+                          </label>
+                        </div>
+                        <input
+                          type="range"
+                          min="10"
+                          max="18"
+                          value={pp.buttonSize ?? 12}
+                          onChange={(e) => updatePp({ buttonSize: Number(e.target.value) })}
+                          className="w-full accent-[#dc2626]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* GROUP 4: CONTENT, ANNOUNCEMENT & LABELS */}
+                {profileCustomizerGroup === "content_labels" && (
+                  <div className="bg-[#fffaf5] border-2 border-[#dc2626] rounded-[22px] p-4 space-y-4">
+                    <div className="bg-white border-2 border-amber-400 rounded-2xl p-3.5 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <h5 className="text-xs sm:text-sm font-black text-[#000000]">📢 বিশেষ মেম্বার নোটিশ / Announcement ব্যানার</h5>
+                          <p className="text-[11px] text-slate-600">প্রোফাইল ড্যাশবোর্ডের উপরে বিশেষ ঘোষণা দেখান বা লুকান</p>
+                        </div>
+                        <label className="inline-flex items-center gap-2 text-xs font-black cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(pp.announcementEnabled)}
+                            onChange={(e) => updatePp({ announcementEnabled: e.target.checked })}
+                            className="w-4 h-4 accent-[#dc2626]"
+                          />
+                          <span>{pp.announcementEnabled ? "চালু আছে" : "বন্ধ"}</span>
+                        </label>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="text-[11px] font-bold block mb-1">ব্যানার শিরোনাম</label>
+                          <input type="text" value={pp.announcementTitle || ""} onChange={(e) => updatePp({ announcementTitle: e.target.value })} className="w-full bg-[#fffaf5] border border-[#dc2626] rounded-xl px-3 py-1.5 text-xs font-bold" />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold block mb-1">ব্যানার মেসেজ</label>
+                          <input type="text" value={pp.announcementText || ""} onChange={(e) => updatePp({ announcementText: e.target.value })} className="w-full bg-[#fffaf5] border border-[#dc2626] rounded-xl px-3 py-1.5 text-xs" />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {renderDevColorField("ব্যানার BG", pp.announcementBg, (v) => updatePp({ announcementBg: v }))}
+                        {renderDevColorField("ব্যানার টেক্সট", pp.announcementTextColor, (v) => updatePp({ announcementTextColor: v }))}
+                        {renderDevColorField("ব্যানার বর্ডার", pp.announcementBorderColor, (v) => updatePp({ announcementBorderColor: v }))}
+                      </div>
+                    </div>
+
+                    <h4 className="text-sm font-black text-[#000000]">✏️ সব বাটন, KPI ও ট্যাব শিরোনাম পরিবর্তন করুন</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {[
+                        ["পেইজ ব্যাজ টাইটেল", "pageBadgeTitle"],
+                        ["Back বাটন লেখা", "backBtnLabel"],
+                        ["গেস্ট লগইন শিরোনাম", "guestTitle"],
+                        ["গেস্ট সাব-টাইটেল", "guestSubtitle"],
+                        ["হিরো লাইভ চ্যাট বাটন", "heroChatBtnLabel"],
+                        ["হিরো সেটিংস বাটন", "heroSettingsBtnLabel"],
+                        ["হিরো লগআউট বাটন", "heroLogoutBtnLabel"],
+                        ["KPI ১ (ওয়ালেট)", "kpiWalletLabel"],
+                        ["KPI ২ (VIP পয়েন্ট)", "kpiPointsLabel"],
+                        ["KPI ৩ (ক্যাশ ভ্যালু)", "kpiCashValueLabel"],
+                        ["KPI ৪ (মোট অর্ডার)", "kpiOrdersLabel"],
+                        ["KPI ৫ (সেভড ঠিকানা)", "kpiAddressLabel"],
+                        ["ট্যাব: ড্যাশবোর্ড", "tabOverviewLabel"],
+                        ["ট্যাব: অর্ডার", "tabOrdersLabel"],
+                        ["ট্যাব: ওয়ালেট", "tabWalletLabel"],
+                        ["ট্যাব: ঠিকানা", "tabAddressLabel"],
+                        ["ট্যাব: VIP", "tabLoyaltyLabel"],
+                        ["ট্যাব: ভাগ্যচাকা", "tabSpinLabel"],
+                        ["ট্যাব: সেটিংস", "tabSettingsLabel"],
+                        ["ওয়ালেট নোটিশ বিবরণ", "walletNoticeText"]
+                      ].map(([lbl, key]) => (
+                        <div key={key} className="bg-white border border-[#dc2626] rounded-xl p-2.5">
+                          <label className="text-[10.5px] font-black text-[#000000] block mb-1">{lbl}</label>
+                          <input
+                            type="text"
+                            value={pp[key] || ""}
+                            onChange={(e) => updatePp({ [key]: e.target.value })}
+                            className="w-full bg-[#fffaf5] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#000000] outline-none focus:border-[#dc2626]"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* GROUP 5: BLOCKS ORDER & VISIBILITY */}
+                {profileCustomizerGroup === "blocks_order" && (
+                  <div className="bg-[#fffaf5] border-2 border-[#dc2626] rounded-[22px] p-4 space-y-4">
+                    <h4 className="text-sm font-black text-[#000000]">🧱 প্রোফাইল সেকশন শো/হাইড ও অর্ডার</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {[
+                        { key: "showHeroBanner", label: "👤 হিরো প্রোফাইল ব্যানার" },
+                        { key: "showKpiStrip", label: "📊 ৫টি KPI সামারি বক্স" },
+                        { key: "showSpinTab", label: "🎡 ভাগ্যচাকা (Spin) ট্যাব" }
+                      ].map(sw => (
+                        <label key={sw.key} className="bg-white border border-[#dc2626] rounded-xl px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer">
+                          <span className="text-xs font-black text-[#000000]">{sw.label}</span>
+                          <input
+                            type="checkbox"
+                            checked={pp[sw.key] !== false}
+                            onChange={(e) => updatePp({ [sw.key]: e.target.checked })}
+                            className="w-4 h-4 accent-[#dc2626]"
+                          />
+                        </label>
+                      ))}
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="text-xs font-black text-[#000000]">ড্যাশবোর্ড ওভারভিউ ব্লকের অবস্থান (উপরে/নিচে ও Show/Hide):</p>
+                      {(pp.overviewBlockOrder || []).map((blkKey, idx, arr) => {
+                        const isHidden = (pp.hiddenOverviewBlocks || []).includes(blkKey);
+                        return (
+                          <div key={blkKey} className={`rounded-xl border border-[#dc2626] px-3 py-2 flex items-center justify-between gap-2 ${isHidden ? "bg-amber-50 opacity-75" : "bg-white"}`}>
+                            <span className="text-xs font-black text-[#000000]">{idx + 1}. {blockDisplayNames[blkKey] || blkKey}</span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => movePageConfigOrder("profilePage", "overviewBlockOrder", blkKey, "up")}
+                                className="px-2 py-1 rounded-lg bg-[#fffaf5] border border-[#dc2626] text-xs font-black disabled:opacity-35 cursor-pointer"
+                              >
+                                ▲
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === arr.length - 1}
+                                onClick={() => movePageConfigOrder("profilePage", "overviewBlockOrder", blkKey, "down")}
+                                className="px-2 py-1 rounded-lg bg-[#fffaf5] border border-[#dc2626] text-xs font-black disabled:opacity-35 cursor-pointer"
+                              >
+                                ▼
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => togglePageConfigHidden("profilePage", "hiddenOverviewBlocks", blkKey)}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer ${
+                                  isHidden ? "bg-[#dc2626] text-white keep-white-text" : "bg-emerald-600 text-white keep-white-text"
+                                }`}
+                              >
+                                {isHidden ? "লুকানো (Show)" : "দৃশ্যমান (Hide)"}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* GROUP 6: ADD NEW CUSTOM BLOCKS & CUSTOM HERO BUTTONS */}
+                {profileCustomizerGroup === "custom_items" && (
+                  <div className="space-y-4">
+                    {/* Custom Content Blocks Manager */}
+                    <div className="bg-[#fffaf5] border-2 border-[#dc2626] rounded-[22px] p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h4 className="text-sm font-black text-[#000000]">➕ নতুন কাস্টম কনটেন্ট ব্লক ({(pp.customBlocks || []).length}টি)</h4>
+                          <p className="text-[11px] text-slate-700">প্রোফাইল পেজে নিজের মতো নতুন তথ্য, অফার, নোটিশ বা বাটনসহ কার্ড যুক্ত করুন</p>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button type="button" onClick={() => addNewCustomBlock("offer")} className="bg-[#dc2626] text-white keep-white-text px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">
+                            + অফার ব্লক টেমপ্লেট
+                          </button>
+                          <button type="button" onClick={() => addNewCustomBlock("blank")} className="bg-slate-900 text-white keep-white-text px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">
+                            + নতুন ব্লক যুক্ত করুন
+                          </button>
+                        </div>
+                      </div>
+
+                      {(pp.customBlocks || []).length === 0 ? (
+                        <div className="bg-white border border-dashed border-[#dc2626] rounded-2xl p-6 text-center text-xs font-bold text-slate-600">
+                          এখনো কোনো কাস্টম ব্লক যুক্ত করা হয়নি। উপরের "+ নতুন ব্লক যুক্ত করুন" বাটনে ক্লিক করে নতুন ব্লক তৈরি করুন।
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {(pp.customBlocks || []).map((blk, bIdx, bArr) => (
+                            <div key={blk.id} className="bg-white border-2 border-[#dc2626] rounded-2xl p-3.5 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                                <span className="text-xs font-black text-[#7a1c2b]">ব্লক #{bIdx + 1}: {blk.title || "শিরোনামহীন"}</span>
+                                <div className="flex items-center gap-1.5">
+                                  <label className="text-[11px] font-black flex items-center gap-1 cursor-pointer">
+                                    <input type="checkbox" checked={blk.enabled !== false} onChange={(e) => updateCustomBlockItem(blk.id, { enabled: e.target.checked })} />
+                                    <span>সক্রিয়</span>
+                                  </label>
+                                  <button type="button" disabled={bIdx === 0} onClick={() => moveCustomBlockItem(blk.id, "up")} className="px-2 py-1 rounded bg-[#fffaf5] border border-[#dc2626] text-xs font-black disabled:opacity-35 cursor-pointer">▲</button>
+                                  <button type="button" disabled={bIdx === bArr.length - 1} onClick={() => moveCustomBlockItem(blk.id, "down")} className="px-2 py-1 rounded bg-[#fffaf5] border border-[#dc2626] text-xs font-black disabled:opacity-35 cursor-pointer">▼</button>
+                                  <button type="button" onClick={() => removeCustomBlockItem(blk.id)} className="px-2.5 py-1 rounded bg-rose-600 text-white keep-white-text text-xs font-black cursor-pointer">🗑️ মুছুন</button>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <div>
+                                  <label className="text-[10.5px] font-bold block mb-1">ব্লক শিরোনাম</label>
+                                  <input type="text" value={blk.title || ""} onChange={(e) => updateCustomBlockItem(blk.id, { title: e.target.value })} className="w-full bg-[#fffaf5] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold" />
+                                </div>
+                                <div>
+                                  <label className="text-[10.5px] font-bold block mb-1">ব্যাজ / ট্যাগ (ঐচ্ছিক)</label>
+                                  <input type="text" value={blk.badge || ""} onChange={(e) => updateCustomBlockItem(blk.id, { badge: e.target.value })} className="w-full bg-[#fffaf5] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                                </div>
+                                <div>
+                                  <label className="text-[10.5px] font-bold block mb-1">কোথায় দেখাবে?</label>
+                                  <select value={blk.placement || "overview"} onChange={(e) => updateCustomBlockItem(blk.id, { placement: e.target.value })} className="w-full bg-[#fffaf5] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                                    <option value="overview">শুধু ড্যাশবোর্ড ওভারভিউতে</option>
+                                    <option value="all_tabs">সকল প্রোফাইল ট্যাবের উপরে</option>
+                                  </select>
+                                </div>
+                              </div>
+
+                              <div>
+                                <label className="text-[10.5px] font-bold block mb-1">ব্লক বিবরণ (Body Content)</label>
+                                <textarea rows={2} value={blk.body || ""} onChange={(e) => updateCustomBlockItem(blk.id, { body: e.target.value })} className="w-full bg-[#fffaf5] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <div>
+                                  <label className="text-[10.5px] font-bold block mb-1">বাটন লেখা (খালি রাখলে বাটন নেই)</label>
+                                  <input type="text" value={blk.buttonText || ""} onChange={(e) => updateCustomBlockItem(blk.id, { buttonText: e.target.value })} className="w-full bg-[#fffaf5] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold" />
+                                </div>
+                                <div>
+                                  <label className="text-[10.5px] font-bold block mb-1">বাটন ক্লিক করলে কী হবে?</label>
+                                  <select value={blk.buttonAction || "shopping"} onChange={(e) => updateCustomBlockItem(blk.id, { buttonAction: e.target.value })} className="w-full bg-[#fffaf5] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                                    <option value="none">কোনো বাটন নয়</option>
+                                    <option value="offers">🎁 অফার পেজ খুলুন</option>
+                                    <option value="shopping">🛍️ শপিং পেজ</option>
+                                    <option value="orders">📦 অর্ডার ট্যাব</option>
+                                    <option value="wallet">💳 ওয়ালেট ট্যাব</option>
+                                    <option value="addresses">📍 ঠিকানা ট্যাব</option>
+                                    <option value="loyalty">👑 VIP ট্যাব</option>
+                                    <option value="chat">💬 লাইভ চ্যাট খুলুন</option>
+                                    <option value="url">🔗 কাস্টম ওয়েব লিংক</option>
+                                  </select>
+                                </div>
+                                {blk.buttonAction === "url" && (
+                                  <div>
+                                    <label className="text-[10.5px] font-bold block mb-1">লিংক (URL)</label>
+                                    <input type="url" placeholder="https://..." value={blk.buttonUrl || ""} onChange={(e) => updateCustomBlockItem(blk.id, { buttonUrl: e.target.value })} className="w-full bg-[#fffaf5] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                {renderDevColorField("ব্লক BG", blk.bgColor, (v) => updateCustomBlockItem(blk.id, { bgColor: v }))}
+                                {renderDevColorField("ব্লক বর্ডার", blk.borderColor, (v) => updateCustomBlockItem(blk.id, { borderColor: v }))}
+                                {renderDevColorField("টাইটেল কালার", blk.titleColor, (v) => updateCustomBlockItem(blk.id, { titleColor: v }))}
+                                {renderDevColorField("বিবরণ টেক্সট", blk.textColor, (v) => updateCustomBlockItem(blk.id, { textColor: v }))}
+                                {renderDevColorField("বাটন BG", blk.buttonBg, (v) => updateCustomBlockItem(blk.id, { buttonBg: v }))}
+                                {renderDevColorField("বাটন টেক্সট", blk.buttonTextColor, (v) => updateCustomBlockItem(blk.id, { buttonTextColor: v }))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Custom Hero Quick Buttons Manager */}
+                    <div className="bg-[#fffaf5] border-2 border-[#dc2626] rounded-[22px] p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h4 className="text-sm font-black text-[#000000]">🔘 নতুন হিরো কুইক বাটন যুক্ত করুন ({(pp.customButtons || []).length}টি)</h4>
+                          <p className="text-[11px] text-slate-700">প্রোফাইলের উপরের অংশে লাইভ চ্যাট/সেটিংসের পাশে নতুন শর্টকাট বাটন যোগ করুন</p>
+                        </div>
+                        <button type="button" onClick={addNewCustomButton} className="bg-[#dc2626] text-white keep-white-text px-3.5 py-1.5 rounded-xl text-xs font-black cursor-pointer">
+                          + নতুন বাটন যুক্ত করুন
+                        </button>
+                      </div>
+
+                      {(pp.customButtons || []).length === 0 ? (
+                        <div className="bg-white border border-dashed border-[#dc2626] rounded-2xl p-5 text-center text-xs font-bold text-slate-600">
+                          কোনো কাস্টম হিরো বাটন নেই। "+ নতুন বাটন যুক্ত করুন" ক্লিক করে শর্টকাট বাটন বানান।
+                        </div>
+                      ) : (
+                        <div className="space-y-2.5">
+                          {(pp.customButtons || []).map((btn, idx, arr) => (
+                            <div key={btn.id} className="bg-white border-2 border-[#dc2626] rounded-2xl p-3 space-y-2.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-black text-[#7a1c2b]">{btn.icon} {btn.label || "নতুন বাটন"}</span>
+                                <div className="flex items-center gap-1.5">
+                                  <label className="text-[11px] font-black flex items-center gap-1 cursor-pointer">
+                                    <input type="checkbox" checked={btn.enabled !== false} onChange={(e) => updateCustomButtonItem(btn.id, { enabled: e.target.checked })} />
+                                    <span>সক্রিয়</span>
+                                  </label>
+                                  <button type="button" disabled={idx === 0} onClick={() => moveCustomButtonItem(btn.id, "up")} className="px-2 py-0.5 rounded bg-[#fffaf5] border border-[#dc2626] text-xs font-black disabled:opacity-35 cursor-pointer">◀</button>
+                                  <button type="button" disabled={idx === arr.length - 1} onClick={() => moveCustomButtonItem(btn.id, "down")} className="px-2 py-0.5 rounded bg-[#fffaf5] border border-[#dc2626] text-xs font-black disabled:opacity-35 cursor-pointer">▶</button>
+                                  <button type="button" onClick={() => removeCustomButtonItem(btn.id)} className="px-2 py-0.5 rounded bg-rose-600 text-white keep-white-text text-xs font-black cursor-pointer">🗑️</button>
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                                <div>
+                                  <label className="text-[10px] font-bold block mb-1">আইকন (Emoji)</label>
+                                  <input type="text" value={btn.icon || ""} onChange={(e) => updateCustomButtonItem(btn.id, { icon: e.target.value })} className="w-full bg-[#fffaf5] border border-slate-300 rounded-lg px-2 py-1 text-xs" />
+                                </div>
+                                <div>
+                                  <label className="text-[10px] font-bold block mb-1">বাটন নাম</label>
+                                  <input type="text" value={btn.label || ""} onChange={(e) => updateCustomButtonItem(btn.id, { label: e.target.value })} className="w-full bg-[#fffaf5] border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold" />
+                                </div>
+                                <div>
+                                  <label className="text-[10px] font-bold block mb-1">অ্যাকশন (Action)</label>
+                                  <select value={btn.actionType || "offers"} onChange={(e) => updateCustomButtonItem(btn.id, { actionType: e.target.value })} className="w-full bg-[#fffaf5] border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">
+                                    <option value="offers">অফার পেজ</option>
+                                    <option value="shopping">শপিং পেজ</option>
+                                    <option value="orders">অর্ডার ট্যাব</option>
+                                    <option value="wallet">ওয়ালেট ট্যাব</option>
+                                    <option value="addresses">ঠিকানা ট্যাব</option>
+                                    <option value="loyalty">VIP ট্যাব</option>
+                                    <option value="spin">ভাগ্যচাকা ট্যাব</option>
+                                    <option value="chat">লাইভ চ্যাট</option>
+                                    <option value="url">কাস্টম লিংক (URL)</option>
+                                  </select>
+                                </div>
+                                {btn.actionType === "url" && (
+                                  <div>
+                                    <label className="text-[10px] font-bold block mb-1">কাস্টম URL</label>
+                                    <input type="url" placeholder="https://..." value={btn.url || ""} onChange={(e) => updateCustomButtonItem(btn.id, { url: e.target.value })} className="w-full bg-[#fffaf5] border border-slate-300 rounded-lg px-2 py-1 text-xs" />
+                                  </div>
+                                )}
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                {renderDevColorField("বাটন BG", btn.bgColor, (v) => updateCustomButtonItem(btn.id, { bgColor: v }))}
+                                {renderDevColorField("বাটন টেক্সট", btn.textColor, (v) => updateCustomButtonItem(btn.id, { textColor: v }))}
+                                {renderDevColorField("বাটন বর্ডার", btn.borderColor, (v) => updateCustomButtonItem(btn.id, { borderColor: v }))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
             {/* Header & Export Bar */}
             <div className="liquid-glass-surface rounded-[24px] p-5 sm:p-6 space-y-4">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("Dashboard")}
-                    className="red-black-tab px-3.5 py-1.5 rounded-xl text-xs transition cursor-pointer"
-                  >
-                    ← ওভারভিউ
-                  </button>
                   <div>
                     <h2 className="text-xl sm:text-2xl font-black text-[#000000] flex items-center gap-2">
                       <span>🛡️ User Management ও কাস্টমার কন্ট্রোল</span>
@@ -11815,6 +12748,8 @@
                   </div>
                 </div>
               </div>
+            )}
+              </>
             )}
           </div>
         );
@@ -17344,6 +18279,22 @@
             bottomNavOrder: Array.isArray(curPg.homePage?.bottomNavOrder) && curPg.homePage.bottomNavOrder.length > 0
               ? curPg.homePage.bottomNavOrder
               : defPg.homePage.bottomNavOrder
+          },
+          profilePage: {
+            ...defPg.profilePage,
+            ...(curPg.profilePage || {}),
+            overviewBlockOrder: Array.isArray(curPg.profilePage?.overviewBlockOrder) && curPg.profilePage.overviewBlockOrder.length > 0
+              ? Array.from(new Set([...curPg.profilePage.overviewBlockOrder, ...defPg.profilePage.overviewBlockOrder]))
+              : defPg.profilePage.overviewBlockOrder,
+            hiddenOverviewBlocks: Array.isArray(curPg.profilePage?.hiddenOverviewBlocks)
+              ? curPg.profilePage.hiddenOverviewBlocks
+              : defPg.profilePage.hiddenOverviewBlocks,
+            customBlocks: Array.isArray(curPg.profilePage?.customBlocks)
+              ? curPg.profilePage.customBlocks
+              : defPg.profilePage.customBlocks,
+            customButtons: Array.isArray(curPg.profilePage?.customButtons)
+              ? curPg.profilePage.customButtons
+              : defPg.profilePage.customButtons
           }
         };
       };
@@ -23355,67 +24306,153 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
       };
 
       const renderCustomerProfileDashboardContent = (isFullPage = false) => {
+        const pp = getResolvedPageConfig().profilePage;
+        const pCardRad = Math.max(0, Math.min(32, Number(pp.cardRadiusPx ?? 20)));
+        const pBtnRad = Math.max(0, Math.min(32, Number(pp.buttonRadiusPx ?? 24)));
+        const pBorderW = Math.max(0, Math.min(4, Number(pp.borderWidthPx ?? 1)));
+        const pHeadingSize = Math.max(13, Math.min(28, Number(pp.headingSize ?? 18)));
+        const pBodySize = Math.max(11, Math.min(18, Number(pp.bodySize ?? 13)));
+        const pBtnSize = Math.max(10, Math.min(18, Number(pp.buttonSize ?? 12)));
+        const pFont = pp.fontFamily || "Hind Siliguri";
+
+        const triggerProfileCustomAction = (actionType, customUrl = "") => {
+          const act = String(actionType || "none").toLowerCase();
+          if (act === "none") return;
+          if (act === "offers") {
+            setIsProfileModalOpen(false);
+            if (isFullPage) navigateHash("/");
+            setStoreBottomTab("offers");
+            setActiveTab("Storefront");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } else if (act === "shopping") {
+            setIsProfileModalOpen(false);
+            if (isFullPage) navigateHash("/");
+            setStoreBottomTab("shopping");
+            setActiveTab("Storefront");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } else if (["orders", "wallet", "addresses", "loyalty", "spin", "settings", "overview"].includes(act)) {
+            setProfileTab(act);
+          } else if (act === "chat") {
+            setIsProfileModalOpen(false);
+            setFaqChatMode("live");
+            setIsFaqChatOpen(true);
+          } else if (act === "url" && customUrl) {
+            const safeUrl = sanitizePhotoUrl(customUrl) || (String(customUrl).startsWith("https://") ? customUrl : "");
+            if (safeUrl) window.open(safeUrl, "_blank", "noopener,noreferrer");
+          }
+        };
+
         if (!currentUser) {
           return (
-            <div className="w-full min-w-0 max-w-2xl mx-auto px-3 sm:px-4 py-6 sm:py-10 pb-24">
-              <div className="bg-white rounded-3xl border-2 border-[#e5c158] shadow-xl p-5 sm:p-8 text-center space-y-5 w-full min-w-0">
-                <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-[#7a1c2b] to-[#4a0e19] text-[#ffd700] flex items-center justify-center text-4xl border-4 border-[#d4a574] shadow-lg">
-                  👑
-                </div>
-                <div className="space-y-1.5">
-                  <h2 className="text-xl sm:text-2xl font-black text-[#7a1c2b]">কাস্টমার প্রোফাইল ড্যাশবোর্ড</h2>
-                  <p className="text-xs sm:text-sm text-gray-600 max-w-md mx-auto">
-                    লগইন করে আপনার অর্ডার হিস্ট্রি, সেভ করা ডেলিভারি ঠিকানা এবং ভিআইপি লয়্যালটি পয়েন্ট স্ট্যাটাস এক জায়গায় দেখুন।
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-                  <div className="p-3.5 rounded-2xl bg-[#fffaf5] border border-[#f3e2d0] space-y-1 min-w-0">
-                    <span className="text-xl block">📦</span>
-                    <h4 className="font-bold text-xs text-[#7a1c2b]">অর্ডার হিস্ট্রি ও ট্র্যাকিং</h4>
-                    <p className="text-[11px] text-gray-500">সব অর্ডারের লাইভ আপডেট, মেমো এবং রিটার্ন/রিভিউ সুবিধা।</p>
-                  </div>
-                  <div className="p-3.5 rounded-2xl bg-[#fffaf5] border border-[#f3e2d0] space-y-1 min-w-0">
-                    <span className="text-xl block">📍</span>
-                    <h4 className="font-bold text-xs text-[#7a1c2b]">সেভড ডেলিভারি ঠিকানা</h4>
-                    <p className="text-[11px] text-gray-500">বাসা ও অফিসের ঠিকানা সেভ রাখুন, ১-ক্লিকে চেকআউট করুন।</p>
-                  </div>
-                  <div className="p-3.5 rounded-2xl bg-[#fffaf5] border border-[#f3e2d0] space-y-1 min-w-0">
-                    <span className="text-xl block">👑</span>
-                    <h4 className="font-bold text-xs text-[#7a1c2b]">VIP লয়্যালটি ও পয়েন্ট</h4>
-                    <p className="text-[11px] text-gray-500">পয়েন্ট ব্যালেন্স, ক্যাশ ছাড় এবং মেম্বারশিপ টায়ার প্রগ্রেস।</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={handleGoogleSignIn}
-                    disabled={isAuthLoading}
-                    className="w-full sm:w-auto px-5 py-3 rounded-full bg-[#7a1c2b] hover:bg-[#681727] text-white text-xs sm:text-sm font-bold shadow-md transition cursor-pointer whitespace-nowrap"
+            <div
+              className="w-full min-w-0 flex-1 py-6 sm:py-10 pb-24 px-3 sm:px-4"
+              style={isFullPage ? { background: pp.pageBgColor, fontFamily: pFont } : { fontFamily: pFont }}
+            >
+              <div className="w-full min-w-0 max-w-2xl mx-auto">
+                <div
+                  className="shadow-xl p-5 sm:p-8 text-center space-y-5 w-full min-w-0"
+                  style={{
+                    background: pp.cardBgColor,
+                    border: `${Math.max(1, pBorderW)}px solid ${pp.accentColor || pp.cardBorderColor}`,
+                    borderRadius: `${pCardRad}px`
+                  }}
+                >
+                  <div
+                    className="w-20 h-20 mx-auto rounded-full flex items-center justify-center text-4xl shadow-lg"
+                    style={{
+                      background: `linear-gradient(135deg, ${pp.heroBgStart}, ${pp.heroBgEnd})`,
+                      border: `3px solid ${pp.accentColor}`,
+                      color: pp.accentColor
+                    }}
                   >
-                    {isAuthLoading ? "সাইন-ইন হচ্ছে..." : "🔐 Google দিয়ে সাইন-ইন"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setAuthMode("login"); setIsAuthModalOpen(true); }}
-                    className="w-full sm:w-auto px-5 py-3 rounded-full bg-[#fffaf5] hover:bg-amber-50 text-[#7a1c2b] border border-[#d4a574] text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap"
-                  >
-                    📱 মোবাইল দিয়ে লগইন / সাইনআপ
-                  </button>
-                </div>
+                    👑
+                  </div>
+                  <div className="space-y-1.5">
+                    <h2
+                      style={{
+                        color: pp.headingColor,
+                        fontSize: `${pHeadingSize + 2}px`,
+                        fontWeight: pp.headingBold !== false ? 900 : 700
+                      }}
+                    >
+                      {pp.guestTitle || "কাস্টমার প্রোফাইল ড্যাশবোর্ড"}
+                    </h2>
+                    <p
+                      className="max-w-md mx-auto"
+                      style={{ color: pp.bodyTextColor, fontSize: `${pBodySize}px` }}
+                    >
+                      {pp.guestSubtitle || "লগইন করে আপনার অর্ডার হিস্ট্রি, সেভ করা ডেলিভারি ঠিকানা এবং ভিআইপি লয়্যালটি পয়েন্ট স্ট্যাটাস এক জায়গায় দেখুন।"}
+                    </p>
+                  </div>
 
-                {isFullPage && (
-                  <div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
+                    {[
+                      { ic: "📦", tt: "অর্ডার হিস্ট্রি ও ট্র্যাকিং", st: "সব অর্ডারের লাইভ আপডেট, মেমো এবং রিটার্ন/রিভিউ সুবিধা।" },
+                      { ic: "📍", tt: "সেভড ডেলিভারি ঠিকানা", st: "বাসা ও অফিসের ঠিকানা সেভ রাখুন, ১-ক্লিকে চেকআউট করুন।" },
+                      { ic: "👑", tt: "VIP লয়্যালটি ও পয়েন্ট", st: "পয়েন্ট ব্যালেন্স, ক্যাশ ছাড় এবং মেম্বারশিপ টায়ার প্রগ্রেস।" }
+                    ].map((g, gi) => (
+                      <div
+                        key={gi}
+                        className="p-3.5 space-y-1 min-w-0"
+                        style={{
+                          background: pp.cardInnerBgColor,
+                          border: `${pBorderW}px solid ${pp.cardBorderColor}`,
+                          borderRadius: `${Math.max(8, pCardRad - 4)}px`
+                        }}
+                      >
+                        <span className="text-xl block">{g.ic}</span>
+                        <h4 className="font-bold text-xs" style={{ color: pp.headingColor }}>{g.tt}</h4>
+                        <p className="text-[11px]" style={{ color: pp.bodyTextColor }}>{g.st}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                     <button
                       type="button"
-                      onClick={() => navigateHash("/")}
-                      className="text-xs font-bold text-gray-500 hover:text-[#7a1c2b] underline cursor-pointer whitespace-nowrap"
+                      onClick={handleGoogleSignIn}
+                      disabled={isAuthLoading}
+                      className="w-full sm:w-auto px-5 py-3 shadow-md transition cursor-pointer whitespace-nowrap"
+                      style={{
+                        background: pp.primaryBtnBg,
+                        color: pp.primaryBtnText,
+                        borderRadius: `${pBtnRad}px`,
+                        fontSize: `${pBtnSize}px`,
+                        fontWeight: pp.buttonBold !== false ? 800 : 600
+                      }}
                     >
-                      ← স্টোরে ফিরে যান
+                      {isAuthLoading ? "সাইন-ইন হচ্ছে..." : "🔐 Google দিয়ে সাইন-ইন"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setAuthMode("login"); setIsAuthModalOpen(true); }}
+                      className="w-full sm:w-auto px-5 py-3 transition cursor-pointer whitespace-nowrap"
+                      style={{
+                        background: pp.secondaryBtnBg,
+                        color: pp.secondaryBtnText,
+                        border: `${pBorderW}px solid ${pp.secondaryBtnBorder}`,
+                        borderRadius: `${pBtnRad}px`,
+                        fontSize: `${pBtnSize}px`,
+                        fontWeight: pp.buttonBold !== false ? 800 : 600
+                      }}
+                    >
+                      📱 মোবাইল দিয়ে লগইন / সাইনআপ
                     </button>
                   </div>
-                )}
+
+                  {isFullPage && (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => navigateHash("/")}
+                        className="text-xs font-bold underline cursor-pointer whitespace-nowrap"
+                        style={{ color: pp.headingColor }}
+                      >
+                        {pp.backBtnLabel || "← স্টোরে ফিরুন"}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           );
@@ -23623,324 +24660,609 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
           );
         };
 
-        return (
-          <div className={isFullPage ? "w-full min-w-0 max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-24 space-y-4 overflow-x-hidden" : "w-full min-w-0 space-y-4 overflow-x-hidden"}>
-            {/* Hidden File Input for Customer Avatar Upload */}
-            <input
-              type="file"
-              accept="image/*"
-              ref={customerPhotoInputRef}
-              onChange={handleCustomerPhotoUpload}
-              className="hidden"
-            />
+        const enabledCustomBlocks = (pp.customBlocks || []).filter(b => b && b.enabled !== false);
+        const allTabsCustomBlocks = enabledCustomBlocks.filter(b => b.placement === "all_tabs");
+        const overviewCustomBlocks = enabledCustomBlocks.filter(b => b.placement !== "all_tabs");
+        const enabledHeroCustomButtons = (pp.customButtons || []).filter(b => b && b.enabled !== false);
+        const hiddenOvSet = new Set(pp.hiddenOverviewBlocks || []);
+        const orderedOvBlocks = Array.isArray(pp.overviewBlockOrder) && pp.overviewBlockOrder.length > 0
+          ? pp.overviewBlockOrder
+          : ["announcement", "custom_blocks", "wallet_card", "vip_card", "address_order_grid"];
 
-            {/* Top Bar when in dedicated full-page route */}
-            {isFullPage && (
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => navigateHash("/")}
-                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white border border-[#e5c158] text-[11px] sm:text-xs font-bold text-[#7a1c2b] hover:bg-[#fffaf5] shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+        const renderCustomBlockCard = (blk) => (
+          <div
+            key={blk.id}
+            className="p-4 sm:p-5 shadow-xs space-y-2 min-w-0"
+            style={{
+              background: blk.bgColor || pp.cardInnerBgColor,
+              border: `${Math.max(1, pBorderW)}px solid ${blk.borderColor || pp.cardBorderColor}`,
+              borderRadius: `${pCardRad}px`
+            }}
+          >
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h5
+                style={{
+                  color: blk.titleColor || pp.headingColor,
+                  fontSize: `${Math.max(14, pHeadingSize - 2)}px`,
+                  fontWeight: pp.headingBold !== false ? 900 : 700
+                }}
+              >
+                {blk.title}
+              </h5>
+              {blk.badge && (
+                <span
+                  className="text-[10px] font-black px-2.5 py-0.5 whitespace-nowrap"
+                  style={{
+                    background: blk.buttonBg || pp.primaryBtnBg,
+                    color: blk.buttonTextColor || pp.primaryBtnText,
+                    borderRadius: `${pBtnRad}px`
+                  }}
                 >
-                  <span>←</span>
-                  <span>স্টোরে ফিরুন</span>
-                </button>
-                <span className="text-[11px] sm:text-xs font-extrabold text-[#7a1c2b] bg-[#fffaf5] border border-[#e5c158] px-3 py-1.5 rounded-full whitespace-nowrap truncate max-w-[60%]">
-                  👤 প্রোফাইল ড্যাশবোর্ড
+                  {blk.badge}
                 </span>
-              </div>
+              )}
+            </div>
+            {blk.body && (
+              <p className="whitespace-pre-line leading-relaxed" style={{ color: blk.textColor || pp.bodyTextColor, fontSize: `${pBodySize}px` }}>
+                {blk.body}
+              </p>
             )}
+            {blk.buttonText && blk.buttonAction && blk.buttonAction !== "none" && (
+              <button
+                type="button"
+                onClick={() => triggerProfileCustomAction(blk.buttonAction, blk.buttonUrl)}
+                className="px-4 py-2 transition cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
+                style={{
+                  background: blk.buttonBg || pp.primaryBtnBg,
+                  color: blk.buttonTextColor || pp.primaryBtnText,
+                  borderRadius: `${pBtnRad}px`,
+                  fontSize: `${pBtnSize}px`,
+                  fontWeight: pp.buttonBold !== false ? 800 : 600
+                }}
+              >
+                {blk.buttonText}
+              </button>
+            )}
+          </div>
+        );
 
-            {/* Profile Header Hero + 5 KPI Cards */}
-            <div className={`w-full min-w-0 max-w-full overflow-hidden bg-gradient-to-r from-[#7a1c2b] via-[#5d1521] to-[#1e1b4b] text-white p-4 sm:p-6 relative ${isFullPage ? "rounded-2xl sm:rounded-3xl border-2 border-[#d4a574] shadow-xl" : ""}`}>
-              {!isFullPage && (
+        const renderAnnouncementBannerBlock = () => {
+          if (!pp.announcementEnabled) return null;
+          return (
+            <div
+              key="announcement_banner"
+              className="p-3.5 sm:p-4 space-y-1 min-w-0"
+              style={{
+                background: pp.announcementBg || "#fffbeb",
+                color: pp.announcementTextColor || "#78350f",
+                border: `${Math.max(1, pBorderW)}px solid ${pp.announcementBorderColor || "#f59e0b"}`,
+                borderRadius: `${pCardRad}px`
+              }}
+            >
+              {pp.announcementTitle && <p className="font-black text-xs sm:text-sm">{pp.announcementTitle}</p>}
+              {pp.announcementText && <p className="text-xs leading-relaxed">{pp.announcementText}</p>}
+            </div>
+          );
+        };
+
+        const renderOverviewSectionByKey = (blkKey) => {
+          if (hiddenOvSet.has(blkKey)) return null;
+          if (blkKey === "announcement") return renderAnnouncementBannerBlock();
+          if (blkKey === "custom_blocks") {
+            if (overviewCustomBlocks.length === 0) return null;
+            return (
+              <div key="custom_blocks_wrap" className="space-y-3 min-w-0">
+                {overviewCustomBlocks.map(renderCustomBlockCard)}
+              </div>
+            );
+          }
+          if (blkKey === "wallet_card") {
+            return (
+              <div
+                key="wallet_card_wrap"
+                className="text-white p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0"
+                style={{
+                  background: `linear-gradient(135deg, ${pp.heroBgEnd || "#312e81"}, ${pp.heroBgStart || "#7a1c2b"})`,
+                  borderRadius: `${pCardRad}px`,
+                  border: `${pBorderW}px solid ${pp.accentColor}`
+                }}
+              >
+                <div className="min-w-0">
+                  <span className="text-[11px] font-bold block" style={{ color: pp.heroSubTextColor }}>💳 সাজগোজ Wallet ব্যালেন্স</span>
+                  <h4 className="text-2xl font-black font-mono" style={{ color: pp.heroTextColor }}>৳{(Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0).toLocaleString()}</h4>
+                  <p className="mt-0.5 leading-snug" style={{ color: pp.heroSubTextColor, fontSize: `${Math.max(11, pBodySize - 2)}px` }}>
+                    {pp.walletNoticeText || "Cancel / Return রিফান্ড এখানে জমা হয় এবং চেকআউটে পেমেন্ট করা যায়।"}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setIsProfileModalOpen(false)}
-                  className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center font-bold text-sm transition cursor-pointer"
+                  onClick={() => setProfileTab("wallet")}
+                  className="px-4 py-2 shadow transition cursor-pointer shrink-0 whitespace-nowrap self-start sm:self-center"
+                  style={{
+                    background: pp.secondaryBtnBg,
+                    color: pp.secondaryBtnText,
+                    border: `${pBorderW}px solid ${pp.secondaryBtnBorder}`,
+                    borderRadius: `${pBtnRad}px`,
+                    fontSize: `${pBtnSize}px`,
+                    fontWeight: pp.buttonBold !== false ? 800 : 600
+                  }}
                 >
-                  ✕
+                  ওয়ালেট দেখুন →
                 </button>
-              )}
-
-              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5 sm:gap-4 min-w-0">
-                <div className="relative group cursor-pointer shrink-0" onClick={() => customerPhotoInputRef.current?.click()} title="ছবি পরিবর্তন করতে ক্লিক করুন">
-                  {sanitizePhotoUrl(currentUser.photoUrl) ? (
-                    <img
-                      src={sanitizePhotoUrl(currentUser.photoUrl)}
-                      alt={currentUser.name}
-                      className="w-18 h-18 sm:w-20 sm:h-20 rounded-full object-cover border-4 border-[#d4a574] shadow-lg bg-white"
-                    />
-                  ) : (
-                    <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-full bg-[#7a1c2b] text-white flex items-center justify-center text-3xl font-black border-4 border-[#d4a574] shadow-lg">
-                      👤
+              </div>
+            );
+          }
+          if (blkKey === "vip_card") {
+            return (
+              <div
+                key="vip_card_wrap"
+                className="p-4 sm:p-5 shadow-xs space-y-3 min-w-0"
+                style={{
+                  background: pp.cardInnerBgColor,
+                  border: `${Math.max(1, pBorderW)}px solid ${pp.accentColor}`,
+                  borderRadius: `${pCardRad}px`
+                }}
+              >
+                <div className="flex items-center justify-between flex-wrap gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-2xl sm:text-3xl p-2 rounded-2xl bg-white border border-amber-200 shadow-xs shrink-0">{l.currentTier?.icon || "👑"}</span>
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-bold opacity-75 block" style={{ color: pp.bodyTextColor }}>বর্তমান VIP মেম্বারশিপ</span>
+                      <h4 className="truncate" style={{ color: pp.headingColor, fontSize: `${pHeadingSize}px`, fontWeight: pp.headingBold !== false ? 900 : 700 }}>{l.currentTier?.nameBn || l.currentTier?.name}</h4>
+                      <p style={{ color: pp.bodyTextColor, fontSize: `${Math.max(11, pBodySize - 2)}px` }}>{l.currentTier?.perks}</p>
                     </div>
+                  </div>
+                  <div className="text-left sm:text-right shrink-0">
+                    <span className="text-lg sm:text-xl font-black font-mono block whitespace-nowrap" style={{ color: pp.headingColor }}>{l.availablePoints} পয়েন্ট</span>
+                    <span className="text-xs text-emerald-700 font-bold whitespace-nowrap">(= {pointsInTaka} ৳ ক্যাশ ছাড়)</span>
+                  </div>
+                </div>
+                {l.nextTier ? (
+                  <div className="pt-2 border-t border-amber-200/80 space-y-1.5">
+                    <div className="flex flex-wrap justify-between gap-1 text-xs font-semibold" style={{ color: pp.bodyTextColor }}>
+                      <span>পরবর্তী লেভেল: <strong>{l.nextTier.icon} {l.nextTier.nameBn}</strong> ({l.nextTier.discountPercent}% ছাড়)</span>
+                      <span className="whitespace-nowrap">আর <strong style={{ color: pp.headingColor }}>{l.spendNeeded.toLocaleString()} ৳</strong> বাকি</span>
+                    </div>
+                    <div className="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden">
+                      <div className="h-full transition-all duration-500" style={{ width: `${l.progressPercent}%`, background: pp.primaryBtnBg }}></div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-emerald-800 font-bold pt-1">⚜️ সর্বোচ্চ VIP মেম্বারশিপ লেভেল আনলক করা হয়েছে!</p>
+                )}
+                <button type="button" onClick={() => setProfileTab("loyalty")} className="text-xs font-bold hover:underline cursor-pointer" style={{ color: pp.headingColor }}>
+                  সকল VIP টায়ার ও পয়েন্ট বিবরণী →
+                </button>
+              </div>
+            );
+          }
+          if (blkKey === "address_order_grid") {
+            return (
+              <div key="address_order_grid_wrap" className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+                <div
+                  className="p-4 space-y-2.5 flex flex-col justify-between min-w-0"
+                  style={{
+                    background: pp.cardInnerBgColor,
+                    border: `${pBorderW}px solid ${pp.cardBorderColor}`,
+                    borderRadius: `${pCardRad}px`
+                  }}
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <h5 className="font-extrabold text-sm truncate" style={{ color: pp.headingColor }}>📍 ডিফল্ট ডেলিভারি ঠিকানা</h5>
+                      <button type="button" onClick={() => setProfileTab("addresses")} className="text-xs font-bold text-sky-700 hover:underline cursor-pointer whitespace-nowrap shrink-0">
+                        ম্যানেজ →
+                      </button>
+                    </div>
+                    {defaultSavedAddr ? (
+                      <div className="space-y-1" style={{ color: pp.bodyTextColor, fontSize: `${Math.max(11, pBodySize - 1)}px` }}>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="bg-white border border-amber-300 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap" style={{ color: pp.headingColor }}>
+                            {defaultSavedAddr.category === "Office" ? "🏢 অফিস" : "🏠 বাসা"}
+                          </span>
+                          <span className="font-bold">{defaultSavedAddr.recipientName}</span>
+                        </div>
+                        <p className="font-mono text-[11px] opacity-85">📞 {defaultSavedAddr.phone}</p>
+                        <p className="break-words">{defaultSavedAddr.streetAddress}</p>
+                        <p className="text-[11px] opacity-75">{defaultSavedAddr.thana}, {defaultSavedAddr.district}</p>
+                      </div>
+                    ) : (
+                      <p className="text-xs opacity-75" style={{ color: pp.bodyTextColor }}>এখনো কোনো ঠিকানা সেভ করা নেই।</p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={openNewAddressEditor}
+                    className="w-full py-2 transition cursor-pointer whitespace-nowrap"
+                    style={{
+                      background: pp.secondaryBtnBg,
+                      color: pp.secondaryBtnText,
+                      border: `${pBorderW}px solid ${pp.secondaryBtnBorder}`,
+                      borderRadius: `${pBtnRad}px`,
+                      fontSize: `${pBtnSize}px`,
+                      fontWeight: pp.buttonBold !== false ? 700 : 500
+                    }}
+                  >
+                    + নতুন ঠিকানা যোগ করুন
+                  </button>
+                </div>
+
+                <div
+                  className="p-4 space-y-3 flex flex-col justify-between min-w-0"
+                  style={{
+                    background: pp.cardInnerBgColor,
+                    border: `${pBorderW}px solid ${pp.cardBorderColor}`,
+                    borderRadius: `${pCardRad}px`
+                  }}
+                >
+                  <div className="space-y-2 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <h5 className="font-extrabold text-sm truncate" style={{ color: pp.headingColor }}>🚚 লাইভ অর্ডার ট্র্যাকিং</h5>
+                      <button type="button" onClick={() => setProfileTab("orders")} className="text-xs font-bold text-sky-700 hover:underline cursor-pointer whitespace-nowrap shrink-0">
+                        সব অর্ডার ({myOrders.length}) →
+                      </button>
+                    </div>
+                    {renderDashboardFirestoreSyncBar()}
+                    {myOrders[0] ? (
+                      <div className="text-xs space-y-2">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="font-mono font-black" style={{ color: pp.headingColor }}>#{myOrders[0].id}</span>
+                          <span className="font-black whitespace-nowrap" style={{ color: pp.bodyTextColor }}>{myOrders[0].total || 0} ৳ • {myOrders[0].date || "আজ"}</span>
+                        </div>
+                        {renderDashboardOrderStepper(myOrders[0])}
+                      </div>
+                    ) : (
+                      <p className="text-xs opacity-75" style={{ color: pp.bodyTextColor }}>এখনো কোনো অর্ডার নেই। প্রথম অর্ডার করলেই লাইভ ট্র্যাকিং ও VIP পয়েন্ট পাবেন!</p>
+                    )}
+                  </div>
+                  {myOrders[0] ? (
+                    <button
+                      type="button"
+                      onClick={() => setViewInvoiceOrder(myOrders[0])}
+                      className="w-full py-2 transition cursor-pointer whitespace-nowrap"
+                      style={{
+                        background: pp.primaryBtnBg,
+                        color: pp.primaryBtnText,
+                        borderRadius: `${pBtnRad}px`,
+                        fontSize: `${pBtnSize}px`,
+                        fontWeight: pp.buttonBold !== false ? 700 : 500
+                      }}
+                    >
+                      🧾 সর্বশেষ মেমো দেখুন
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => { setIsProfileModalOpen(false); if (isFullPage) navigateHash("/"); }}
+                      className="w-full py-2 transition cursor-pointer whitespace-nowrap"
+                      style={{
+                        background: pp.primaryBtnBg,
+                        color: pp.primaryBtnText,
+                        borderRadius: `${pBtnRad}px`,
+                        fontSize: `${pBtnSize}px`,
+                        fontWeight: pp.buttonBold !== false ? 700 : 500
+                      }}
+                    >
+                      🛍️ কেনাকাটা শুরু করুন
+                    </button>
                   )}
-                  <span className="absolute -bottom-1 -right-1 bg-white text-[#7a1c2b] p-1.5 rounded-full text-xs shadow-md border border-[#d4a574]">
-                    ✏️
+                </div>
+              </div>
+            );
+          }
+          return null;
+        };
+
+        const profileTabsList = [
+          { id: "overview", label: pp.tabOverviewLabel || "📊 ড্যাশবোর্ড" },
+          { id: "orders", label: `${pp.tabOrdersLabel || "📦 অর্ডার"} (${myOrders.length})` },
+          { id: "wallet", label: `${pp.tabWalletLabel || "💳 ওয়ালেট"} (৳${Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0})` },
+          { id: "addresses", label: `${pp.tabAddressLabel || "📍 ঠিকানা"} (${savedAddresses.length})` },
+          { id: "loyalty", label: pp.tabLoyaltyLabel || "👑 VIP পয়েন্ট" },
+          ...(pp.showSpinTab !== false ? [{
+            id: "spin",
+            label: pp.tabSpinLabel || "🎡 ভাগ্যচাকা",
+            badge: (() => {
+              const normP = normalizePhone(currentUser.phone);
+              const last = Number(localStorage.getItem(`sajgoj_last_spin_${normP}`) || currentUser?.lastSpinTime || 0);
+              return (!last || Date.now() - last >= 24 * 3600 * 1000) ? "ফ্রি" : null;
+            })()
+          }] : []),
+          { id: "settings", label: pp.tabSettingsLabel || "⚙️ সেটিংস" }
+        ];
+
+        return (
+          <div
+            className={isFullPage ? "w-full min-w-0 flex-1 overflow-x-hidden" : "w-full min-w-0 overflow-x-hidden"}
+            style={isFullPage ? { background: pp.pageBgColor, fontFamily: pFont } : { fontFamily: pFont }}
+          >
+            <div className={isFullPage ? "w-full min-w-0 max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-24 space-y-4 overflow-x-hidden" : "w-full min-w-0 space-y-4 overflow-x-hidden"}>
+              {/* Hidden File Input for Customer Avatar Upload */}
+              <input
+                type="file"
+                accept="image/*"
+                ref={customerPhotoInputRef}
+                onChange={handleCustomerPhotoUpload}
+                className="hidden"
+              />
+
+              {/* Top Bar when in dedicated full-page route */}
+              {isFullPage && (
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => navigateHash("/")}
+                    className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+                    style={{
+                      background: pp.secondaryBtnBg,
+                      color: pp.secondaryBtnText,
+                      border: `${pBorderW}px solid ${pp.secondaryBtnBorder}`,
+                      borderRadius: `${pBtnRad}px`,
+                      fontSize: `${pBtnSize}px`,
+                      fontWeight: pp.buttonBold !== false ? 800 : 600
+                    }}
+                  >
+                    <span>{pp.backBtnLabel || "← স্টোরে ফিরুন"}</span>
+                  </button>
+                  <span
+                    className="px-3 py-1.5 whitespace-nowrap truncate max-w-[60%]"
+                    style={{
+                      background: pp.cardInnerBgColor,
+                      color: pp.headingColor,
+                      border: `${pBorderW}px solid ${pp.cardBorderColor}`,
+                      borderRadius: `${pBtnRad}px`,
+                      fontSize: `${pBtnSize}px`,
+                      fontWeight: 800
+                    }}
+                  >
+                    {pp.pageBadgeTitle || "👤 প্রোফাইল ড্যাশবোর্ড"}
                   </span>
                 </div>
+              )}
 
-                <div className="text-center sm:text-left flex-1 min-w-0 w-full">
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2">
-                    <h3 className="text-lg sm:text-xl font-extrabold text-white truncate max-w-full sm:max-w-xs">{currentUser.name}</h3>
-                    {(activeCustomerProfileRecord?.isVerified || currentUser.isVerified) && (
-                      <span
-                        className="inline-flex items-center gap-1 bg-sky-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-xs whitespace-nowrap shrink-0"
-                        title="Verified Customer ✓"
-                      >
-                        <span>✓</span>
-                        <span>Verified</span>
-                      </span>
-                    )}
-                    <span className="inline-flex items-center gap-1 bg-[#d4a574] text-[#2c1810] text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-xs whitespace-nowrap shrink-0">
-                      <span>{l.currentTier?.icon || "👑"}</span>
-                      <span>{l.currentTier?.nameBn || "ব্রোঞ্জ মেম্বার"}</span>
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-[#ffdcc0] mt-1 font-mono min-w-0">
-                    <span className="whitespace-nowrap">📞 {currentUser.phone || "মোবাইল সংযুক্ত নেই"}</span>
-                    {currentUser.email && (
-                      <span className="break-all">• 📧 {currentUser.email}</span>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 mt-3">
+              {/* Profile Header Hero + 5 KPI Cards */}
+              {pp.showHeroBanner !== false && (
+                <div
+                  className="w-full min-w-0 max-w-full overflow-hidden p-4 sm:p-6 relative shadow-xl"
+                  style={{
+                    background: `linear-gradient(135deg, ${pp.heroBgStart}, ${pp.heroBgEnd})`,
+                    color: pp.heroTextColor,
+                    border: isFullPage ? `${Math.max(1, pBorderW)}px solid ${pp.heroBorderColor}` : undefined,
+                    borderRadius: isFullPage ? `${pCardRad}px` : undefined
+                  }}
+                >
+                  {!isFullPage && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setIsProfileModalOpen(false);
-                        setFaqChatMode("live");
-                        setIsFaqChatOpen(true);
-                      }}
-                      className="bg-emerald-500/35 hover:bg-emerald-600 text-white text-[11px] sm:text-xs px-3 py-1.5 rounded-full font-bold transition inline-flex items-center gap-1 shadow-xs border border-emerald-300/50 cursor-pointer whitespace-nowrap shrink-0"
+                      onClick={() => setIsProfileModalOpen(false)}
+                      className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center font-bold text-sm transition cursor-pointer"
                     >
-                      <span>💬</span>
-                      <span>লাইভ চ্যাট</span>
-                      {Number(customerSupportThread?.unreadByCustomer || 0) > 0 && (
-                        <span className="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none">
-                          {customerSupportThread.unreadByCustomer}
-                        </span>
-                      )}
+                      ✕
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setProfileTab("settings")}
-                      className="bg-white/20 hover:bg-white/30 text-white text-[11px] sm:text-xs px-3 py-1.5 rounded-full font-semibold transition inline-flex items-center gap-1 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      <span>⚙️</span>
-                      <span>সেটিংস</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleCustomerLogout();
-                        if (isFullPage) navigateHash("/");
-                      }}
-                      className="bg-rose-500/30 hover:bg-rose-600 text-rose-100 hover:text-white text-[11px] sm:text-xs px-3 py-1.5 rounded-full font-semibold transition border border-rose-400/40 cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      🚪 লগআউট
-                    </button>
-                  </div>
-                </div>
-              </div>
+                  )}
 
-              {/* 5 KPI Summary Strip (Responsive, Crisp Single-Line Labels) */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-2.5 mt-4 sm:mt-5">
-                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl px-2.5 py-2.5 sm:p-3 text-center min-w-0">
-                  <span className="text-[10px] sm:text-[11px] text-amber-200 font-bold block whitespace-nowrap truncate">💳 ওয়ালেট</span>
-                  <span className="text-base sm:text-lg font-black text-sky-300 font-mono block truncate">৳{(Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0).toLocaleString()}</span>
-                </div>
-                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl px-2.5 py-2.5 sm:p-3 text-center min-w-0">
-                  <span className="text-[10px] sm:text-[11px] text-amber-200 font-bold block whitespace-nowrap truncate">👑 VIP পয়েন্ট</span>
-                  <span className="text-base sm:text-lg font-black text-[#ffd700] font-mono block truncate">{l.availablePoints}</span>
-                </div>
-                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl px-2.5 py-2.5 sm:p-3 text-center min-w-0">
-                  <span className="text-[10px] sm:text-[11px] text-amber-200 font-bold block whitespace-nowrap truncate">💵 ক্যাশ ভ্যালু</span>
-                  <span className="text-base sm:text-lg font-black text-emerald-300 font-mono block truncate">৳{pointsInTaka}</span>
-                </div>
-                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl px-2.5 py-2.5 sm:p-3 text-center min-w-0">
-                  <span className="text-[10px] sm:text-[11px] text-amber-200 font-bold block whitespace-nowrap truncate">📦 মোট অর্ডার</span>
-                  <span className="text-base sm:text-lg font-black text-white font-mono block truncate">{myOrders.length}</span>
-                </div>
-                <div className="bg-white/10 backdrop-blur-sm border border-[#d4a574]/40 rounded-2xl px-2.5 py-2.5 sm:p-3 text-center col-span-2 sm:col-span-1 min-w-0">
-                  <span className="text-[10px] sm:text-[11px] text-amber-200 font-bold block whitespace-nowrap truncate">📍 সেভড ঠিকানা</span>
-                  <span className="text-base sm:text-lg font-black text-white font-mono block truncate">{savedAddresses.length}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Dashboard Card Body */}
-            <div className={isFullPage ? "w-full min-w-0 bg-white rounded-2xl sm:rounded-3xl border border-[#f3e2d0] shadow-md pt-3 sm:pt-4 overflow-hidden" : "w-full min-w-0 overflow-hidden"}>
-              {/* Sub-Navigation Tabs: Mobile-Wrapped Single-Line Pills (No Cutoff / No Blowout) */}
-              <div className="px-3 sm:px-6 pb-3 sm:pb-0 flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 border-b border-[#f3e2d0] text-[11px] sm:text-xs font-bold sm:overflow-x-auto scrollbar-hide">
-                {[
-                  { id: "overview", label: "📊 ড্যাশবোর্ড" },
-                  { id: "orders", label: `📦 অর্ডার (${myOrders.length})` },
-                  { id: "wallet", label: `💳 ওয়ালেট (৳${Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0})` },
-                  { id: "addresses", label: `📍 ঠিকানা (${savedAddresses.length})` },
-                  { id: "loyalty", label: "👑 VIP পয়েন্ট" },
-                  {
-                    id: "spin",
-                    label: "🎡 ভাগ্যচাকা",
-                    badge: (() => {
-                      const normP = normalizePhone(currentUser.phone);
-                      const last = Number(localStorage.getItem(`sajgoj_last_spin_${normP}`) || currentUser?.lastSpinTime || 0);
-                      return (!last || Date.now() - last >= 24 * 3600 * 1000) ? "ফ্রি" : null;
-                    })()
-                  },
-                  { id: "settings", label: "⚙️ সেটিংস" }
-                ].map(tab => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setProfileTab(tab.id)}
-                    className={`px-2.5 py-1.5 rounded-full border sm:rounded-none sm:border-0 sm:pb-3 sm:px-3 sm:border-b-2 font-bold whitespace-nowrap shrink-0 transition inline-flex items-center gap-1 cursor-pointer ${
-                      profileTab === tab.id
-                        ? 'bg-[#7a1c2b] text-white border-[#7a1c2b] sm:bg-transparent sm:text-[#7a1c2b] sm:border-[#7a1c2b]'
-                        : 'bg-[#fffaf5] text-gray-700 border-[#ecd9c6] sm:bg-transparent sm:border-transparent sm:text-gray-500 hover:text-gray-800'
-                    }`}
-                  >
-                    <span>{tab.label}</span>
-                    {tab.badge && (
-                      <span className="bg-amber-400 text-amber-950 text-[9.5px] font-black px-1.5 py-0.2 rounded-full leading-tight">
-                        {tab.badge}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-
-              <div className="p-3 sm:p-6 min-w-0 max-w-full overflow-x-hidden">
-                {/* TAB 0: DASHBOARD OVERVIEW */}
-                {profileTab === "overview" && (
-                  <div className="space-y-4 sm:space-y-5 min-w-0">
-                    {/* Customer Wallet Quick Card */}
-                    <div className="bg-gradient-to-r from-indigo-900 via-purple-800 to-[#7a1c2b] text-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
-                      <div className="min-w-0">
-                        <span className="text-[11px] font-bold text-purple-200 block">💳 সাজগোজ Wallet ব্যালেন্স</span>
-                        <h4 className="text-2xl font-black font-mono">৳{(Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0).toLocaleString()}</h4>
-                        <p className="text-[11px] text-purple-100 mt-0.5 leading-snug">Cancel / Return রিফান্ড এখানে জমা হয় এবং চেকআউটে পেমেন্ট করা যায়।</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setProfileTab("wallet")}
-                        className="bg-white text-[#7a1c2b] px-4 py-2 rounded-full text-xs font-black shadow hover:bg-amber-50 transition cursor-pointer shrink-0 whitespace-nowrap self-start sm:self-center"
-                      >
-                        ওয়ালেট দেখুন →
-                      </button>
-                    </div>
-
-                    {/* VIP Loyalty Snapshot */}
-                    <div className="bg-gradient-to-r from-amber-50 via-orange-50 to-[#fffaf5] p-4 sm:p-5 rounded-2xl sm:rounded-3xl border-2 border-amber-300 shadow-xs space-y-3 min-w-0">
-                      <div className="flex items-center justify-between flex-wrap gap-2.5">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="text-2xl sm:text-3xl p-2 rounded-2xl bg-white border border-amber-200 shadow-xs shrink-0">{l.currentTier?.icon || "👑"}</span>
-                          <div className="min-w-0">
-                            <span className="text-[11px] font-bold text-gray-500 block">বর্তমান VIP মেম্বারশিপ</span>
-                            <h4 className="text-base sm:text-lg font-black text-[#7a1c2b] truncate">{l.currentTier?.nameBn || l.currentTier?.name}</h4>
-                            <p className="text-[11px] text-gray-600">{l.currentTier?.perks}</p>
-                          </div>
-                        </div>
-                        <div className="text-left sm:text-right shrink-0">
-                          <span className="text-lg sm:text-xl font-black text-amber-900 font-mono block whitespace-nowrap">{l.availablePoints} পয়েন্ট</span>
-                          <span className="text-xs text-emerald-700 font-bold whitespace-nowrap">(= {pointsInTaka} ৳ ক্যাশ ছাড়)</span>
-                        </div>
-                      </div>
-                      {l.nextTier ? (
-                        <div className="pt-2 border-t border-amber-200/80 space-y-1.5">
-                          <div className="flex flex-wrap justify-between gap-1 text-xs font-semibold text-gray-700">
-                            <span>পরবর্তী লেভেল: <strong>{l.nextTier.icon} {l.nextTier.nameBn}</strong> ({l.nextTier.discountPercent}% ছাড়)</span>
-                            <span className="whitespace-nowrap">আর <strong className="text-[#7a1c2b]">{l.spendNeeded.toLocaleString()} ৳</strong> বাকি</span>
-                          </div>
-                          <div className="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden">
-                            <div className="bg-gradient-to-r from-amber-500 to-[#7a1c2b] h-full transition-all duration-500" style={{ width: `${l.progressPercent}%` }}></div>
-                          </div>
-                        </div>
+                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5 sm:gap-4 min-w-0">
+                    <div className="relative group cursor-pointer shrink-0" onClick={() => customerPhotoInputRef.current?.click()} title="ছবি পরিবর্তন করতে ক্লিক করুন">
+                      {sanitizePhotoUrl(currentUser.photoUrl) ? (
+                        <img
+                          src={sanitizePhotoUrl(currentUser.photoUrl)}
+                          alt={currentUser.name}
+                          className="w-18 h-18 sm:w-20 sm:h-20 rounded-full object-cover shadow-lg bg-white"
+                          style={{ border: `4px solid ${pp.accentColor}` }}
+                        />
                       ) : (
-                        <p className="text-xs text-emerald-800 font-bold pt-1">⚜️ সর্বোচ্চ VIP মেম্বারশিপ লেভেল আনলক করা হয়েছে!</p>
+                        <div
+                          className="w-18 h-18 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-3xl font-black shadow-lg"
+                          style={{ background: pp.heroBgStart, color: pp.heroTextColor, border: `4px solid ${pp.accentColor}` }}
+                        >
+                          👤
+                        </div>
                       )}
-                      <button type="button" onClick={() => setProfileTab("loyalty")} className="text-xs font-bold text-[#7a1c2b] hover:underline cursor-pointer">
-                        সকল VIP টায়ার ও পয়েন্ট বিবরণী →
-                      </button>
+                      <span
+                        className="absolute -bottom-1 -right-1 bg-white p-1.5 rounded-full text-xs shadow-md"
+                        style={{ color: pp.headingColor, border: `1px solid ${pp.accentColor}` }}
+                      >
+                        ✏️
+                      </span>
                     </div>
 
-                    {/* Default Saved Address + Latest Order Side-by-Side */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
-                      <div className="bg-[#fffaf5] rounded-2xl p-4 border border-[#ecd9c6] space-y-2.5 flex flex-col justify-between min-w-0">
-                        <div className="space-y-1.5 min-w-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <h5 className="font-extrabold text-sm text-[#7a1c2b] truncate">📍 ডিফল্ট ডেলিভারি ঠিকানা</h5>
-                            <button type="button" onClick={() => setProfileTab("addresses")} className="text-xs font-bold text-sky-700 hover:underline cursor-pointer whitespace-nowrap shrink-0">
-                              ম্যানেজ →
-                            </button>
-                          </div>
-                          {defaultSavedAddr ? (
-                            <div className="text-xs text-gray-700 space-y-1">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="bg-white border border-amber-300 px-2 py-0.5 rounded-full text-[10px] font-bold text-[#7a1c2b] whitespace-nowrap">
-                                  {defaultSavedAddr.category === "Office" ? "🏢 অফিস" : "🏠 বাসা"}
-                                </span>
-                                <span className="font-bold text-gray-900">{defaultSavedAddr.recipientName}</span>
-                              </div>
-                              <p className="font-mono text-[11px] text-gray-600">📞 {defaultSavedAddr.phone}</p>
-                              <p className="text-gray-800 break-words">{defaultSavedAddr.streetAddress}</p>
-                              <p className="text-[11px] text-gray-500">{defaultSavedAddr.thana}, {defaultSavedAddr.district}</p>
-                            </div>
-                          ) : (
-                            <p className="text-xs text-gray-500">এখনো কোনো ঠিকানা সেভ করা নেই।</p>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={openNewAddressEditor}
-                          className="w-full py-2 rounded-xl bg-white border border-[#d4a574] text-xs font-bold text-[#7a1c2b] hover:bg-amber-50 transition cursor-pointer whitespace-nowrap"
+                    <div className="text-center sm:text-left flex-1 min-w-0 w-full">
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2">
+                        <h3
+                          className="truncate max-w-full sm:max-w-xs"
+                          style={{
+                            color: pp.heroTextColor,
+                            fontSize: `${pHeadingSize}px`,
+                            fontWeight: pp.headingBold !== false ? 800 : 600
+                          }}
                         >
-                          + নতুন ঠিকানা যোগ করুন
-                        </button>
+                          {currentUser.name}
+                        </h3>
+                        {(activeCustomerProfileRecord?.isVerified || currentUser.isVerified) && (
+                          <span
+                            className="inline-flex items-center gap-1 bg-sky-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-xs whitespace-nowrap shrink-0"
+                            title="Verified Customer ✓"
+                          >
+                            <span>✓</span>
+                            <span>Verified</span>
+                          </span>
+                        )}
+                        <span
+                          className="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-xs whitespace-nowrap shrink-0"
+                          style={{ background: pp.accentColor, color: "#2c1810" }}
+                        >
+                          <span>{l.currentTier?.icon || "👑"}</span>
+                          <span>{l.currentTier?.nameBn || "ব্রোঞ্জ মেম্বার"}</span>
+                        </span>
                       </div>
-
-                      <div className="bg-[#fffaf5] rounded-2xl p-4 border border-[#ecd9c6] space-y-3 flex flex-col justify-between min-w-0">
-                        <div className="space-y-2 min-w-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <h5 className="font-extrabold text-sm text-[#7a1c2b] truncate">🚚 লাইভ অর্ডার ট্র্যাকিং</h5>
-                            <button type="button" onClick={() => setProfileTab("orders")} className="text-xs font-bold text-sky-700 hover:underline cursor-pointer whitespace-nowrap shrink-0">
-                              সব অর্ডার ({myOrders.length}) →
-                            </button>
-                          </div>
-                          {renderDashboardFirestoreSyncBar()}
-                          {myOrders[0] ? (
-                            <div className="text-xs space-y-2">
-                              <div className="flex items-center justify-between gap-2 flex-wrap">
-                                <span className="font-mono font-black text-[#7a1c2b]">#{myOrders[0].id}</span>
-                                <span className="font-black text-gray-900 whitespace-nowrap">{myOrders[0].total || 0} ৳ • {myOrders[0].date || "আজ"}</span>
-                              </div>
-                              {renderDashboardOrderStepper(myOrders[0])}
-                            </div>
-                          ) : (
-                            <p className="text-xs text-gray-500">এখনো কোনো অর্ডার নেই। প্রথম অর্ডার করলেই লাইভ ট্র্যাকিং ও VIP পয়েন্ট পাবেন!</p>
-                          )}
-                        </div>
-                        {myOrders[0] ? (
-                          <button
-                            type="button"
-                            onClick={() => setViewInvoiceOrder(myOrders[0])}
-                            className="w-full py-2 rounded-xl bg-[#7a1c2b] text-white text-xs font-bold hover:bg-[#681727] transition cursor-pointer whitespace-nowrap"
-                          >
-                            🧾 সর্বশেষ মেমো দেখুন
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => { setIsProfileModalOpen(false); if (isFullPage) navigateHash("/"); }}
-                            className="w-full py-2 rounded-xl bg-[#7a1c2b] text-white text-xs font-bold hover:bg-[#681727] transition cursor-pointer whitespace-nowrap"
-                          >
-                            🛍️ কেনাকাটা শুরু করুন
-                          </button>
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-0.5 text-[11px] sm:text-xs mt-1 font-mono min-w-0" style={{ color: pp.heroSubTextColor }}>
+                        <span className="whitespace-nowrap">📞 {currentUser.phone || "মোবাইল সংযুক্ত নেই"}</span>
+                        {currentUser.email && (
+                          <span className="break-all">• 📧 {currentUser.email}</span>
                         )}
                       </div>
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 mt-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsProfileModalOpen(false);
+                            setFaqChatMode("live");
+                            setIsFaqChatOpen(true);
+                          }}
+                          className="px-3 py-1.5 transition inline-flex items-center gap-1 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+                          style={{
+                            background: pp.primaryBtnBg,
+                            color: pp.primaryBtnText,
+                            border: `${pBorderW}px solid ${pp.accentColor}`,
+                            borderRadius: `${pBtnRad}px`,
+                            fontSize: `${pBtnSize}px`,
+                            fontWeight: pp.buttonBold !== false ? 700 : 500
+                          }}
+                        >
+                          <span>{pp.heroChatBtnLabel || "💬 লাইভ চ্যাট"}</span>
+                          {Number(customerSupportThread?.unreadByCustomer || 0) > 0 && (
+                            <span className="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none">
+                              {customerSupportThread.unreadByCustomer}
+                            </span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setProfileTab("settings")}
+                          className="px-3 py-1.5 transition inline-flex items-center gap-1 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+                          style={{
+                            background: pp.secondaryBtnBg,
+                            color: pp.secondaryBtnText,
+                            border: `${pBorderW}px solid ${pp.secondaryBtnBorder}`,
+                            borderRadius: `${pBtnRad}px`,
+                            fontSize: `${pBtnSize}px`,
+                            fontWeight: pp.buttonBold !== false ? 700 : 500
+                          }}
+                        >
+                          <span>{pp.heroSettingsBtnLabel || "⚙️ সেটিংস"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleCustomerLogout();
+                            if (isFullPage) navigateHash("/");
+                          }}
+                          className="bg-rose-600/80 hover:bg-rose-700 text-white px-3 py-1.5 transition border border-rose-300/50 cursor-pointer whitespace-nowrap shrink-0"
+                          style={{
+                            borderRadius: `${pBtnRad}px`,
+                            fontSize: `${pBtnSize}px`,
+                            fontWeight: pp.buttonBold !== false ? 700 : 500
+                          }}
+                        >
+                          {pp.heroLogoutBtnLabel || "🚪 লগআউট"}
+                        </button>
+                        {enabledHeroCustomButtons.map(cb => (
+                          <button
+                            key={cb.id}
+                            type="button"
+                            onClick={() => triggerProfileCustomAction(cb.actionType, cb.url)}
+                            className="px-3 py-1.5 transition inline-flex items-center gap-1 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+                            style={{
+                              background: cb.bgColor || "#ffffff",
+                              color: cb.textColor || "#7a1c2b",
+                              border: `${pBorderW}px solid ${cb.borderColor || "#d4a574"}`,
+                              borderRadius: `${pBtnRad}px`,
+                              fontSize: `${pBtnSize}px`,
+                              fontWeight: pp.buttonBold !== false ? 800 : 600
+                            }}
+                          >
+                            {cb.icon && <span>{cb.icon}</span>}
+                            <span>{cb.label}</span>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                )}
+
+                  {/* 5 KPI Summary Strip (Responsive, Crisp Single-Line Labels) */}
+                  {pp.showKpiStrip !== false && (
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-2.5 mt-4 sm:mt-5">
+                      {[
+                        { l: pp.kpiWalletLabel || "💳 ওয়ালেট", v: `৳${(Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0).toLocaleString()}`, span2: false },
+                        { l: pp.kpiPointsLabel || "👑 VIP পয়েন্ট", v: l.availablePoints, span2: false },
+                        { l: pp.kpiCashValueLabel || "💵 ক্যাশ ভ্যালু", v: `৳${pointsInTaka}`, span2: false },
+                        { l: pp.kpiOrdersLabel || "📦 মোট অর্ডার", v: myOrders.length, span2: false },
+                        { l: pp.kpiAddressLabel || "📍 সেভড ঠিকানা", v: savedAddresses.length, span2: true }
+                      ].map((k, kIdx) => (
+                        <div
+                          key={kIdx}
+                          className={`px-2.5 py-2.5 sm:p-3 text-center min-w-0 ${k.span2 ? "col-span-2 sm:col-span-1" : ""}`}
+                          style={{
+                            background: pp.kpiCardBg,
+                            border: `${pBorderW}px solid ${pp.kpiCardBorder}`,
+                            borderRadius: `${Math.max(8, pCardRad - 4)}px`
+                          }}
+                        >
+                          <span className="text-[10px] sm:text-[11px] font-bold block whitespace-nowrap truncate" style={{ color: pp.kpiLabelColor }}>{k.l}</span>
+                          <span className="text-base sm:text-lg font-black font-mono block truncate" style={{ color: pp.kpiValueColor }}>{k.v}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Dashboard Card Body */}
+              <div
+                className={isFullPage ? "w-full min-w-0 shadow-md pt-3 sm:pt-4 overflow-hidden" : "w-full min-w-0 overflow-hidden"}
+                style={isFullPage ? {
+                  background: pp.cardBgColor,
+                  border: `${pBorderW}px solid ${pp.cardBorderColor}`,
+                  borderRadius: `${pCardRad}px`
+                } : undefined}
+              >
+                {/* Sub-Navigation Tabs: Mobile-Wrapped Single-Line Pills (No Cutoff / No Blowout) */}
+                <div
+                  className="px-3 sm:px-6 pb-3 flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 sm:overflow-x-auto scrollbar-hide"
+                  style={{ borderBottom: `1px solid ${pp.cardBorderColor}` }}
+                >
+                  {profileTabsList.map(tab => {
+                    const isSel = profileTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setProfileTab(tab.id)}
+                        className="px-3 py-1.5 whitespace-nowrap shrink-0 transition inline-flex items-center gap-1 cursor-pointer"
+                        style={{
+                          background: isSel ? pp.tabActiveBg : pp.tabInactiveBg,
+                          color: isSel ? pp.tabActiveText : pp.tabInactiveText,
+                          border: `${pBorderW}px solid ${isSel ? pp.tabActiveBg : pp.cardBorderColor}`,
+                          borderRadius: `${pBtnRad}px`,
+                          fontSize: `${pBtnSize}px`,
+                          fontWeight: pp.buttonBold !== false ? 800 : 600
+                        }}
+                      >
+                        <span>{tab.label}</span>
+                        {tab.badge && (
+                          <span className="bg-amber-400 text-amber-950 text-[9.5px] font-black px-1.5 py-0.2 rounded-full leading-tight">
+                            {tab.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="p-3 sm:p-6 min-w-0 max-w-full overflow-x-hidden space-y-4">
+                  {/* Custom Blocks configured to show across ALL tabs */}
+                  {allTabsCustomBlocks.length > 0 && (
+                    <div className="space-y-3 min-w-0">
+                      {allTabsCustomBlocks.map(renderCustomBlockCard)}
+                    </div>
+                  )}
+
+                  {/* TAB 0: DASHBOARD OVERVIEW */}
+                  {profileTab === "overview" && (
+                    <div className="space-y-4 sm:space-y-5 min-w-0">
+                      {orderedOvBlocks.map(blkKey => renderOverviewSectionByKey(blkKey))}
+                    </div>
+                  )}
 
                 {/* TAB 1: CUSTOMER ORDER HISTORY & REAL-TIME STATUS */}
                 {profileTab === "orders" && (
@@ -24434,6 +25756,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
               </div>
             </div>
           </div>
+        </div>
         );
       };
 
@@ -25237,7 +26560,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             target="_blank"
                             rel="noreferrer"
                             style={csv.actionBtnStyle}
-                            className="cta-dark-pill px-3.5 py-2 rounded-full text-[11px] font-black inline-flex items-center gap-1.5 shadow-sm hover:opacity-95 transition"
+                            className="cta-dark-pill px-3.5 py-2 rounded-full text-[11px] font-black inline-flex items-center gap-1.5 shadow-sm hover:opacity-95 transition whitespace-nowrap shrink-0"
                           >
                             <span>🗺️</span>
                             <span>গুগল ম্যাপে খুলুন</span>
@@ -25246,7 +26569,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             href={directionsUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="red-black-tab px-3.5 py-2 rounded-full text-[11px] font-black inline-flex items-center gap-1.5 shadow-sm transition"
+                            className="red-black-tab px-3.5 py-2 rounded-full text-[11px] font-black inline-flex items-center gap-1.5 shadow-sm transition whitespace-nowrap shrink-0"
                           >
                             <span>🧭</span>
                             <span>ডিরেকশন নিন</span>
@@ -26740,7 +28063,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               <select
                                 value={shoppingSortBy}
                                 onChange={(e) => setShoppingSortBy(e.target.value)}
-                                className="bg-white border border-rose-200 rounded-full px-3 py-1.5 text-xs font-bold text-[#000000] outline-none cursor-pointer"
+                                className="bg-white border border-rose-200 rounded-full px-3 py-1.5 text-xs font-bold text-[#000000] outline-none cursor-pointer max-w-full"
                                 aria-label="সর্ট করুন"
                               >
                                 <option value="default">ডিফল্ট অর্ডার</option>
@@ -26751,7 +28074,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               <button
                                 type="button"
                                 onClick={handleHomeResetClick}
-                                className="red-black-tab px-3 py-1.5 rounded-full text-xs cursor-pointer"
+                                className="red-black-tab px-3 py-1.5 rounded-full text-xs cursor-pointer whitespace-nowrap shrink-0"
                               >
                                 🏠 হোমে ফিরুন
                               </button>
@@ -42988,7 +44311,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           <button
                             type="button"
                             onClick={() => setIsAskQuestionOpen(prev => !prev)}
-                            className="w-full py-3 px-4 flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 active:scale-[0.99] transition cursor-pointer"
+                            className="w-full py-3 px-4 flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 active:scale-[0.99] transition cursor-pointer whitespace-nowrap"
                           >
                             <svg className="w-4 h-4 text-sky-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-4 4v-4z" />
@@ -43099,7 +44422,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     </div>
                     <button 
                       onClick={() => setIsReviewFormOpen(!isReviewFormOpen)}
-                      className="px-4 py-2 text-xs font-bold transition flex items-center gap-1.5 self-start sm:self-auto shadow-sm cursor-pointer"
+                      className="px-4 py-2 text-xs font-bold transition flex items-center gap-1.5 self-start sm:self-auto shadow-sm cursor-pointer whitespace-nowrap shrink-0"
                       style={{
                         backgroundColor: dp.reviewBtnBg,
                         color: dp.reviewBtnText,
@@ -43357,7 +44680,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           <p className="text-xs text-gray-500 mt-1 mb-4">এই পণ্যের প্রথম ভেরিফাইড রিভিউটি আপনিই লিখুন!</p>
                           <button
                             onClick={() => setIsReviewFormOpen(true)}
-                            className="px-4 py-2 text-xs font-bold shadow transition cursor-pointer"
+                            className="px-4 py-2 text-xs font-bold shadow transition cursor-pointer whitespace-nowrap"
                             style={{ backgroundColor: dp.reviewBtnText, color: dp.reviewBtnBg, borderRadius: dBtnRadius }}
                           >
                             প্রথম রিভিউ দিন ⭐

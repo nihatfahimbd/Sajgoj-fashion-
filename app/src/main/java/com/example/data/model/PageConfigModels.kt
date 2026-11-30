@@ -172,11 +172,118 @@ data class MasterPageConfig(
   val currencySymbol: String = "৳"
 )
 
+data class ProfileCustomBlock(
+  val id: String = "blk_1",
+  val title: String = "✨ নতুন কাস্টম তথ্য ব্লক",
+  val badge: String = "নতুন",
+  val body: String = "এখানে আপনার কাস্টম ঘোষণা, শপিং গাইড বা বিশেষ তথ্য লিখুন।",
+  val buttonText: String = "শপিং করুন →",
+  val buttonAction: String = "shopping",
+  val buttonUrl: String = "",
+  val placement: String = "overview",
+  val bgColor: String = "#FFFFFF",
+  val borderColor: String = "#D4A574",
+  val titleColor: String = "#7A1C2B",
+  val textColor: String = "#374151",
+  val buttonBg: String = "#7A1C2B",
+  val buttonTextColor: String = "#FFFFFF",
+  val enabled: Boolean = true
+)
+
+data class ProfileCustomButton(
+  val id: String = "btn_1",
+  val icon: String = "🎁",
+  val label: String = "অফার দেখুন",
+  val actionType: String = "offers",
+  val url: String = "",
+  val bgColor: String = "#FFFFFF",
+  val textColor: String = "#7A1C2B",
+  val borderColor: String = "#D4A574",
+  val enabled: Boolean = true
+)
+
+data class ProfilePageConfig(
+  // 1. Colors & Backgrounds
+  val pageBgColor: String = "#FFFAF5",
+  val heroBgStart: String = "#7A1C2B",
+  val heroBgEnd: String = "#1E1B4B",
+  val heroBorderColor: String = "#D4A574",
+  val heroTextColor: String = "#FFFFFF",
+  val heroSubTextColor: String = "#FFDCC0",
+  val kpiCardBg: String = "#661828",
+  val kpiCardBorder: String = "#D4A574",
+  val kpiLabelColor: String = "#FDE68A",
+  val kpiValueColor: String = "#FFFFFF",
+  val cardBgColor: String = "#FFFFFF",
+  val cardInnerBgColor: String = "#FFFAF5",
+  val cardBorderColor: String = "#F3E2D0",
+  val headingColor: String = "#7A1C2B",
+  val bodyTextColor: String = "#374151",
+  val accentColor: String = "#D4A574",
+  // 2. Buttons & Tabs
+  val primaryBtnBg: String = "#7A1C2B",
+  val primaryBtnText: String = "#FFFFFF",
+  val secondaryBtnBg: String = "#FFFAF5",
+  val secondaryBtnText: String = "#7A1C2B",
+  val secondaryBtnBorder: String = "#D4A574",
+  val tabActiveBg: String = "#7A1C2B",
+  val tabActiveText: String = "#FFFFFF",
+  val tabInactiveBg: String = "#FFFAF5",
+  val tabInactiveText: String = "#4B5563",
+  // 3. Borders, Radius & Typography
+  val cardRadiusPx: Int = 20,
+  val buttonRadiusPx: Int = 24,
+  val borderWidthPx: Int = 1,
+  val fontFamily: String = "Hind Siliguri",
+  val headingSize: Int = 18,
+  val headingBold: Boolean = true,
+  val bodySize: Int = 13,
+  val buttonSize: Int = 12,
+  val buttonBold: Boolean = true,
+  // 4. Content & Editable Labels
+  val pageBadgeTitle: String = "কাস্টমার প্রোফাইল ড্যাশবোর্ড",
+  val backBtnLabel: String = "← স্টোরে ফিরুন",
+  val guestTitle: String = "সাজগোজ কাস্টমার ড্যাশবোর্ড",
+  val guestSubtitle: String = "লগইন করে আপনার অর্ডার হিস্ট্রি, সেভ করা ডেলিভারি ঠিকানা এবং ভিআইপি লয়্যালটি পয়েন্ট এক জায়গায় দেখুন।",
+  val heroChatBtnLabel: String = "💬 লাইভ চ্যাট",
+  val heroSettingsBtnLabel: String = "⚙️ সেটিংস",
+  val heroLogoutBtnLabel: String = "🚪 লগআউট",
+  val kpiWalletLabel: String = "💳 ওয়ালেট",
+  val kpiPointsLabel: String = "👑 VIP পয়েন্ট",
+  val kpiCashValueLabel: String = "💵 ক্যাশ ভ্যালু",
+  val kpiOrdersLabel: String = "📦 মোট অর্ডার",
+  val kpiAddressLabel: String = "📍 সেভড ঠিকানা",
+  val tabOverviewLabel: String = "ড্যাশবোর্ড",
+  val tabOrdersLabel: String = "অর্ডার হিস্ট্রি",
+  val tabWalletLabel: String = "Wallet ও পাসওয়ার্ড",
+  val tabAddressLabel: String = "সেভড ঠিকানা",
+  val tabLoyaltyLabel: String = "VIP পয়েন্ট",
+  val tabSpinLabel: String = "ভাগ্যচাকা",
+  val tabSettingsLabel: String = "সেটিংস",
+  val walletNoticeText: String = "Cancel / Return রিফান্ড এখানে জমা হয় এবং চেকআউটে পেমেন্ট করা যায়।",
+  // 5. Announcement Banner
+  val announcementEnabled: Boolean = false,
+  val announcementTitle: String = "✨ বিশেষ মেম্বার নোটিশ",
+  val announcementText: String = "সাজগোজ মেম্বারদের জন্য সবসময় দ্রুত ডেলিভারি, ওয়ালেট ক্যাশব্যাক ও সহজ রিটার্ন সুবিধা!",
+  val announcementBg: String = "#FFFBEB",
+  val announcementTextColor: String = "#78350F",
+  val announcementBorderColor: String = "#F59E0B",
+  // 6. Block Visibility, Order & Custom Items
+  val showHeroBanner: Boolean = true,
+  val showKpiStrip: Boolean = true,
+  val showSpinTab: Boolean = true,
+  val overviewBlockOrder: List<String> = listOf("announcement", "custom_blocks", "wallet_card", "vip_card", "address_order_grid"),
+  val hiddenOverviewBlocks: List<String> = emptyList(),
+  val customBlocks: List<ProfileCustomBlock> = emptyList(),
+  val customButtons: List<ProfileCustomButton> = emptyList()
+)
+
 data class PageConfiguration(
   val detailPage: DetailPageConfig = DetailPageConfig(),
   val addProductPage: AddProductPageConfig = AddProductPageConfig(),
   val master: MasterPageConfig = MasterPageConfig(),
-  val homePage: HomePageConfig = HomePageConfig()
+  val homePage: HomePageConfig = HomePageConfig(),
+  val profilePage: ProfilePageConfig = ProfilePageConfig()
 )
 
 object PageConfigJson {
@@ -349,11 +456,117 @@ object PageConfigJson {
       put("currencySymbol", m.currencySymbol)
     }
 
+    val pp = pc.profilePage
+    val ppObj = JSONObject().apply {
+      put("pageBgColor", pp.pageBgColor)
+      put("heroBgStart", pp.heroBgStart)
+      put("heroBgEnd", pp.heroBgEnd)
+      put("heroBorderColor", pp.heroBorderColor)
+      put("heroTextColor", pp.heroTextColor)
+      put("heroSubTextColor", pp.heroSubTextColor)
+      put("kpiCardBg", pp.kpiCardBg)
+      put("kpiCardBorder", pp.kpiCardBorder)
+      put("kpiLabelColor", pp.kpiLabelColor)
+      put("kpiValueColor", pp.kpiValueColor)
+      put("cardBgColor", pp.cardBgColor)
+      put("cardInnerBgColor", pp.cardInnerBgColor)
+      put("cardBorderColor", pp.cardBorderColor)
+      put("headingColor", pp.headingColor)
+      put("bodyTextColor", pp.bodyTextColor)
+      put("accentColor", pp.accentColor)
+      put("primaryBtnBg", pp.primaryBtnBg)
+      put("primaryBtnText", pp.primaryBtnText)
+      put("secondaryBtnBg", pp.secondaryBtnBg)
+      put("secondaryBtnText", pp.secondaryBtnText)
+      put("secondaryBtnBorder", pp.secondaryBtnBorder)
+      put("tabActiveBg", pp.tabActiveBg)
+      put("tabActiveText", pp.tabActiveText)
+      put("tabInactiveBg", pp.tabInactiveBg)
+      put("tabInactiveText", pp.tabInactiveText)
+      put("cardRadiusPx", pp.cardRadiusPx)
+      put("buttonRadiusPx", pp.buttonRadiusPx)
+      put("borderWidthPx", pp.borderWidthPx)
+      put("fontFamily", pp.fontFamily)
+      put("headingSize", pp.headingSize)
+      put("headingBold", pp.headingBold)
+      put("bodySize", pp.bodySize)
+      put("buttonSize", pp.buttonSize)
+      put("buttonBold", pp.buttonBold)
+      put("pageBadgeTitle", pp.pageBadgeTitle)
+      put("backBtnLabel", pp.backBtnLabel)
+      put("guestTitle", pp.guestTitle)
+      put("guestSubtitle", pp.guestSubtitle)
+      put("heroChatBtnLabel", pp.heroChatBtnLabel)
+      put("heroSettingsBtnLabel", pp.heroSettingsBtnLabel)
+      put("heroLogoutBtnLabel", pp.heroLogoutBtnLabel)
+      put("kpiWalletLabel", pp.kpiWalletLabel)
+      put("kpiPointsLabel", pp.kpiPointsLabel)
+      put("kpiCashValueLabel", pp.kpiCashValueLabel)
+      put("kpiOrdersLabel", pp.kpiOrdersLabel)
+      put("kpiAddressLabel", pp.kpiAddressLabel)
+      put("tabOverviewLabel", pp.tabOverviewLabel)
+      put("tabOrdersLabel", pp.tabOrdersLabel)
+      put("tabWalletLabel", pp.tabWalletLabel)
+      put("tabAddressLabel", pp.tabAddressLabel)
+      put("tabLoyaltyLabel", pp.tabLoyaltyLabel)
+      put("tabSpinLabel", pp.tabSpinLabel)
+      put("tabSettingsLabel", pp.tabSettingsLabel)
+      put("walletNoticeText", pp.walletNoticeText)
+      put("announcementEnabled", pp.announcementEnabled)
+      put("announcementTitle", pp.announcementTitle)
+      put("announcementText", pp.announcementText)
+      put("announcementBg", pp.announcementBg)
+      put("announcementTextColor", pp.announcementTextColor)
+      put("announcementBorderColor", pp.announcementBorderColor)
+      put("showHeroBanner", pp.showHeroBanner)
+      put("showKpiStrip", pp.showKpiStrip)
+      put("showSpinTab", pp.showSpinTab)
+      put("overviewBlockOrder", JSONArray(pp.overviewBlockOrder))
+      put("hiddenOverviewBlocks", JSONArray(pp.hiddenOverviewBlocks))
+      put("customBlocks", JSONArray().apply {
+        pp.customBlocks.forEach { b ->
+          put(JSONObject().apply {
+            put("id", b.id)
+            put("title", b.title)
+            put("badge", b.badge)
+            put("body", b.body)
+            put("buttonText", b.buttonText)
+            put("buttonAction", b.buttonAction)
+            put("buttonUrl", b.buttonUrl)
+            put("placement", b.placement)
+            put("bgColor", b.bgColor)
+            put("borderColor", b.borderColor)
+            put("titleColor", b.titleColor)
+            put("textColor", b.textColor)
+            put("buttonBg", b.buttonBg)
+            put("buttonTextColor", b.buttonTextColor)
+            put("enabled", b.enabled)
+          })
+        }
+      })
+      put("customButtons", JSONArray().apply {
+        pp.customButtons.forEach { btn ->
+          put(JSONObject().apply {
+            put("id", btn.id)
+            put("icon", btn.icon)
+            put("label", btn.label)
+            put("actionType", btn.actionType)
+            put("url", btn.url)
+            put("bgColor", btn.bgColor)
+            put("textColor", btn.textColor)
+            put("borderColor", btn.borderColor)
+            put("enabled", btn.enabled)
+          })
+        }
+      })
+    }
+
     return JSONObject().apply {
       put("detailPage", dObj)
       put("addProductPage", aObj)
       put("master", mObj)
       put("homePage", HomePageConfigJson.toJsonObject(pc.homePage))
+      put("profilePage", ppObj)
     }
   }
 
@@ -550,11 +763,136 @@ object PageConfigJson {
       )
     } else defM
 
+    val defPp = ProfilePageConfig()
+    val ppObj = obj.optJSONObject("profilePage")
+    val profilePage = if (ppObj != null) {
+      val rawOrder = parseStringList(ppObj.optJSONArray("overviewBlockOrder"), defPp.overviewBlockOrder)
+      val mergedOrder = (rawOrder + defPp.overviewBlockOrder.filterNot { rawOrder.contains(it) }).distinct()
+      val customBlocksList = mutableListOf<ProfileCustomBlock>()
+      val blkArr = ppObj.optJSONArray("customBlocks")
+      if (blkArr != null) {
+        for (i in 0 until blkArr.length()) {
+          val bObj = blkArr.optJSONObject(i) ?: continue
+          val defBlk = ProfileCustomBlock()
+          customBlocksList.add(
+            ProfileCustomBlock(
+              id = bObj.optString("id", "blk_${i + 1}").ifBlank { "blk_${i + 1}" },
+              title = bObj.optString("title", defBlk.title),
+              badge = bObj.optString("badge", defBlk.badge),
+              body = bObj.optString("body", defBlk.body),
+              buttonText = bObj.optString("buttonText", defBlk.buttonText),
+              buttonAction = bObj.optString("buttonAction", defBlk.buttonAction),
+              buttonUrl = bObj.optString("buttonUrl", defBlk.buttonUrl),
+              placement = bObj.optString("placement", defBlk.placement),
+              bgColor = bObj.optString("bgColor", defBlk.bgColor),
+              borderColor = bObj.optString("borderColor", defBlk.borderColor),
+              titleColor = bObj.optString("titleColor", defBlk.titleColor),
+              textColor = bObj.optString("textColor", defBlk.textColor),
+              buttonBg = bObj.optString("buttonBg", defBlk.buttonBg),
+              buttonTextColor = bObj.optString("buttonTextColor", defBlk.buttonTextColor),
+              enabled = bObj.optBoolean("enabled", defBlk.enabled)
+            )
+          )
+        }
+      }
+      val customBtnsList = mutableListOf<ProfileCustomButton>()
+      val btnArr = ppObj.optJSONArray("customButtons")
+      if (btnArr != null) {
+        for (i in 0 until btnArr.length()) {
+          val bObj = btnArr.optJSONObject(i) ?: continue
+          val defBtn = ProfileCustomButton()
+          customBtnsList.add(
+            ProfileCustomButton(
+              id = bObj.optString("id", "btn_${i + 1}").ifBlank { "btn_${i + 1}" },
+              icon = bObj.optString("icon", defBtn.icon),
+              label = bObj.optString("label", defBtn.label),
+              actionType = bObj.optString("actionType", defBtn.actionType),
+              url = bObj.optString("url", defBtn.url),
+              bgColor = bObj.optString("bgColor", defBtn.bgColor),
+              textColor = bObj.optString("textColor", defBtn.textColor),
+              borderColor = bObj.optString("borderColor", defBtn.borderColor),
+              enabled = bObj.optBoolean("enabled", defBtn.enabled)
+            )
+          )
+        }
+      }
+      ProfilePageConfig(
+        pageBgColor = ppObj.optString("pageBgColor", defPp.pageBgColor),
+        heroBgStart = ppObj.optString("heroBgStart", defPp.heroBgStart),
+        heroBgEnd = ppObj.optString("heroBgEnd", defPp.heroBgEnd),
+        heroBorderColor = ppObj.optString("heroBorderColor", defPp.heroBorderColor),
+        heroTextColor = ppObj.optString("heroTextColor", defPp.heroTextColor),
+        heroSubTextColor = ppObj.optString("heroSubTextColor", defPp.heroSubTextColor),
+        kpiCardBg = ppObj.optString("kpiCardBg", defPp.kpiCardBg),
+        kpiCardBorder = ppObj.optString("kpiCardBorder", defPp.kpiCardBorder),
+        kpiLabelColor = ppObj.optString("kpiLabelColor", defPp.kpiLabelColor),
+        kpiValueColor = ppObj.optString("kpiValueColor", defPp.kpiValueColor),
+        cardBgColor = ppObj.optString("cardBgColor", defPp.cardBgColor),
+        cardInnerBgColor = ppObj.optString("cardInnerBgColor", defPp.cardInnerBgColor),
+        cardBorderColor = ppObj.optString("cardBorderColor", defPp.cardBorderColor),
+        headingColor = ppObj.optString("headingColor", defPp.headingColor),
+        bodyTextColor = ppObj.optString("bodyTextColor", defPp.bodyTextColor),
+        accentColor = ppObj.optString("accentColor", defPp.accentColor),
+        primaryBtnBg = ppObj.optString("primaryBtnBg", defPp.primaryBtnBg),
+        primaryBtnText = ppObj.optString("primaryBtnText", defPp.primaryBtnText),
+        secondaryBtnBg = ppObj.optString("secondaryBtnBg", defPp.secondaryBtnBg),
+        secondaryBtnText = ppObj.optString("secondaryBtnText", defPp.secondaryBtnText),
+        secondaryBtnBorder = ppObj.optString("secondaryBtnBorder", defPp.secondaryBtnBorder),
+        tabActiveBg = ppObj.optString("tabActiveBg", defPp.tabActiveBg),
+        tabActiveText = ppObj.optString("tabActiveText", defPp.tabActiveText),
+        tabInactiveBg = ppObj.optString("tabInactiveBg", defPp.tabInactiveBg),
+        tabInactiveText = ppObj.optString("tabInactiveText", defPp.tabInactiveText),
+        cardRadiusPx = ppObj.optInt("cardRadiusPx", defPp.cardRadiusPx).coerceIn(0, 32),
+        buttonRadiusPx = ppObj.optInt("buttonRadiusPx", defPp.buttonRadiusPx).coerceIn(0, 32),
+        borderWidthPx = ppObj.optInt("borderWidthPx", defPp.borderWidthPx).coerceIn(0, 4),
+        fontFamily = ppObj.optString("fontFamily", defPp.fontFamily),
+        headingSize = ppObj.optInt("headingSize", defPp.headingSize).coerceIn(13, 28),
+        headingBold = ppObj.optBoolean("headingBold", defPp.headingBold),
+        bodySize = ppObj.optInt("bodySize", defPp.bodySize).coerceIn(11, 18),
+        buttonSize = ppObj.optInt("buttonSize", defPp.buttonSize).coerceIn(10, 18),
+        buttonBold = ppObj.optBoolean("buttonBold", defPp.buttonBold),
+        pageBadgeTitle = ppObj.optString("pageBadgeTitle", defPp.pageBadgeTitle),
+        backBtnLabel = ppObj.optString("backBtnLabel", defPp.backBtnLabel),
+        guestTitle = ppObj.optString("guestTitle", defPp.guestTitle),
+        guestSubtitle = ppObj.optString("guestSubtitle", defPp.guestSubtitle),
+        heroChatBtnLabel = ppObj.optString("heroChatBtnLabel", defPp.heroChatBtnLabel),
+        heroSettingsBtnLabel = ppObj.optString("heroSettingsBtnLabel", defPp.heroSettingsBtnLabel),
+        heroLogoutBtnLabel = ppObj.optString("heroLogoutBtnLabel", defPp.heroLogoutBtnLabel),
+        kpiWalletLabel = ppObj.optString("kpiWalletLabel", defPp.kpiWalletLabel),
+        kpiPointsLabel = ppObj.optString("kpiPointsLabel", defPp.kpiPointsLabel),
+        kpiCashValueLabel = ppObj.optString("kpiCashValueLabel", defPp.kpiCashValueLabel),
+        kpiOrdersLabel = ppObj.optString("kpiOrdersLabel", defPp.kpiOrdersLabel),
+        kpiAddressLabel = ppObj.optString("kpiAddressLabel", defPp.kpiAddressLabel),
+        tabOverviewLabel = ppObj.optString("tabOverviewLabel", defPp.tabOverviewLabel),
+        tabOrdersLabel = ppObj.optString("tabOrdersLabel", defPp.tabOrdersLabel),
+        tabWalletLabel = ppObj.optString("tabWalletLabel", defPp.tabWalletLabel),
+        tabAddressLabel = ppObj.optString("tabAddressLabel", defPp.tabAddressLabel),
+        tabLoyaltyLabel = ppObj.optString("tabLoyaltyLabel", defPp.tabLoyaltyLabel),
+        tabSpinLabel = ppObj.optString("tabSpinLabel", defPp.tabSpinLabel),
+        tabSettingsLabel = ppObj.optString("tabSettingsLabel", defPp.tabSettingsLabel),
+        walletNoticeText = ppObj.optString("walletNoticeText", defPp.walletNoticeText),
+        announcementEnabled = ppObj.optBoolean("announcementEnabled", defPp.announcementEnabled),
+        announcementTitle = ppObj.optString("announcementTitle", defPp.announcementTitle),
+        announcementText = ppObj.optString("announcementText", defPp.announcementText),
+        announcementBg = ppObj.optString("announcementBg", defPp.announcementBg),
+        announcementTextColor = ppObj.optString("announcementTextColor", defPp.announcementTextColor),
+        announcementBorderColor = ppObj.optString("announcementBorderColor", defPp.announcementBorderColor),
+        showHeroBanner = ppObj.optBoolean("showHeroBanner", defPp.showHeroBanner),
+        showKpiStrip = ppObj.optBoolean("showKpiStrip", defPp.showKpiStrip),
+        showSpinTab = ppObj.optBoolean("showSpinTab", defPp.showSpinTab),
+        overviewBlockOrder = mergedOrder,
+        hiddenOverviewBlocks = parseStringList(ppObj.optJSONArray("hiddenOverviewBlocks"), defPp.hiddenOverviewBlocks),
+        customBlocks = customBlocksList,
+        customButtons = customBtnsList
+      )
+    } else defPp
+
     return PageConfiguration(
       detailPage = detail,
       addProductPage = addProd,
       master = master,
-      homePage = HomePageConfigJson.fromJsonObject(obj.optJSONObject("homePage"))
+      homePage = HomePageConfigJson.fromJsonObject(obj.optJSONObject("homePage")),
+      profilePage = profilePage
     )
   }
 }

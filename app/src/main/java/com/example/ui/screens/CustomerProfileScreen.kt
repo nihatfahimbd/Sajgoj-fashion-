@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -98,6 +99,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Dp
 import com.example.data.BangladeshLocations
 import com.example.data.model.CustomerLoyaltyStatus
 import com.example.data.model.ManagedUserProfile
@@ -105,10 +111,12 @@ import com.example.data.model.Order
 import com.example.data.model.OrderTrackingHelper
 import com.example.data.model.OrderTrackingStage
 import com.example.data.model.OrderTrackingSyncState
+import com.example.data.model.ProfileCustomBlock
 import com.example.data.model.SavedAddress
 import com.example.data.model.StoreConfig
 import com.example.firebase.AuthUserSummary
 import com.example.ui.components.CustomerOrderStatisticsCard
+import com.example.ui.components.resolvePageFontFamily
 import com.example.ui.theme.AccentGreen
 import com.example.ui.theme.AccentRed
 import com.example.ui.theme.AntiqueGold
@@ -120,6 +128,7 @@ import com.example.ui.theme.DarkEspresso
 import com.example.ui.theme.NavyBlue
 import com.example.ui.theme.RoyalMaroon
 import com.example.ui.theme.RoyalMaroonDark
+import com.example.ui.theme.parseColorHex
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -155,14 +164,72 @@ fun CustomerProfileScreen(
   onOpenNotifications: () -> Unit,
   onOpenLiveSupport: () -> Unit,
   managedProfile: ManagedUserProfile? = null,
-  onChangePassword: (String, String) -> Unit = { _, _ -> }
+  onChangePassword: (String, String) -> Unit = { _, _ -> },
+  onOpenOffers: () -> Unit = {}
 ) {
   BackHandler { onBackToStore() }
+
+  val context = LocalContext.current
+  val pp = storeConfig.pageConfig.profilePage
+
+  val pageBg = remember(pp.pageBgColor) { parseColorHex(pp.pageBgColor, CreamBackground) }
+  val heroStart = remember(pp.heroBgStart) { parseColorHex(pp.heroBgStart, RoyalMaroon) }
+  val heroEnd = remember(pp.heroBgEnd) { parseColorHex(pp.heroBgEnd, NavyBlue) }
+  val heroBorder = remember(pp.heroBorderColor) { parseColorHex(pp.heroBorderColor, AntiqueGold) }
+  val heroText = remember(pp.heroTextColor) { parseColorHex(pp.heroTextColor, Color.White) }
+  val heroSubText = remember(pp.heroSubTextColor) { parseColorHex(pp.heroSubTextColor, Color(0xFFFFDCC0)) }
+  val kpiBg = remember(pp.kpiCardBg) { parseColorHex(pp.kpiCardBg, Color(0xFF661828)) }
+  val kpiBorder = remember(pp.kpiCardBorder) { parseColorHex(pp.kpiCardBorder, AntiqueGold) }
+  val kpiLabelColor = remember(pp.kpiLabelColor) { parseColorHex(pp.kpiLabelColor, Color(0xFFFDE68A)) }
+  val kpiValueColor = remember(pp.kpiValueColor) { parseColorHex(pp.kpiValueColor, Color.White) }
+  val cardBg = remember(pp.cardBgColor) { parseColorHex(pp.cardBgColor, Color.White) }
+  val cardInnerBg = remember(pp.cardInnerBgColor) { parseColorHex(pp.cardInnerBgColor, CreamSurface) }
+  val cardBorder = remember(pp.cardBorderColor) { parseColorHex(pp.cardBorderColor, BorderGold) }
+  val headingColor = remember(pp.headingColor) { parseColorHex(pp.headingColor, RoyalMaroon) }
+  val bodyColor = remember(pp.bodyTextColor) { parseColorHex(pp.bodyTextColor, Color(0xFF374151)) }
+  val accentColor = remember(pp.accentColor) { parseColorHex(pp.accentColor, AntiqueGold) }
+  val primaryBtnBg = remember(pp.primaryBtnBg) { parseColorHex(pp.primaryBtnBg, RoyalMaroon) }
+  val primaryBtnText = remember(pp.primaryBtnText) { parseColorHex(pp.primaryBtnText, Color.White) }
+  val secondaryBtnBg = remember(pp.secondaryBtnBg) { parseColorHex(pp.secondaryBtnBg, CreamBackground) }
+  val secondaryBtnText = remember(pp.secondaryBtnText) { parseColorHex(pp.secondaryBtnText, RoyalMaroon) }
+  val secondaryBtnBorder = remember(pp.secondaryBtnBorder) { parseColorHex(pp.secondaryBtnBorder, BorderGold) }
+  val tabActiveBg = remember(pp.tabActiveBg) { parseColorHex(pp.tabActiveBg, RoyalMaroon) }
+  val tabActiveText = remember(pp.tabActiveText) { parseColorHex(pp.tabActiveText, Color.White) }
+  val tabInactiveBg = remember(pp.tabInactiveBg) { parseColorHex(pp.tabInactiveBg, CreamBackground) }
+  val tabInactiveText = remember(pp.tabInactiveText) { parseColorHex(pp.tabInactiveText, Color(0xFF4B5563)) }
+
+  val cardRadius = pp.cardRadiusPx.coerceIn(0, 36).dp
+  val btnRadius = pp.buttonRadiusPx.coerceIn(0, 36).dp
+  val borderWidth = pp.borderWidthPx.coerceIn(0, 6).dp
+  val profileFontFamily = remember(pp.fontFamily) { resolvePageFontFamily(pp.fontFamily) }
+  val headingWeight = if (pp.headingBold) FontWeight.Black else FontWeight.SemiBold
+  val btnWeight = if (pp.buttonBold) FontWeight.Bold else FontWeight.Medium
 
   var selectedTab by remember { mutableStateOf(CustomerProfileTab.OVERVIEW) }
   var orderStatusFilter by remember { mutableStateOf("All") }
   var showAddressEditor by remember { mutableStateOf(false) }
   var editingAddress by remember { mutableStateOf<SavedAddress?>(null) }
+
+  fun handleCustomAction(actionType: String, url: String) {
+    when (actionType) {
+      "offers" -> onOpenOffers()
+      "shopping" -> onStartShopping()
+      "orders" -> selectedTab = CustomerProfileTab.ORDERS
+      "wallet" -> selectedTab = CustomerProfileTab.WALLET
+      "addresses" -> selectedTab = CustomerProfileTab.ADDRESSES
+      "loyalty", "spin" -> selectedTab = CustomerProfileTab.LOYALTY
+      "chat" -> onOpenLiveSupport()
+      "url" -> {
+        val clean = url.trim()
+        if (clean.startsWith("http://", ignoreCase = true) || clean.startsWith("https://", ignoreCase = true)) {
+          runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(clean)))
+          }
+        }
+      }
+      else -> onStartShopping()
+    }
+  }
 
   val defaultAddress = remember(savedAddresses) {
     savedAddresses.firstOrNull { it.isDefault } ?: savedAddresses.firstOrNull()
@@ -171,11 +238,11 @@ fun CustomerProfileScreen(
   Column(
     modifier = Modifier
       .fillMaxSize()
-      .background(CreamBackground)
+      .background(pageBg)
   ) {
     // Top Navigation Strip
     Surface(
-      color = Color.White,
+      color = cardBg,
       shadowElevation = 2.dp,
       modifier = Modifier.fillMaxWidth()
     ) {
@@ -198,23 +265,25 @@ fun CustomerProfileScreen(
           ) {
             Icon(
               imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-              contentDescription = "স্টোরে ফিরে যান",
-              tint = RoyalMaroon
+              contentDescription = pp.backBtnLabel.ifBlank { "স্টোরে ফিরে যান" },
+              tint = headingColor
             )
           }
           Column {
             Text(
-              text = "কাস্টমার প্রোফাইল ড্যাশবোর্ড",
-              fontSize = 15.5.sp,
-              fontWeight = FontWeight.Black,
-              color = RoyalMaroon,
+              text = pp.pageBadgeTitle.ifBlank { "কাস্টমার প্রোফাইল ড্যাশবোর্ড" },
+              fontSize = pp.headingSize.coerceIn(13, 24).sp,
+              fontWeight = headingWeight,
+              fontFamily = profileFontFamily,
+              color = headingColor,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis
             )
             Text(
               text = "${storeConfig.storeName} মেম্বার পোর্টাল",
               fontSize = 11.sp,
-              color = AntiqueGoldDark,
+              fontFamily = profileFontFamily,
+              color = accentColor,
               maxLines = 1
             )
           }
@@ -224,8 +293,8 @@ fun CustomerProfileScreen(
           OutlinedButton(
             onClick = onGoogleSignOut,
             enabled = !isAuthBusy,
-            border = BorderStroke(1.dp, AccentRed.copy(alpha = 0.45f)),
-            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(borderWidth.coerceAtLeast(1.dp), AccentRed.copy(alpha = 0.45f)),
+            shape = RoundedCornerShape(btnRadius),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             modifier = Modifier
               .heightIn(min = 48.dp)
@@ -239,10 +308,13 @@ fun CustomerProfileScreen(
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-              text = "লগআউট",
-              fontSize = 11.5.sp,
-              fontWeight = FontWeight.Bold,
-              color = AccentRed
+              text = pp.heroLogoutBtnLabel.ifBlank { "লগআউট" },
+              fontSize = pp.buttonSize.coerceIn(10, 15).sp,
+              fontWeight = btnWeight,
+              fontFamily = profileFontFamily,
+              color = AccentRed,
+              maxLines = 1,
+              softWrap = false
             )
           }
         }
@@ -265,9 +337,9 @@ fun CustomerProfileScreen(
           verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
           Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = Color.White,
-            border = BorderStroke(1.2.dp, BorderGold),
+            shape = RoundedCornerShape(cardRadius),
+            color = cardBg,
+            border = BorderStroke(borderWidth.coerceAtLeast(1.dp), cardBorder),
             shadowElevation = 4.dp,
             modifier = Modifier.fillMaxWidth()
           ) {
@@ -281,25 +353,31 @@ fun CustomerProfileScreen(
                   .size(72.dp)
                   .clip(CircleShape)
                   .background(
-                    Brush.linearGradient(listOf(RoyalMaroon, RoyalMaroonDark))
+                    Brush.linearGradient(listOf(heroStart, heroEnd))
                   )
-                  .border(2.5.dp, AntiqueGold, CircleShape),
+                  .border(2.5.dp, accentColor, CircleShape),
                 contentAlignment = Alignment.Center
               ) {
                 Text(text = "👑", fontSize = 32.sp)
               }
 
               Text(
-                text = "সাজগোজ কাস্টমার ড্যাশবোর্ড",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Black,
-                color = RoyalMaroon
+                text = pp.guestTitle.ifBlank { "সাজগোজ কাস্টমার ড্যাশবোর্ড" },
+                fontSize = pp.headingSize.coerceIn(15, 26).sp,
+                fontWeight = headingWeight,
+                fontFamily = profileFontFamily,
+                color = headingColor,
+                textAlign = TextAlign.Center
               )
 
               Text(
-                text = "লগইন করে আপনার অর্ডার হিস্ট্রি, সেভ করা ডেলিভারি ঠিকানা এবং ভিআইপি লয়্যালটি পয়েন্ট এক জায়গায় দেখুন।",
-                fontSize = 13.sp,
-                color = Color(0xFF475569)
+                text = pp.guestSubtitle.ifBlank {
+                  "লগইন করে আপনার অর্ডার হিস্ট্রি, সেভ করা ডেলিভারি ঠিকানা এবং ভিআইপি লয়্যালটি পয়েন্ট এক জায়গায় দেখুন।"
+                },
+                fontSize = pp.bodySize.coerceIn(11, 17).sp,
+                fontFamily = profileFontFamily,
+                color = bodyColor,
+                textAlign = TextAlign.Center
               )
 
               // 3 Core Unlocked Features Preview
@@ -310,17 +388,32 @@ fun CustomerProfileScreen(
                 ProfileBenefitTile(
                   icon = "📦",
                   title = "সম্পূর্ণ অর্ডার হিস্ট্রি ও ইনভয়েস",
-                  subtitle = "রিয়েল-টাইম অর্ডার স্ট্যাটাস, কুরিয়ার ট্র্যাকিং ও ডিজিটাল মেমো"
+                  subtitle = "রিয়েল-টাইম অর্ডার স্ট্যাটাস, কুরিয়ার ট্র্যাকিং ও ডিজিটাল মেমো",
+                  bgColor = cardInnerBg,
+                  borderColor = cardBorder,
+                  titleColor = headingColor,
+                  subtitleColor = bodyColor,
+                  fontFamily = profileFontFamily
                 )
                 ProfileBenefitTile(
                   icon = "📍",
                   title = "সেভড ডেলিভারি ঠিকানা",
-                  subtitle = "বাসা ও অফিসের ঠিকানা সেভ রাখুন, চেকআউটে ১-ট্যাপে ব্যবহার করুন"
+                  subtitle = "বাসা ও অফিসের ঠিকানা সেভ রাখুন, চেকআউটে ১-ট্যাপে ব্যবহার করুন",
+                  bgColor = cardInnerBg,
+                  borderColor = cardBorder,
+                  titleColor = headingColor,
+                  subtitleColor = bodyColor,
+                  fontFamily = profileFontFamily
                 )
                 ProfileBenefitTile(
                   icon = "👑",
                   title = "VIP লয়্যালটি পয়েন্ট ও ডিসকাউন্ট",
-                  subtitle = "প্রতিটি অর্ডারে পয়েন্ট সংগ্রহ, ব্রোঞ্জ থেকে প্লাটিনাম এলিট ছাড়"
+                  subtitle = "প্রতিটি অর্ডারে পয়েন্ট সংগ্রহ, ব্রোঞ্জ থেকে প্লাটিনাম এলিট ছাড়",
+                  bgColor = cardInnerBg,
+                  borderColor = cardBorder,
+                  titleColor = headingColor,
+                  subtitleColor = bodyColor,
+                  fontFamily = profileFontFamily
                 )
               }
 
@@ -329,8 +422,11 @@ fun CustomerProfileScreen(
               Button(
                 onClick = onGoogleSignIn,
                 enabled = !isAuthBusy,
-                colors = ButtonDefaults.buttonColors(containerColor = RoyalMaroon),
-                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                  containerColor = primaryBtnBg,
+                  contentColor = primaryBtnText
+                ),
+                shape = RoundedCornerShape(btnRadius),
                 modifier = Modifier
                   .fillMaxWidth()
                   .heightIn(min = 52.dp)
@@ -338,23 +434,24 @@ fun CustomerProfileScreen(
               ) {
                 if (isAuthBusy) {
                   CircularProgressIndicator(
-                    color = Color.White,
+                    color = primaryBtnText,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(18.dp)
                   )
                   Spacer(modifier = Modifier.width(8.dp))
-                  Text("সাইন-ইন হচ্ছে...", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                  Text("সাইন-ইন হচ্ছে...", fontWeight = btnWeight, fontFamily = profileFontFamily, fontSize = 14.sp)
                 } else {
                   Icon(
                     imageVector = Icons.Default.VerifiedUser,
                     contentDescription = null,
-                    tint = AntiqueGold,
+                    tint = accentColor,
                     modifier = Modifier.size(20.dp)
                   )
                   Spacer(modifier = Modifier.width(8.dp))
                   Text(
                     text = "Google দিয়ে সাইন-ইন করুন",
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = btnWeight,
+                    fontFamily = profileFontFamily,
                     fontSize = 14.5.sp
                   )
                 }
@@ -362,13 +459,22 @@ fun CustomerProfileScreen(
 
               OutlinedButton(
                 onClick = onBackToStore,
-                border = BorderStroke(1.dp, BorderGold),
-                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                  containerColor = secondaryBtnBg,
+                  contentColor = secondaryBtnText
+                ),
+                border = BorderStroke(borderWidth.coerceAtLeast(1.dp), secondaryBtnBorder),
+                shape = RoundedCornerShape(btnRadius),
                 modifier = Modifier
                   .fillMaxWidth()
                   .heightIn(min = 48.dp)
               ) {
-                Text("স্টোরে ফিরে কেনাকাটা করুন", color = RoyalMaroon, fontWeight = FontWeight.Bold)
+                Text(
+                  text = pp.backBtnLabel.ifBlank { "স্টোরে ফিরে কেনাকাটা করুন" },
+                  color = secondaryBtnText,
+                  fontWeight = btnWeight,
+                  fontFamily = profileFontFamily
+                )
               }
             }
           }
@@ -383,136 +489,309 @@ fun CustomerProfileScreen(
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
       ) {
-        // 1. Hero Member Banner + KPI Row
-        item {
-          Surface(
-            shape = RoundedCornerShape(22.dp),
-            color = Color.Transparent,
-            border = BorderStroke(1.2.dp, AntiqueGold),
-            shadowElevation = 4.dp,
-            modifier = Modifier
-              .fillMaxWidth()
-              .clip(RoundedCornerShape(22.dp))
-              .background(
-                Brush.linearGradient(listOf(RoyalMaroon, RoyalMaroonDark, NavyBlue))
-              )
-          ) {
-            Column(
+        // 1. Hero Member Banner + Quick Custom Action Pills + KPI Row
+        if (pp.showHeroBanner) {
+          item {
+            Surface(
+              shape = RoundedCornerShape(cardRadius),
+              color = Color.Transparent,
+              border = BorderStroke(borderWidth.coerceAtLeast(1.dp), heroBorder),
+              shadowElevation = 4.dp,
               modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-              verticalArrangement = Arrangement.spacedBy(14.dp)
+                .clip(RoundedCornerShape(cardRadius))
+                .background(
+                  Brush.linearGradient(listOf(heroStart, heroEnd))
+                )
             ) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
               ) {
-                Box(
-                  modifier = Modifier
-                    .size(58.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.16f))
-                    .border(2.dp, AntiqueGold, CircleShape),
-                  contentAlignment = Alignment.Center
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                  val initial = authUser.displayName.trim().firstOrNull()?.uppercase() ?: "S"
-                  Text(
-                    text = initial,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Black,
-                    color = AntiqueGold
-                  )
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                  Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                  Box(
+                    modifier = Modifier
+                      .size(58.dp)
+                      .clip(CircleShape)
+                      .background(Color.White.copy(alpha = 0.16f))
+                      .border(2.dp, heroBorder, CircleShape),
+                    contentAlignment = Alignment.Center
                   ) {
+                    val initial = authUser.displayName.trim().firstOrNull()?.uppercase() ?: "S"
                     Text(
-                      text = authUser.displayName.ifBlank { "সম্মানিত গ্রাহক" },
-                      fontSize = 17.5.sp,
+                      text = initial,
+                      fontSize = 24.sp,
                       fontWeight = FontWeight.Black,
-                      color = Color.White,
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis
+                      fontFamily = profileFontFamily,
+                      color = accentColor
                     )
-                    if (managedProfile?.isVerified == true) {
-                      Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color(0xFF2563EB)
-                      ) {
-                        Row(
-                          modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                          verticalAlignment = Alignment.CenterVertically,
-                          horizontalArrangement = Arrangement.spacedBy(3.dp)
+                  }
+
+                  Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                      Text(
+                        text = authUser.displayName.ifBlank { "সম্মানিত গ্রাহক" },
+                        fontSize = pp.headingSize.coerceIn(14, 24).sp,
+                        fontWeight = headingWeight,
+                        fontFamily = profileFontFamily,
+                        color = heroText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                      )
+                      if (managedProfile?.isVerified == true) {
+                        Surface(
+                          shape = RoundedCornerShape(999.dp),
+                          color = Color(0xFF2563EB)
                         ) {
-                          Icon(
-                            imageVector = Icons.Default.Verified,
-                            contentDescription = "Verified Account",
-                            tint = Color.White,
-                            modifier = Modifier.size(13.dp)
-                          )
-                          Text(
-                            text = "Verified",
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                          )
+                          Row(
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                          ) {
+                            Icon(
+                              imageVector = Icons.Default.Verified,
+                              contentDescription = "Verified Account",
+                              tint = Color.White,
+                              modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                              text = "Verified",
+                              fontSize = 9.5.sp,
+                              fontWeight = FontWeight.Bold,
+                              color = Color.White
+                            )
+                          }
                         }
                       }
                     }
-                  }
-                  if (authUser.email.isNotBlank()) {
-                    Text(
-                      text = authUser.email,
-                      fontSize = 11.5.sp,
-                      color = Color.White.copy(alpha = 0.85f),
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis
-                    )
-                  }
-                  Spacer(modifier = Modifier.height(6.dp))
-                  Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = AntiqueGold
-                  ) {
-                    Text(
-                      text = "${loyaltyStatus.currentTier.icon} ${loyaltyStatus.currentTier.nameBn} (${loyaltyStatus.currentTier.discountPercent}% VIP ছাড়)",
-                      fontSize = 11.sp,
-                      fontWeight = FontWeight.Black,
-                      color = DarkEspresso,
-                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
+                    if (authUser.email.isNotBlank()) {
+                      Text(
+                        text = authUser.email,
+                        fontSize = 11.5.sp,
+                        fontFamily = profileFontFamily,
+                        color = heroSubText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                      )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                      shape = RoundedCornerShape(999.dp),
+                      color = accentColor
+                    ) {
+                      Text(
+                        text = "${loyaltyStatus.currentTier.icon} ${loyaltyStatus.currentTier.nameBn} (${loyaltyStatus.currentTier.discountPercent}% VIP ছাড়)",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        fontFamily = profileFontFamily,
+                        color = DarkEspresso,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                      )
+                    }
                   }
                 }
-              }
 
-              // 4 KPI Summary Tiles
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-              ) {
-                DashboardKpiTile(
-                  label = "Wallet ব্যালেন্স",
-                  value = "৳${managedProfile?.walletBalance ?: 0}",
-                  modifier = Modifier.weight(1f)
-                )
-                DashboardKpiTile(
-                  label = "উপলব্ধ পয়েন্ট",
-                  value = "${loyaltyStatus.availablePoints}",
-                  modifier = Modifier.weight(1f)
-                )
-                DashboardKpiTile(
-                  label = "মোট অর্ডার",
-                  value = "${orders.size}",
-                  modifier = Modifier.weight(1f)
-                )
-                DashboardKpiTile(
-                  label = "ঠিকানা",
-                  value = "${savedAddresses.size}",
-                  modifier = Modifier.weight(1f)
-                )
+                // Hero Quick Action Pills + Admin Custom Hero Buttons
+                val enabledCustomButtons = pp.customButtons.filter { it.enabled }
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                  horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                  Surface(
+                    shape = RoundedCornerShape(btnRadius),
+                    color = Color.White.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, heroBorder.copy(alpha = 0.7f)),
+                    modifier = Modifier
+                      .heightIn(min = 48.dp)
+                      .clip(RoundedCornerShape(btnRadius))
+                      .clickable { onOpenLiveSupport() }
+                      .testTag("hero_chat_button")
+                  ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                      Text(
+                        text = pp.heroChatBtnLabel.ifBlank { "💬 লাইভ চ্যাট" },
+                        fontSize = pp.buttonSize.coerceIn(10, 15).sp,
+                        fontWeight = btnWeight,
+                        fontFamily = profileFontFamily,
+                        color = heroText,
+                        maxLines = 1,
+                        softWrap = false
+                      )
+                    }
+                  }
+
+                  Surface(
+                    shape = RoundedCornerShape(btnRadius),
+                    color = Color.White.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, heroBorder.copy(alpha = 0.7f)),
+                    modifier = Modifier
+                      .heightIn(min = 48.dp)
+                      .clip(RoundedCornerShape(btnRadius))
+                      .clickable { selectedTab = CustomerProfileTab.WALLET }
+                      .testTag("hero_settings_button")
+                  ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                      Text(
+                        text = pp.heroSettingsBtnLabel.ifBlank { "⚙️ সেটিংস" },
+                        fontSize = pp.buttonSize.coerceIn(10, 15).sp,
+                        fontWeight = btnWeight,
+                        fontFamily = profileFontFamily,
+                        color = heroText,
+                        maxLines = 1,
+                        softWrap = false
+                      )
+                    }
+                  }
+
+                  enabledCustomButtons.forEach { customBtn ->
+                    val bBg = parseColorHex(customBtn.bgColor, Color.White)
+                    val bTxt = parseColorHex(customBtn.textColor, RoyalMaroon)
+                    val bBorder = parseColorHex(customBtn.borderColor, AntiqueGold)
+                    Surface(
+                      shape = RoundedCornerShape(btnRadius),
+                      color = bBg,
+                      border = BorderStroke(1.dp, bBorder),
+                      modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(btnRadius))
+                        .clickable { handleCustomAction(customBtn.actionType, customBtn.url) }
+                        .testTag("hero_custom_btn_${customBtn.id}")
+                    ) {
+                      Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text(
+                          text = "${customBtn.icon} ${customBtn.label}".trim(),
+                          fontSize = pp.buttonSize.coerceIn(10, 15).sp,
+                          fontWeight = btnWeight,
+                          fontFamily = profileFontFamily,
+                          color = bTxt,
+                          maxLines = 1,
+                          softWrap = false
+                        )
+                      }
+                    }
+                  }
+                }
+
+                // 4 KPI Summary Tiles (2x2 on narrow mobile, 4x1 on medium/tablet)
+                if (pp.showKpiStrip) {
+                  BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    if (maxWidth < 460.dp) {
+                      Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                      ) {
+                        Row(
+                          modifier = Modifier.fillMaxWidth(),
+                          horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                          DashboardKpiTile(
+                            label = pp.kpiWalletLabel.ifBlank { "💳 Wallet ব্যালেন্স" },
+                            value = "৳${managedProfile?.walletBalance ?: 0}",
+                            bgColor = kpiBg,
+                            borderColor = kpiBorder,
+                            labelColor = kpiLabelColor,
+                            valueColor = kpiValueColor,
+                            fontFamily = profileFontFamily,
+                            modifier = Modifier.weight(1f)
+                          )
+                          DashboardKpiTile(
+                            label = pp.kpiPointsLabel.ifBlank { "👑 VIP পয়েন্ট" },
+                            value = "${loyaltyStatus.availablePoints}",
+                            bgColor = kpiBg,
+                            borderColor = kpiBorder,
+                            labelColor = kpiLabelColor,
+                            valueColor = kpiValueColor,
+                            fontFamily = profileFontFamily,
+                            modifier = Modifier.weight(1f)
+                          )
+                        }
+                        Row(
+                          modifier = Modifier.fillMaxWidth(),
+                          horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                          DashboardKpiTile(
+                            label = pp.kpiOrdersLabel.ifBlank { "📦 মোট অর্ডার" },
+                            value = "${orders.size}",
+                            bgColor = kpiBg,
+                            borderColor = kpiBorder,
+                            labelColor = kpiLabelColor,
+                            valueColor = kpiValueColor,
+                            fontFamily = profileFontFamily,
+                            modifier = Modifier.weight(1f)
+                          )
+                          DashboardKpiTile(
+                            label = pp.kpiAddressLabel.ifBlank { "📍 সেভড ঠিকানা" },
+                            value = "${savedAddresses.size}",
+                            bgColor = kpiBg,
+                            borderColor = kpiBorder,
+                            labelColor = kpiLabelColor,
+                            valueColor = kpiValueColor,
+                            fontFamily = profileFontFamily,
+                            modifier = Modifier.weight(1f)
+                          )
+                        }
+                      }
+                    } else {
+                      Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                      ) {
+                        DashboardKpiTile(
+                          label = pp.kpiWalletLabel.ifBlank { "💳 Wallet ব্যালেন্স" },
+                          value = "৳${managedProfile?.walletBalance ?: 0}",
+                          bgColor = kpiBg,
+                          borderColor = kpiBorder,
+                          labelColor = kpiLabelColor,
+                          valueColor = kpiValueColor,
+                          fontFamily = profileFontFamily,
+                          modifier = Modifier.weight(1f)
+                        )
+                        DashboardKpiTile(
+                          label = pp.kpiPointsLabel.ifBlank { "👑 VIP পয়েন্ট" },
+                          value = "${loyaltyStatus.availablePoints}",
+                          bgColor = kpiBg,
+                          borderColor = kpiBorder,
+                          labelColor = kpiLabelColor,
+                          valueColor = kpiValueColor,
+                          fontFamily = profileFontFamily,
+                          modifier = Modifier.weight(1f)
+                        )
+                        DashboardKpiTile(
+                          label = pp.kpiOrdersLabel.ifBlank { "📦 মোট অর্ডার" },
+                          value = "${orders.size}",
+                          bgColor = kpiBg,
+                          borderColor = kpiBorder,
+                          labelColor = kpiLabelColor,
+                          valueColor = kpiValueColor,
+                          fontFamily = profileFontFamily,
+                          modifier = Modifier.weight(1f)
+                        )
+                        DashboardKpiTile(
+                          label = pp.kpiAddressLabel.ifBlank { "📍 সেভড ঠিকানা" },
+                          value = "${savedAddresses.size}",
+                          bgColor = kpiBg,
+                          borderColor = kpiBorder,
+                          labelColor = kpiLabelColor,
+                          valueColor = kpiValueColor,
+                          fontFamily = profileFontFamily,
+                          modifier = Modifier.weight(1f)
+                        )
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -528,12 +807,20 @@ fun CustomerProfileScreen(
           ) {
             CustomerProfileTab.entries.forEach { tab ->
               val isSelected = selectedTab == tab
+              val tabText = when (tab) {
+                CustomerProfileTab.OVERVIEW -> pp.tabOverviewLabel.ifBlank { tab.label }
+                CustomerProfileTab.ORDERS -> pp.tabOrdersLabel.ifBlank { tab.label }
+                CustomerProfileTab.WALLET -> pp.tabWalletLabel.ifBlank { tab.label }
+                CustomerProfileTab.ADDRESSES -> pp.tabAddressLabel.ifBlank { tab.label }
+                CustomerProfileTab.LOYALTY -> pp.tabLoyaltyLabel.ifBlank { tab.label }
+              }
               Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (isSelected) RoyalMaroon else Color.White,
-                border = BorderStroke(1.dp, if (isSelected) RoyalMaroon else BorderGold),
+                shape = RoundedCornerShape(btnRadius),
+                color = if (isSelected) tabActiveBg else tabInactiveBg,
+                border = BorderStroke(borderWidth.coerceAtLeast(1.dp), if (isSelected) tabActiveBg else cardBorder),
                 modifier = Modifier
                   .heightIn(min = 48.dp)
+                  .clip(RoundedCornerShape(btnRadius))
                   .clickable { selectedTab = tab }
                   .testTag(tab.testTag)
               ) {
@@ -544,10 +831,13 @@ fun CustomerProfileScreen(
                 ) {
                   Text(text = tab.icon, fontSize = 14.sp)
                   Text(
-                    text = tab.label,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isSelected) Color.White else RoyalMaroon
+                    text = tabText,
+                    fontSize = pp.buttonSize.coerceIn(10, 15).sp,
+                    fontWeight = btnWeight,
+                    fontFamily = profileFontFamily,
+                    color = if (isSelected) tabActiveText else tabInactiveText,
+                    maxLines = 1,
+                    softWrap = false
                   )
                 }
               }
@@ -555,197 +845,332 @@ fun CustomerProfileScreen(
           }
         }
 
+        // Custom Content Blocks scoped to all tabs
+        val allTabCustomBlocks = pp.customBlocks.filter { it.enabled && it.placement == "all_tabs" }
+        if (allTabCustomBlocks.isNotEmpty()) {
+          items(allTabCustomBlocks, key = { "all_${it.id}" }) { block ->
+            ProfileCustomBlockCard(
+              block = block,
+              cardRadius = cardRadius,
+              btnRadius = btnRadius,
+              borderWidth = borderWidth,
+              fontFamily = profileFontFamily,
+              onTriggerAction = { handleCustomAction(block.buttonAction, block.buttonUrl) }
+            )
+          }
+        }
+
         // 3. Tab Body
         when (selectedTab) {
           CustomerProfileTab.OVERVIEW -> {
-            // Live Real-Time Order Tracking Spotlight (Firestore Connected)
-            val spotlightOrder = orders.firstOrNull {
-              !it.status.equals("Cancelled", ignoreCase = true) &&
-                !it.status.equals("Cancellation", ignoreCase = true)
-            } ?: orders.firstOrNull()
+            val defaultOverviewOrder = listOf(
+              "announcement",
+              "custom_blocks",
+              "wallet_card",
+              "vip_card",
+              "address_order_grid"
+            )
+            val hiddenOverviewSet = pp.hiddenOverviewBlocks.toSet()
+            val resolvedOverviewOrder = (pp.overviewBlockOrder + defaultOverviewOrder)
+              .distinct()
+              .filter { it !in hiddenOverviewSet }
 
-            if (spotlightOrder != null) {
-              item {
-                LiveOrderTrackingSpotlightCard(
-                  order = spotlightOrder,
-                  syncState = orderTrackingSyncState,
-                  onRefreshSync = onRefreshOrderTracking,
-                  onOpenInvoice = { onOpenOrderInvoice(spotlightOrder) },
-                  onViewAllOrders = { selectedTab = CustomerProfileTab.ORDERS }
-                )
-              }
-            } else {
-              item {
-                FirestoreSyncStatusBanner(
-                  syncState = orderTrackingSyncState,
-                  onRefreshSync = onRefreshOrderTracking
-                )
-              }
-            }
-
-            // Wallet Quick Summary Banner
-            item {
-              Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFECFDF5)),
-                border = BorderStroke(1.2.dp, AccentGreen.copy(alpha = 0.45f)),
-                modifier = Modifier.fillMaxWidth()
-              ) {
-                Row(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                  horizontalArrangement = Arrangement.SpaceBetween,
-                  verticalAlignment = Alignment.CenterVertically
-                ) {
-                  Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                  ) {
-                    Icon(
-                      imageVector = Icons.Default.AccountBalanceWallet,
-                      contentDescription = "Wallet",
-                      tint = AccentGreen,
-                      modifier = Modifier.size(28.dp)
-                    )
-                    Column {
-                      Text("আপনার সাজগোজ Wallet", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF065F46))
-                      Text("৳${managedProfile?.walletBalance ?: 0}", fontSize = 20.sp, fontWeight = FontWeight.Black, color = AccentGreen)
-                      Text("অর্ডার বাতিল বা রিটার্ন রিফান্ড এখানে জমা হয় ও চেকআউটে ব্যবহারযোগ্য।", fontSize = 10.5.sp, color = Color(0xFF047857))
+            resolvedOverviewOrder.forEach { blockKey ->
+              when (blockKey) {
+                "announcement" -> {
+                  if (pp.announcementEnabled) {
+                    item(key = "overview_announcement") {
+                      val aBg = parseColorHex(pp.announcementBg, Color(0xFFFFFBEB))
+                      val aBorder = parseColorHex(pp.announcementBorderColor, Color(0xFFF59E0B))
+                      val aText = parseColorHex(pp.announcementTextColor, Color(0xFF78350F))
+                      Card(
+                        shape = RoundedCornerShape(cardRadius),
+                        colors = CardDefaults.cardColors(containerColor = aBg),
+                        border = BorderStroke(borderWidth.coerceAtLeast(1.dp), aBorder),
+                        modifier = Modifier
+                          .fillMaxWidth()
+                          .testTag("profile_announcement_banner")
+                      ) {
+                        Column(
+                          modifier = Modifier.padding(14.dp),
+                          verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                          if (pp.announcementTitle.isNotBlank()) {
+                            Text(
+                              text = pp.announcementTitle,
+                              fontSize = pp.headingSize.coerceIn(13, 20).sp,
+                              fontWeight = headingWeight,
+                              fontFamily = profileFontFamily,
+                              color = aText
+                            )
+                          }
+                          if (pp.announcementText.isNotBlank()) {
+                            Text(
+                              text = pp.announcementText,
+                              fontSize = pp.bodySize.coerceIn(11, 16).sp,
+                              fontFamily = profileFontFamily,
+                              color = aText
+                            )
+                          }
+                        }
+                      }
                     }
-                  }
-                  TextButton(
-                    onClick = { selectedTab = CustomerProfileTab.WALLET },
-                    modifier = Modifier.heightIn(min = 48.dp)
-                  ) {
-                    Text("বিস্তারিত →", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AccentGreen)
                   }
                 }
-              }
-            }
 
-            // VIP Status Summary Card
-            item {
-              VipStatusCard(
-                loyaltyStatus = loyaltyStatus,
-                compact = true,
-                onViewFullRoadmap = { selectedTab = CustomerProfileTab.LOYALTY }
-              )
-            }
-
-            // Default Saved Address Preview Card
-            item {
-              Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, BorderGold),
-                modifier = Modifier.fillMaxWidth()
-              ) {
-                Column(
-                  modifier = Modifier.padding(14.dp),
-                  verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                  Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                  ) {
-                    Row(
-                      verticalAlignment = Alignment.CenterVertically,
-                      horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                      Icon(
-                        imageVector = Icons.Default.LocationOn,
-                        contentDescription = null,
-                        tint = RoyalMaroon,
-                        modifier = Modifier.size(18.dp)
-                      )
-                      Text(
-                        text = "ডিফল্ট ডেলিভারি ঠিকানা",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Black,
-                        color = RoyalMaroon
-                      )
-                    }
-                    TextButton(
-                      onClick = { selectedTab = CustomerProfileTab.ADDRESSES },
-                      modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                      Text(
-                        text = "ম্যানেজ করুন →",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = NavyBlue
+                "custom_blocks" -> {
+                  val overviewCustomBlocks = pp.customBlocks.filter { it.enabled && it.placement != "all_tabs" }
+                  if (overviewCustomBlocks.isNotEmpty()) {
+                    items(overviewCustomBlocks, key = { "ov_${it.id}" }) { block ->
+                      ProfileCustomBlockCard(
+                        block = block,
+                        cardRadius = cardRadius,
+                        btnRadius = btnRadius,
+                        borderWidth = borderWidth,
+                        fontFamily = profileFontFamily,
+                        onTriggerAction = { handleCustomAction(block.buttonAction, block.buttonUrl) }
                       )
                     }
                   }
+                }
 
-                  if (defaultAddress != null) {
-                    SavedAddressSummaryContent(address = defaultAddress)
+                "wallet_card" -> {
+                  item(key = "overview_wallet_card") {
+                    Card(
+                      shape = RoundedCornerShape(cardRadius),
+                      colors = CardDefaults.cardColors(containerColor = Color(0xFFECFDF5)),
+                      border = BorderStroke(borderWidth.coerceAtLeast(1.dp), AccentGreen.copy(alpha = 0.45f)),
+                      modifier = Modifier.fillMaxWidth()
+                    ) {
+                      Row(
+                        modifier = Modifier
+                          .fillMaxWidth()
+                          .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                      ) {
+                        Row(
+                          verticalAlignment = Alignment.CenterVertically,
+                          horizontalArrangement = Arrangement.spacedBy(10.dp),
+                          modifier = Modifier.weight(1f)
+                        ) {
+                          Icon(
+                            imageVector = Icons.Default.AccountBalanceWallet,
+                            contentDescription = "Wallet",
+                            tint = AccentGreen,
+                            modifier = Modifier.size(28.dp)
+                          )
+                          Column {
+                            Text(
+                              text = "আপনার সাজগোজ Wallet",
+                              fontSize = 12.sp,
+                              fontWeight = FontWeight.Bold,
+                              fontFamily = profileFontFamily,
+                              color = Color(0xFF065F46)
+                            )
+                            Text(
+                              text = "৳${managedProfile?.walletBalance ?: 0}",
+                              fontSize = 20.sp,
+                              fontWeight = FontWeight.Black,
+                              fontFamily = profileFontFamily,
+                              color = AccentGreen
+                            )
+                            Text(
+                              text = pp.walletNoticeText.ifBlank {
+                                "অর্ডার বাতিল বা রিটার্ন রিফান্ড এখানে জমা হয় ও চেকআউটে ব্যবহারযোগ্য।"
+                              },
+                              fontSize = 10.5.sp,
+                              fontFamily = profileFontFamily,
+                              color = Color(0xFF047857)
+                            )
+                          }
+                        }
+                        TextButton(
+                          onClick = { selectedTab = CustomerProfileTab.WALLET },
+                          modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                          Text(
+                            text = "বিস্তারিত →",
+                            fontSize = 12.sp,
+                            fontWeight = btnWeight,
+                            fontFamily = profileFontFamily,
+                            color = AccentGreen,
+                            maxLines = 1,
+                            softWrap = false
+                          )
+                        }
+                      }
+                    }
+                  }
+                }
+
+                "vip_card" -> {
+                  item(key = "overview_vip_card") {
+                    VipStatusCard(
+                      loyaltyStatus = loyaltyStatus,
+                      compact = true,
+                      onViewFullRoadmap = { selectedTab = CustomerProfileTab.LOYALTY }
+                    )
+                  }
+                }
+
+                "address_order_grid" -> {
+                  val spotlightOrder = orders.firstOrNull {
+                    !it.status.equals("Cancelled", ignoreCase = true) &&
+                      !it.status.equals("Cancellation", ignoreCase = true)
+                  } ?: orders.firstOrNull()
+
+                  if (spotlightOrder != null) {
+                    item(key = "overview_spotlight_order") {
+                      LiveOrderTrackingSpotlightCard(
+                        order = spotlightOrder,
+                        syncState = orderTrackingSyncState,
+                        onRefreshSync = onRefreshOrderTracking,
+                        onOpenInvoice = { onOpenOrderInvoice(spotlightOrder) },
+                        onViewAllOrders = { selectedTab = CustomerProfileTab.ORDERS }
+                      )
+                    }
                   } else {
-                    Text(
-                      text = "এখনও কোনো ডিফল্ট ঠিকানা সেভ করা নেই। দ্রুত চেকআউটের জন্য আপনার ঠিকানা যোগ করুন।",
-                      fontSize = 12.5.sp,
-                      color = Color(0xFF64748B)
-                    )
-                    Button(
-                      onClick = {
-                        editingAddress = null
-                        showAddressEditor = true
-                      },
-                      colors = ButtonDefaults.buttonColors(containerColor = RoyalMaroon),
-                      shape = RoundedCornerShape(12.dp),
-                      modifier = Modifier.heightIn(min = 48.dp)
+                    item(key = "overview_sync_banner") {
+                      FirestoreSyncStatusBanner(
+                        syncState = orderTrackingSyncState,
+                        onRefreshSync = onRefreshOrderTracking
+                      )
+                    }
+                  }
+
+                  item(key = "overview_default_address") {
+                    Card(
+                      shape = RoundedCornerShape(cardRadius),
+                      colors = CardDefaults.cardColors(containerColor = cardBg),
+                      border = BorderStroke(borderWidth.coerceAtLeast(1.dp), cardBorder),
+                      modifier = Modifier.fillMaxWidth()
                     ) {
-                      Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                      Spacer(modifier = Modifier.width(6.dp))
-                      Text("ঠিকানা যোগ করুন", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                      Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                      ) {
+                        Row(
+                          modifier = Modifier.fillMaxWidth(),
+                          horizontalArrangement = Arrangement.SpaceBetween,
+                          verticalAlignment = Alignment.CenterVertically
+                        ) {
+                          Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                          ) {
+                            Icon(
+                              imageVector = Icons.Default.LocationOn,
+                              contentDescription = null,
+                              tint = headingColor,
+                              modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                              text = "ডিফল্ট ডেলিভারি ঠিকানা",
+                              fontSize = 14.sp,
+                              fontWeight = headingWeight,
+                              fontFamily = profileFontFamily,
+                              color = headingColor
+                            )
+                          }
+                          TextButton(
+                            onClick = { selectedTab = CustomerProfileTab.ADDRESSES },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                          ) {
+                            Text(
+                              text = "ম্যানেজ করুন →",
+                              fontSize = 12.sp,
+                              fontWeight = btnWeight,
+                              fontFamily = profileFontFamily,
+                              color = NavyBlue,
+                              maxLines = 1,
+                              softWrap = false
+                            )
+                          }
+                        }
+
+                        if (defaultAddress != null) {
+                          SavedAddressSummaryContent(address = defaultAddress)
+                        } else {
+                          Text(
+                            text = "এখনও কোনো ডিফল্ট ঠিকানা সেভ করা নেই। দ্রুত চেকআউটের জন্য আপনার ঠিকানা যোগ করুন।",
+                            fontSize = pp.bodySize.coerceIn(11, 16).sp,
+                            fontFamily = profileFontFamily,
+                            color = bodyColor
+                          )
+                          Button(
+                            onClick = {
+                              editingAddress = null
+                              showAddressEditor = true
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                              containerColor = primaryBtnBg,
+                              contentColor = primaryBtnText
+                            ),
+                            shape = RoundedCornerShape(btnRadius),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                          ) {
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("ঠিকানা যোগ করুন", fontSize = 12.5.sp, fontWeight = btnWeight, fontFamily = profileFontFamily, maxLines = 1, softWrap = false)
+                          }
+                        }
+                      }
+                    }
+                  }
+
+                  item(key = "overview_order_stats") {
+                    CustomerOrderStatisticsCard(orders = orders)
+                  }
+
+                  item(key = "overview_recent_header") {
+                    Row(
+                      modifier = Modifier.fillMaxWidth(),
+                      horizontalArrangement = Arrangement.SpaceBetween,
+                      verticalAlignment = Alignment.CenterVertically
+                    ) {
+                      Text(
+                        text = "📦 সাম্প্রতিক অর্ডার হিস্ট্রি (${orders.size})",
+                        fontSize = 14.5.sp,
+                        fontWeight = headingWeight,
+                        fontFamily = profileFontFamily,
+                        color = headingColor,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                      )
+                      if (orders.isNotEmpty()) {
+                        TextButton(
+                          onClick = { selectedTab = CustomerProfileTab.ORDERS },
+                          modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                          Text(
+                            text = "সব অর্ডার দেখুন",
+                            fontSize = 12.sp,
+                            fontWeight = btnWeight,
+                            fontFamily = profileFontFamily,
+                            color = NavyBlue,
+                            maxLines = 1,
+                            softWrap = false
+                          )
+                        }
+                      }
+                    }
+                  }
+
+                  if (orders.isEmpty()) {
+                    item(key = "overview_empty_orders") {
+                      EmptyOrdersCard(onStartShopping = onStartShopping)
+                    }
+                  } else {
+                    items(orders.take(3), key = { it.id }) { order ->
+                      OrderHistoryItemCard(
+                        order = order,
+                        onOpenInvoice = { onOpenOrderInvoice(order) }
+                      )
                     }
                   }
                 }
-              }
-            }
-
-            // Order Statistics Card
-            item {
-              CustomerOrderStatisticsCard(orders = orders)
-            }
-
-            // Recent Order Preview Header
-            item {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-              ) {
-                Text(
-                  text = "📦 সাম্প্রতিক অর্ডার হিস্ট্রি (${orders.size})",
-                  fontSize = 14.5.sp,
-                  fontWeight = FontWeight.Black,
-                  color = RoyalMaroon
-                )
-                if (orders.isNotEmpty()) {
-                  TextButton(
-                    onClick = { selectedTab = CustomerProfileTab.ORDERS },
-                    modifier = Modifier.heightIn(min = 48.dp)
-                  ) {
-                    Text("সব অর্ডার দেখুন", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NavyBlue)
-                  }
-                }
-              }
-            }
-
-            if (orders.isEmpty()) {
-              item {
-                EmptyOrdersCard(onStartShopping = onStartShopping)
-              }
-            } else {
-              items(orders.take(3), key = { it.id }) { order ->
-                OrderHistoryItemCard(
-                  order = order,
-                  onOpenInvoice = { onOpenOrderInvoice(order) }
-                )
               }
             }
 
@@ -847,7 +1272,9 @@ fun CustomerProfileScreen(
                         text = label,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (active) Color.White else DarkEspresso
+                        color = if (active) Color.White else DarkEspresso,
+                        maxLines = 1,
+                        softWrap = false
                       )
                     }
                   }
@@ -1203,11 +1630,20 @@ fun CustomerProfileScreen(
 }
 
 @Composable
-private fun ProfileBenefitTile(icon: String, title: String, subtitle: String) {
+private fun ProfileBenefitTile(
+  icon: String,
+  title: String,
+  subtitle: String,
+  bgColor: Color = CreamSurface,
+  borderColor: Color = BorderGold.copy(alpha = 0.7f),
+  titleColor: Color = RoyalMaroon,
+  subtitleColor: Color = Color(0xFF475569),
+  fontFamily: FontFamily = FontFamily.SansSerif
+) {
   Surface(
     shape = RoundedCornerShape(14.dp),
-    color = CreamSurface,
-    border = BorderStroke(1.dp, BorderGold.copy(alpha = 0.7f)),
+    color = bgColor,
+    border = BorderStroke(1.dp, borderColor),
     modifier = Modifier.fillMaxWidth()
   ) {
     Row(
@@ -1217,19 +1653,28 @@ private fun ProfileBenefitTile(icon: String, title: String, subtitle: String) {
     ) {
       Text(text = icon, fontSize = 22.sp)
       Column {
-        Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = RoyalMaroon)
-        Text(text = subtitle, fontSize = 11.5.sp, color = Color(0xFF475569))
+        Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = fontFamily, color = titleColor)
+        Text(text = subtitle, fontSize = 11.5.sp, fontFamily = fontFamily, color = subtitleColor)
       }
     }
   }
 }
 
 @Composable
-private fun DashboardKpiTile(label: String, value: String, modifier: Modifier = Modifier) {
+private fun DashboardKpiTile(
+  label: String,
+  value: String,
+  bgColor: Color = Color.White.copy(alpha = 0.14f),
+  borderColor: Color = AntiqueGold.copy(alpha = 0.45f),
+  labelColor: Color = Color.White.copy(alpha = 0.92f),
+  valueColor: Color = AntiqueGold,
+  fontFamily: FontFamily = FontFamily.SansSerif,
+  modifier: Modifier = Modifier
+) {
   Surface(
     shape = RoundedCornerShape(14.dp),
-    color = Color.White.copy(alpha = 0.14f),
-    border = BorderStroke(1.dp, AntiqueGold.copy(alpha = 0.45f)),
+    color = bgColor,
+    border = BorderStroke(1.dp, borderColor),
     modifier = modifier
   ) {
     Column(
@@ -1241,17 +1686,112 @@ private fun DashboardKpiTile(label: String, value: String, modifier: Modifier = 
         text = value,
         fontSize = 15.sp,
         fontWeight = FontWeight.Black,
-        color = AntiqueGold,
-        maxLines = 1
+        fontFamily = fontFamily,
+        color = valueColor,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis
       )
       Text(
         text = label,
-        fontSize = 10.sp,
+        fontSize = 10.5.sp,
         fontWeight = FontWeight.Medium,
-        color = Color.White.copy(alpha = 0.9f),
+        fontFamily = fontFamily,
+        color = labelColor,
         maxLines = 1,
+        softWrap = false,
         overflow = TextOverflow.Ellipsis
       )
+    }
+  }
+}
+
+@Composable
+private fun ProfileCustomBlockCard(
+  block: ProfileCustomBlock,
+  cardRadius: Dp,
+  btnRadius: Dp,
+  borderWidth: Dp,
+  fontFamily: FontFamily,
+  onTriggerAction: () -> Unit
+) {
+  val bg = remember(block.bgColor) { parseColorHex(block.bgColor, Color.White) }
+  val border = remember(block.borderColor) { parseColorHex(block.borderColor, BorderGold) }
+  val titleCol = remember(block.titleColor) { parseColorHex(block.titleColor, RoyalMaroon) }
+  val textCol = remember(block.textColor) { parseColorHex(block.textColor, Color(0xFF374151)) }
+  val btnBg = remember(block.buttonBg) { parseColorHex(block.buttonBg, RoyalMaroon) }
+  val btnTxt = remember(block.buttonTextColor) { parseColorHex(block.buttonTextColor, Color.White) }
+
+  Card(
+    shape = RoundedCornerShape(cardRadius),
+    colors = CardDefaults.cardColors(containerColor = bg),
+    border = BorderStroke(borderWidth.coerceAtLeast(1.dp), border),
+    modifier = Modifier
+      .fillMaxWidth()
+      .testTag("profile_custom_block_${block.id}")
+  ) {
+    Column(
+      modifier = Modifier.padding(14.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Text(
+          text = block.title,
+          fontSize = 14.5.sp,
+          fontWeight = FontWeight.Black,
+          fontFamily = fontFamily,
+          color = titleCol,
+          modifier = Modifier.weight(1f)
+        )
+        if (block.badge.isNotBlank()) {
+          Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = border.copy(alpha = 0.22f)
+          ) {
+            Text(
+              text = block.badge,
+              fontSize = 10.sp,
+              fontWeight = FontWeight.Bold,
+              fontFamily = fontFamily,
+              color = titleCol,
+              maxLines = 1,
+              softWrap = false,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+          }
+        }
+      }
+
+      if (block.body.isNotBlank()) {
+        Text(
+          text = block.body,
+          fontSize = 12.5.sp,
+          fontFamily = fontFamily,
+          color = textCol
+        )
+      }
+
+      if (block.buttonText.isNotBlank()) {
+        Button(
+          onClick = onTriggerAction,
+          colors = ButtonDefaults.buttonColors(containerColor = btnBg, contentColor = btnTxt),
+          shape = RoundedCornerShape(btnRadius),
+          modifier = Modifier.heightIn(min = 48.dp)
+        ) {
+          Text(
+            text = block.buttonText,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = fontFamily,
+            maxLines = 1,
+            softWrap = false
+          )
+        }
+      }
     }
   }
 }
@@ -1653,7 +2193,9 @@ private fun FirestoreSyncStatusBanner(
             text = "রিফ্রেশ",
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
-            color = dotColor
+            color = dotColor,
+            maxLines = 1,
+            softWrap = false
           )
         }
       }
@@ -1733,7 +2275,14 @@ private fun LiveOrderTrackingSpotlightCard(
           onClick = onViewAllOrders,
           modifier = Modifier.heightIn(min = 48.dp)
         ) {
-          Text("সব অর্ডার →", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NavyBlue)
+          Text(
+            text = "সব অর্ডার →",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = NavyBlue,
+            maxLines = 1,
+            softWrap = false
+          )
         }
       }
 
@@ -2013,6 +2562,8 @@ private fun OrderHistoryItemCard(
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = statusColors.first,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
           )
         }
@@ -2055,17 +2606,21 @@ private fun OrderHistoryItemCard(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Column {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
           Text(
             text = "মোট: ৳${order.total}",
             fontSize = 15.sp,
             fontWeight = FontWeight.Black,
-            color = RoyalMaroon
+            color = RoyalMaroon,
+            maxLines = 1,
+            softWrap = false
           )
           Text(
             text = "$totalQty টি পণ্য • ${order.thana}, ${order.district}",
             fontSize = 11.sp,
-            color = Color(0xFF64748B)
+            color = Color(0xFF64748B),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
           )
         }
 
@@ -2077,7 +2632,14 @@ private fun OrderHistoryItemCard(
         ) {
           Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = RoyalMaroon, modifier = Modifier.size(16.dp))
           Spacer(modifier = Modifier.width(6.dp))
-          Text("ইনভয়েস দেখুন", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = RoyalMaroon)
+          Text(
+            text = "ইনভয়েস দেখুন",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = RoyalMaroon,
+            maxLines = 1,
+            softWrap = false
+          )
         }
       }
     }

@@ -1242,7 +1242,9 @@ fun ProductDetailDialog(
                   fontFamily = dpFont,
                   fontSize = 12.sp,
                   fontWeight = FontWeight.Bold,
-                  color = Color(0xFF475569)
+                  color = Color(0xFF475569),
+                  maxLines = 1,
+                  softWrap = false
                 )
                 Icon(
                   imageVector = Icons.Default.ChevronRight,
@@ -1413,7 +1415,9 @@ fun ProductDetailDialog(
                     fontFamily = dpFont,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF334155)
+                    color = Color(0xFF334155),
+                    maxLines = 1,
+                    softWrap = false
                   )
                   Icon(
                     imageVector = Icons.Default.ChevronRight,
@@ -1613,7 +1617,9 @@ fun ProductDetailDialog(
                 text = if (isReviewFormOpen) "বন্ধ করুন" else dp.writeReviewBtnLabel.ifBlank { "রিভিউ দিন" },
                 fontFamily = dpFont,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
               )
             }
           }

@@ -95,6 +95,7 @@ import com.example.data.model.ManagedUserHelper
 import com.example.data.model.ManagedUserProfile
 import com.example.data.model.ManagedUserWithStats
 import com.example.data.model.Order
+import com.example.data.model.StoreConfig
 import com.example.util.UserExportHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -130,9 +131,12 @@ fun AdminUserManagementHub(
   onAdjustWallet: (String, String, Int, String, ManagedUserProfile) -> Unit,
   onViewOrderInvoice: (Order) -> Unit,
   onUpdateOrderStatus: ((String, String) -> Unit)? = null,
+  storeConfig: StoreConfig = StoreConfig(),
+  onUpdateStoreConfig: (StoreConfig) -> Unit = {},
   onShowToast: (String) -> Unit
 ) {
   val context = LocalContext.current
+  var mainMode by remember { mutableStateOf("USERS") } // "USERS" | "PROFILE_CUSTOMIZER"
   var searchQuery by remember { mutableStateOf("") }
   var filterKey by remember { mutableStateOf("ALL") } // ALL, VERIFIED, UNVERIFIED, BLOCKED, LOGIN_ISSUE, WALLET
   var districtFilter by remember { mutableStateOf("ALL") }
@@ -179,13 +183,98 @@ fun AdminUserManagementHub(
     selectedUserKey?.let { key -> users.find { it.key == key } }
   }
 
-  LazyColumn(
+  Column(
     modifier = Modifier
       .fillMaxSize()
       .testTag("admin_user_management_hub"),
-    contentPadding = PaddingValues(bottom = 24.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp)
+    verticalArrangement = Arrangement.spacedBy(10.dp)
   ) {
+    // Top Mode Switcher: User Control vs Profile Page Customizer
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(top = 2.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+      val usersActive = mainMode == "USERS"
+      Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (usersActive) AdminHubPrimaryRed else Color.White,
+        border = BorderStroke(1.2.dp, if (usersActive) AdminHubPrimaryRed else AdminHubRedBorder),
+        modifier = Modifier
+          .weight(1f)
+          .heightIn(min = 48.dp)
+          .clip(RoundedCornerShape(14.dp))
+          .clickable { mainMode = "USERS" }
+          .testTag("user_mgmt_mode_users_btn")
+      ) {
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
+        ) {
+          Text(
+            text = "👥 ইউজার লিস্ট (${users.size})",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (usersActive) Color.White else AdminHubBlackText,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+          )
+        }
+      }
+
+      val customizerActive = mainMode == "PROFILE_CUSTOMIZER"
+      Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (customizerActive) AdminHubPrimaryRed else Color.White,
+        border = BorderStroke(1.2.dp, if (customizerActive) AdminHubPrimaryRed else AdminHubRedBorder),
+        modifier = Modifier
+          .weight(1f)
+          .heightIn(min = 48.dp)
+          .clip(RoundedCornerShape(14.dp))
+          .clickable { mainMode = "PROFILE_CUSTOMIZER" }
+          .testTag("user_mgmt_mode_profile_customizer_btn")
+      ) {
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
+        ) {
+          Text(
+            text = "🎨 প্রোফাইল কাস্টমাইজ",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (customizerActive) Color.White else AdminHubBlackText,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+          )
+        }
+      }
+    }
+
+    if (mainMode == "PROFILE_CUSTOMIZER") {
+      Column(
+        modifier = Modifier
+          .weight(1f)
+          .fillMaxWidth()
+          .verticalScroll(rememberScrollState())
+          .padding(bottom = 24.dp)
+      ) {
+        AdminProfileCustomizerHub(
+          storeConfig = storeConfig,
+          onUpdateStoreConfig = onUpdateStoreConfig,
+          onShowToast = onShowToast
+        )
+      }
+    } else {
+      LazyColumn(
+        modifier = Modifier
+          .weight(1f)
+          .fillMaxWidth(),
+        contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+      ) {
     // 1. Header + KPI Summary + Export Toolbar
     item {
       GlossyAdminCard(contentPadding = 16.dp) {
@@ -601,6 +690,8 @@ fun AdminUserManagementHub(
           }
         }
       }
+    }
+    }
     }
   }
 

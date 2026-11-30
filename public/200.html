@@ -94,9 +94,14 @@
       --cream-light: #fff5f5;
       --dark: #000000;
     }
+    html, body, #root {
+      max-width: 100%;
+      overflow-x: clip;
+    }
     * {
       font-family: 'Hind Siliguri', system-ui, sans-serif;
       -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
     }
     .scrollbar-hide::-webkit-scrollbar { display: none; }
     .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }

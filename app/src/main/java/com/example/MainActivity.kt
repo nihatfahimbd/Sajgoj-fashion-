@@ -693,6 +693,11 @@ class MainActivity : ComponentActivity() {
                       viewModel.resetHomeFilters()
                       storeBottomTab = StorefrontBottomTab.SHOPPING
                     },
+                    onOpenOffers = {
+                      viewModel.setScreen(AppScreen.STOREFRONT)
+                      viewModel.resetHomeFilters()
+                      storeBottomTab = StorefrontBottomTab.OFFERS
+                    },
                     onOpenOrderInvoice = { order -> viewModel.openInvoice(order) },
                     onRefreshOrderTracking = { viewModel.refreshOrdersFromFirestore() },
                     onSaveAddress = { addr -> viewModel.saveCustomerAddress(addr) },

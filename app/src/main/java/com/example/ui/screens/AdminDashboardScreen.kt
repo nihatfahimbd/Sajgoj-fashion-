@@ -698,6 +698,8 @@ fun AdminDashboardScreen(
             onAdjustWallet = onAdjustUserWallet,
             onViewOrderInvoice = onViewInvoice,
             onUpdateOrderStatus = onUpdateOrderStatus,
+            storeConfig = storeConfig,
+            onUpdateStoreConfig = onUpdateStoreConfig,
             onShowToast = onShowToast
           )
         }

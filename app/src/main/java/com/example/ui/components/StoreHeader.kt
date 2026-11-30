@@ -255,6 +255,7 @@ fun StoreHeader(
               fontSize = 11.sp,
               fontWeight = FontWeight.Bold,
               maxLines = 1,
+              softWrap = false,
               overflow = TextOverflow.Ellipsis
             )
           }
@@ -360,7 +361,9 @@ fun StoreHeader(
                   text = "কার্ট",
                   color = cartBtnText,
                   fontSize = 13.sp,
-                  fontWeight = FontWeight.Bold
+                  fontWeight = FontWeight.Bold,
+                  maxLines = 1,
+                  softWrap = false
                 )
               }
             }
