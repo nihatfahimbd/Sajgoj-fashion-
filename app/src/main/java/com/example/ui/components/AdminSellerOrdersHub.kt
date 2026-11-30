@@ -93,10 +93,10 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val DeepSkyTabStart = Color(0xFF0284C7)
-private val DeepSkyTabEnd = Color(0xFF0369A1)
-private val SellerSurfaceBg = Color(0xFFF3F6FA)
-private val SellerOrangeAccent = Color(0xFFEA580C)
+private val DeepSkyTabStart = AdminV2CyanDeep
+private val DeepSkyTabEnd = AdminV2CyanDeep
+private val SellerSurfaceBg = Color(0xFFF8F9FA)
+private val SellerOrangeAccent = Color(0xFF8D0D1D)
 
 enum class OrderDateRangePreset(val labelBn: String, val shortLabel: String) {
   ALL("সকল অর্ডার (All Time)", "Newest Order Created"),
@@ -393,7 +393,7 @@ fun AdminSellerOrdersHub(
           )
           Surface(
             shape = RoundedCornerShape(8.dp),
-            color = Color(0xFFE0F2FE)
+            color = AdminV2SkySoft
           ) {
             Text(
               text = "${filteredOrders.size}",
@@ -529,7 +529,7 @@ fun AdminSellerOrdersHub(
                 text = label,
                 fontSize = 13.sp,
                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                color = if (selected) Color.White else Color(0xFFF0F9FF),
+                color = if (selected) Color.White else Color.White.copy(alpha = 0.85f),
                 maxLines = 1
               )
               if (key == "CANCELLATION" && cancellationCount > 0) {
@@ -727,7 +727,7 @@ fun AdminSellerOrdersHub(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFE0F2FE)) {
+        Surface(shape = RoundedCornerShape(8.dp), color = AdminV2SkySoft) {
           Text(
             text = "📅 ${customStartInput.ifBlank { "শুরু" }} → ${customEndInput.ifBlank { "আজ" }}",
             fontSize = 11.sp,
@@ -944,7 +944,7 @@ fun AdminSellerOrdersHub(
             ).forEach { (label, days) ->
               Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFE0F2FE),
+                color = AdminV2SkySoft,
                 modifier = Modifier.clickable {
                   val now = Date()
                   val from = Date(System.currentTimeMillis() - days.toLong() * 24L * 3600L * 1000L)
@@ -1226,7 +1226,7 @@ private fun SellerCenterOrderCard(
         }
         Surface(
           shape = RoundedCornerShape(8.dp),
-          color = Color(0xFFE0F2FE)
+          color = AdminV2SkySoft
         ) {
           Text(
             text = order.status,
@@ -1464,7 +1464,7 @@ private fun SellerCenterOrderCard(
                 modifier = Modifier
                   .size(40.dp)
                   .clip(CircleShape)
-                  .background(Color(0xFFE0F2FE))
+                  .background(AdminV2SkySoft)
                   .testTag("contact_sms_${order.id}")
               ) {
                 Icon(Icons.Default.Sms, contentDescription = "মোবাইল সিম থেকে SMS পাঠান", tint = DeepSkyTabEnd, modifier = Modifier.size(18.dp))

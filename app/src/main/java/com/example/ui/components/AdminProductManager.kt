@@ -221,8 +221,8 @@ fun AdminProductsTab(
 
           Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFFF0F9FF),
-            border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+            color = AdminV2SkySoft,
+            border = BorderStroke(1.dp, AdminCardBorderWarm),
             modifier = Modifier
               .heightIn(min = 48.dp)
               .clickable {
@@ -259,7 +259,7 @@ fun AdminProductsTab(
             shape = RoundedCornerShape(12.dp),
             border = BorderStroke(1.dp, AdminV2CyanDeep),
             colors = ButtonDefaults.outlinedButtonColors(
-              containerColor = Color(0xFFF0F9FF),
+              containerColor = AdminV2SkySoft,
               contentColor = AdminV2CyanDeep
             ),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
@@ -647,7 +647,7 @@ private fun ProductAdminRowCard(
             // Category Pill
             Surface(
               shape = RoundedCornerShape(6.dp),
-              color = Color(0xFFF0F9FF)
+              color = AdminV2SkySoft
             ) {
               Text(
                 text = product.category,
@@ -671,7 +671,7 @@ private fun ProductAdminRowCard(
               MiniTagChip("🔥 Hot", Color(0xFFFFEDD5), Color(0xFFC2410C))
             }
             if (product.isBestDeal) {
-              MiniTagChip("⭐ ডিল", Color(0xFFE0F2FE), AdminV2CyanDeep)
+              MiniTagChip("⭐ ডিল", AdminV2SkySoft, AdminV2CyanDeep)
             }
             if (product.isB2G1) {
               MiniTagChip("🎁 B2G1", Color(0xFFECFDF5), AdminV2Emerald)
@@ -695,7 +695,7 @@ private fun ProductAdminRowCard(
             modifier = Modifier
               .size(48.dp)
               .clip(RoundedCornerShape(12.dp))
-              .background(Color(0xFFF0F9FF))
+              .background(AdminV2SkySoft)
           ) {
             Icon(
               imageVector = Icons.Outlined.Edit,

@@ -41,43 +41,43 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // ============================================================================
-// Admin Dashboard V2 — Frosted Ocean Slate + Sky Cyan + White Ice Glass Theme
+// Admin Dashboard Unified Theme — Deep Crimson (#8D0D1D) + Alabaster (#F8F9FA)
 // ============================================================================
 
-val AdminV2DeepOcean = Color(0xFF133446)
-val AdminV2OceanMid = Color(0xFF1E4E68)
-val AdminV2OceanLight = Color(0xFF2B6784)
-val AdminV2Cyan = Color(0xFF0EA5E9)
-val AdminV2CyanDeep = Color(0xFF0284C7)
-val AdminV2SkySoft = Color(0xFFE0F2FE)
-val AdminV2IceSurface = Color(0xFFF0F9FF)
-val AdminV2Emerald = Color(0xFF059669)
-val AdminV2EmeraldSoft = Color(0xFFD1FAE5)
-val AdminV2Amber = Color(0xFFD97706)
+val AdminV2DeepOcean = Color(0xFF1A1D23)
+val AdminV2OceanMid = Color(0xFF8D0D1D)
+val AdminV2OceanLight = Color(0xFFA91D2E)
+val AdminV2Cyan = Color(0xFFA91D2E)
+val AdminV2CyanDeep = Color(0xFF8D0D1D)
+val AdminV2SkySoft = Color(0xFFFDF2F2)
+val AdminV2IceSurface = Color(0xFFF8F9FA)
+val AdminV2Emerald = Color(0xFF15803D)
+val AdminV2EmeraldSoft = Color(0xFFDCFCE7)
+val AdminV2Amber = Color(0xFFB45309)
 val AdminV2AmberSoft = Color(0xFFFEF3C7)
-val AdminV2Rose = Color(0xFFDC2626)
+val AdminV2Rose = Color(0xFF8D0D1D)
 
-// High-Contrast Ink Palette on Frosted White-Ice Glass
-val AdminInkPrimary = Color(0xFF0F2430)
-val AdminInkSecondary = Color(0xFF2D495A)
-val AdminInkMuted = Color(0xFF4B6476)
+// High-Contrast Ink Palette on White / Alabaster Surfaces
+val AdminInkPrimary = Color(0xFF1A1D23)
+val AdminInkSecondary = Color(0xFF475569)
+val AdminInkMuted = Color(0xFF64748B)
 
-// Canvas & Glass Gradient Tokens — Airy Luminous Sky-White
-val AdminGlossCanvasTop = Color(0xFFE8F5FC)
-val AdminGlossCanvasMid = Color(0xFFF5FAFE)
-val AdminGlossCanvasBot = Color(0xFFE4F2FA)
+// Canvas & Neutral Surface Tokens — Crisp Alabaster #F8F9FA
+val AdminGlossCanvasTop = Color(0xFFF8F9FA)
+val AdminGlossCanvasMid = Color(0xFFF8F9FA)
+val AdminGlossCanvasBot = Color(0xFFF3F4F6)
 
-val AdminRoyalGradStart = AdminV2CyanDeep
-val AdminRoyalGradEnd = AdminV2Cyan
-val AdminNavyGradStart = AdminV2CyanDeep
-val AdminNavyGradEnd = Color(0xFF38BDF8)
-val AdminEmeraldGradStart = Color(0xFF047857)
-val AdminEmeraldGradEnd = Color(0xFF10B981)
+val AdminRoyalGradStart = Color(0xFF8D0D1D)
+val AdminRoyalGradEnd = Color(0xFF8D0D1D)
+val AdminNavyGradStart = Color(0xFF8D0D1D)
+val AdminNavyGradEnd = Color(0xFFA91D2E)
+val AdminEmeraldGradStart = Color(0xFF15803D)
+val AdminEmeraldGradEnd = Color(0xFF16A34A)
 val AdminAmberGradStart = Color(0xFFB45309)
 val AdminAmberGradEnd = Color(0xFFD97706)
 
-val AdminCardBorderWarm = Color(0xFFC7E3F4)
-val AdminCardBorderSoft = Color(0xFFDDECF5)
+val AdminCardBorderWarm = Color(0xFFE5E7EB)
+val AdminCardBorderSoft = Color(0xFFECEEF2)
 
 fun adminCanvasBrush(): Brush = Brush.verticalGradient(
   colors = listOf(
@@ -90,53 +90,48 @@ fun adminCanvasBrush(): Brush = Brush.verticalGradient(
 fun adminSidebarBrush(): Brush = Brush.verticalGradient(
   colors = listOf(
     Color.White,
-    Color(0xFFF3FAFF),
-    Color(0xFFE6F4FD)
+    Color.White
   )
 )
 
 fun adminRoyalGlossBrush(): Brush = Brush.linearGradient(
   colors = listOf(
-    Color(0xFF0284C7),
-    Color(0xFF0EA5E9),
-    Color(0xFF38BDF8)
+    Color(0xFF8D0D1D),
+    Color(0xFF8D0D1D)
   )
 )
 
 fun adminIndigoSkyBrush(): Brush = Brush.linearGradient(
   colors = listOf(
-    Color(0xFF2563EB),
-    Color(0xFF0284C7),
-    Color(0xFF06B6D4)
+    Color(0xFF8D0D1D),
+    Color(0xFFA91D2E)
   )
 )
 
 fun adminEmeraldTealBrush(): Brush = Brush.linearGradient(
   colors = listOf(
-    Color(0xFF059669),
-    Color(0xFF10B981),
-    Color(0xFF0D9488)
+    Color(0xFF15803D),
+    Color(0xFF16A34A)
   )
 )
 
 fun adminVioletCyanBrush(): Brush = Brush.linearGradient(
   colors = listOf(
-    Color(0xFF4F46E5),
-    Color(0xFF2563EB),
-    Color(0xFF0EA5E9)
+    Color(0xFF8D0D1D),
+    Color(0xFF740A17)
   )
 )
 
 fun adminWarmCoralAmberBrush(): Brush = Brush.linearGradient(
   colors = listOf(
-    Color(0xFFEA580C),
-    Color(0xFFF59E0B)
+    Color(0xFF8D0D1D),
+    Color(0xFFB45309)
   )
 )
 
 fun adminAccentGlossBrush(
   start: Color = AdminV2CyanDeep,
-  end: Color = AdminV2Cyan
+  end: Color = AdminV2CyanDeep
 ): Brush = Brush.horizontalGradient(listOf(start, end))
 
 @Composable
@@ -149,19 +144,19 @@ fun AdminVibrantHeroCard(
   trailingContent: (@Composable () -> Unit)? = null,
   bottomContent: (@Composable () -> Unit)? = null
 ) {
-  val shape = RoundedCornerShape(22.dp)
+  val shape = RoundedCornerShape(18.dp)
   Box(
     modifier = modifier
       .fillMaxWidth()
       .shadow(
-        elevation = 8.dp,
+        elevation = 4.dp,
         shape = shape,
-        ambientColor = AdminV2CyanDeep.copy(alpha = 0.22f),
-        spotColor = AdminV2Cyan.copy(alpha = 0.30f)
+        ambientColor = AdminV2CyanDeep.copy(alpha = 0.16f),
+        spotColor = AdminV2CyanDeep.copy(alpha = 0.20f)
       )
       .clip(shape)
       .background(brush)
-      .border(1.2.dp, Color.White.copy(alpha = 0.48f), shape)
+      .border(1.dp, Color(0xFF740A17), shape)
   ) {
     Column(
       modifier = Modifier
@@ -181,24 +176,24 @@ fun AdminVibrantHeroCard(
         ) {
           Box(
             modifier = Modifier
-              .size(46.dp)
-              .clip(RoundedCornerShape(14.dp))
-              .background(Color.White.copy(alpha = 0.22f))
-              .border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(14.dp)),
+              .size(44.dp)
+              .clip(RoundedCornerShape(12.dp))
+              .background(Color.White.copy(alpha = 0.18f))
+              .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
           ) {
             Icon(
               imageVector = icon,
               contentDescription = null,
               tint = Color.White,
-              modifier = Modifier.size(23.dp)
+              modifier = Modifier.size(22.dp)
             )
           }
 
           Column(modifier = Modifier.weight(1f)) {
             Text(
               text = title,
-              fontSize = 16.5.sp,
+              fontSize = 16.sp,
               fontWeight = FontWeight.Black,
               color = Color.White,
               maxLines = 1,
@@ -231,13 +226,13 @@ fun AdminVibrantHeroCard(
 @Composable
 fun AdminHeroGlassChip(
   text: String,
-  dotColor: Color = Color(0xFF6EE7B7),
+  dotColor: Color = Color(0xFF86EFAC),
   modifier: Modifier = Modifier
 ) {
   Surface(
     shape = RoundedCornerShape(50),
-    color = Color.White.copy(alpha = 0.20f),
-    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
+    color = Color.White.copy(alpha = 0.18f),
+    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
     modifier = modifier
   ) {
     Row(
@@ -269,13 +264,13 @@ fun adminOutlinedTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.
   disabledTextColor = AdminInkMuted,
   focusedContainerColor = Color.White,
   unfocusedContainerColor = Color.White,
-  disabledContainerColor = Color(0xFFF4F9FD),
+  disabledContainerColor = AdminV2IceSurface,
   focusedBorderColor = AdminV2CyanDeep,
-  unfocusedBorderColor = Color(0xFFBAE6FD),
+  unfocusedBorderColor = AdminCardBorderWarm,
   focusedLabelColor = AdminV2CyanDeep,
   unfocusedLabelColor = AdminInkSecondary,
-  focusedPlaceholderColor = Color(0xFF64748B),
-  unfocusedPlaceholderColor = Color(0xFF64748B),
+  focusedPlaceholderColor = AdminInkMuted,
+  unfocusedPlaceholderColor = AdminInkMuted,
   focusedLeadingIconColor = AdminV2CyanDeep,
   unfocusedLeadingIconColor = AdminInkSecondary,
   focusedTrailingIconColor = AdminV2CyanDeep,
@@ -286,57 +281,22 @@ fun adminOutlinedTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.
 @Composable
 fun GlossyAdminCard(
   modifier: Modifier = Modifier,
-  cornerRadius: Dp = 20.dp,
+  cornerRadius: Dp = 18.dp,
   accentBorderColor: Color = AdminCardBorderWarm,
   containerTintTop: Color = Color.White,
-  containerTintBottom: Color = Color(0xFFF6FBFF),
-  elevation: Dp = 5.dp,
+  containerTintBottom: Color = Color.White,
+  elevation: Dp = 2.dp,
   contentPadding: Dp = 15.dp,
   content: @Composable ColumnScope.() -> Unit
 ) {
   val shape = RoundedCornerShape(cornerRadius)
-  Box(
-    modifier = modifier
-      .fillMaxWidth()
-      .shadow(
-        elevation = elevation,
-        shape = shape,
-        ambientColor = AdminV2CyanDeep.copy(alpha = 0.12f),
-        spotColor = AdminV2Cyan.copy(alpha = 0.18f)
-      )
-      .clip(shape)
-      .background(
-        Brush.verticalGradient(
-          colors = listOf(containerTintTop, containerTintBottom)
-        )
-      )
-      .border(
-        width = 1.25.dp,
-        brush = Brush.verticalGradient(
-          colors = listOf(
-            Color.White,
-            accentBorderColor,
-            accentBorderColor.copy(alpha = 0.80f)
-          )
-        ),
-        shape = shape
-      )
+  Surface(
+    modifier = modifier.fillMaxWidth(),
+    shape = shape,
+    color = containerTintTop,
+    border = BorderStroke(1.dp, accentBorderColor),
+    shadowElevation = elevation
   ) {
-    // Crisp frosted top specular highlight rim
-    Box(
-      modifier = Modifier
-        .fillMaxWidth()
-        .height(2.5.dp)
-        .background(
-          Brush.horizontalGradient(
-            listOf(
-              Color.White.copy(alpha = 0.65f),
-              Color(0xFFE0F2FE),
-              Color.White.copy(alpha = 0.65f)
-            )
-          )
-        )
-    )
     Column(
       modifier = Modifier
         .fillMaxWidth()
@@ -352,33 +312,23 @@ fun GlossySegmentPill(
   selected: Boolean,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
-  selectedBrush: Brush = adminAccentGlossBrush(AdminV2CyanDeep, AdminV2Cyan),
+  selectedBrush: Brush = adminAccentGlossBrush(AdminV2CyanDeep, AdminV2CyanDeep),
   badgeText: String? = null
 ) {
-  val shape = RoundedCornerShape(14.dp)
+  val shape = RoundedCornerShape(12.dp)
   Box(
     modifier = modifier
       .heightIn(min = 44.dp)
-      .shadow(
-        elevation = if (selected) 4.dp else 1.dp,
-        shape = shape,
-        ambientColor = AdminV2CyanDeep.copy(alpha = 0.12f),
-        spotColor = AdminV2Cyan.copy(alpha = 0.24f)
-      )
       .clip(shape)
       .then(
         if (selected) {
           Modifier
             .background(selectedBrush)
-            .border(1.dp, Color(0xFF7DD3FC).copy(alpha = 0.75f), shape)
+            .border(1.dp, AdminV2CyanDeep, shape)
         } else {
           Modifier
-            .background(
-              Brush.verticalGradient(
-                listOf(Color.White, Color(0xFFF4FAFF))
-              )
-            )
-            .border(1.dp, Color(0xFFBAE6FD), shape)
+            .background(Color.White)
+            .border(1.dp, AdminCardBorderWarm, shape)
         }
       )
       .clickable(onClick = onClick)
@@ -392,7 +342,7 @@ fun GlossySegmentPill(
       Text(
         text = label,
         fontSize = 11.5.sp,
-        fontWeight = FontWeight.Bold,
+        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
         color = if (selected) Color.White else AdminInkPrimary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
@@ -400,7 +350,7 @@ fun GlossySegmentPill(
       if (!badgeText.isNullOrBlank()) {
         Surface(
           shape = RoundedCornerShape(8.dp),
-          color = if (selected) Color.White.copy(alpha = 0.25f) else AdminV2SkySoft
+          color = if (selected) Color.White.copy(alpha = 0.22f) else AdminV2SkySoft
         ) {
           Text(
             text = badgeText,
@@ -420,19 +370,14 @@ fun GlossyActionPillButton(
   text: String,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
-  brush: Brush = adminAccentGlossBrush(AdminV2CyanDeep, AdminV2Cyan),
+  brush: Brush = adminAccentGlossBrush(AdminV2CyanDeep, AdminV2CyanDeep),
   textColor: Color = Color.White,
-  borderColor: Color = Color.White.copy(alpha = 0.55f)
+  borderColor: Color = AdminV2CyanDeep
 ) {
   val shape = RoundedCornerShape(50)
   Box(
     modifier = modifier
       .heightIn(min = 44.dp)
-      .shadow(
-        elevation = 4.dp,
-        shape = shape,
-        spotColor = AdminV2CyanDeep.copy(alpha = 0.25f)
-      )
       .clip(shape)
       .background(brush)
       .border(BorderStroke(1.dp, borderColor), shape)
@@ -458,22 +403,15 @@ fun GlossyGradientButton(
   modifier: Modifier = Modifier,
   icon: ImageVector? = null,
   brush: Brush = adminIndigoSkyBrush(),
-  cornerRadius: Dp = 14.dp,
+  cornerRadius: Dp = 12.dp,
   textColor: Color = Color.White
 ) {
   val shape = RoundedCornerShape(cornerRadius)
   Box(
     modifier = modifier
       .heightIn(min = 48.dp)
-      .shadow(
-        elevation = 5.dp,
-        shape = shape,
-        ambientColor = AdminV2CyanDeep.copy(alpha = 0.18f),
-        spotColor = AdminV2CyanDeep.copy(alpha = 0.28f)
-      )
       .clip(shape)
       .background(brush)
-      .border(1.dp, Color.White.copy(alpha = 0.45f), shape)
       .clickable(onClick = onClick)
       .padding(horizontal = 14.dp, vertical = 10.dp),
     contentAlignment = Alignment.Center
@@ -512,32 +450,27 @@ fun AdminV2BentoStatCard(
   iconTint: Color = AdminV2CyanDeep,
   iconBg: Color = AdminV2SkySoft,
   accentBorderColor: Color = AdminCardBorderWarm,
+  containerColor: Color = Color.White,
   modifier: Modifier = Modifier
 ) {
   GlossyAdminCard(
     modifier = modifier,
     cornerRadius = 18.dp,
     accentBorderColor = accentBorderColor,
-    contentPadding = 13.dp
+    containerTintTop = containerColor,
+    containerTintBottom = containerColor,
+    elevation = 0.dp,
+    contentPadding = 14.dp
   ) {
     Row(
       modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceBetween,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
-      Text(
-        text = title,
-        fontSize = 11.5.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = AdminInkSecondary,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f)
-      )
       Box(
         modifier = Modifier
-          .size(30.dp)
-          .clip(CircleShape)
+          .size(34.dp)
+          .clip(RoundedCornerShape(10.dp))
           .background(iconBg),
         contentAlignment = Alignment.Center
       ) {
@@ -545,23 +478,32 @@ fun AdminV2BentoStatCard(
           imageVector = icon,
           contentDescription = title,
           tint = iconTint,
-          modifier = Modifier.size(16.dp)
+          modifier = Modifier.size(18.dp)
         )
       }
+      Text(
+        text = title,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        color = AdminInkSecondary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f)
+      )
     }
 
-    Spacer(modifier = Modifier.height(6.dp))
+    Spacer(modifier = Modifier.height(10.dp))
 
     Text(
       text = value,
-      fontSize = 20.sp,
+      fontSize = 21.sp,
       fontWeight = FontWeight.Black,
       color = AdminInkPrimary,
       maxLines = 1,
       overflow = TextOverflow.Ellipsis
     )
 
-    Spacer(modifier = Modifier.height(3.dp))
+    Spacer(modifier = Modifier.height(4.dp))
 
     Text(
       text = trendText,
@@ -590,7 +532,7 @@ fun AdminV2FulfillmentRingCard(
   val clamped = progressRatio.coerceIn(0f, 1f)
   GlossyAdminCard(
     modifier = modifier,
-    cornerRadius = 20.dp,
+    cornerRadius = 18.dp,
     accentBorderColor = AdminCardBorderWarm,
     contentPadding = 15.dp
   ) {
@@ -623,7 +565,7 @@ fun AdminV2FulfillmentRingCard(
           Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = 13.dp.toPx()
             drawArc(
-              color = Color(0xFFD9EEF9),
+              color = Color(0xFFF3E4E6),
               startAngle = 0f,
               sweepAngle = 360f,
               useCenter = false,
@@ -633,10 +575,9 @@ fun AdminV2FulfillmentRingCard(
               drawArc(
                 brush = Brush.sweepGradient(
                   listOf(
-                    AdminV2Cyan,
                     AdminV2CyanDeep,
-                    Color(0xFF38BDF8),
-                    AdminV2Cyan
+                    AdminV2Cyan,
+                    AdminV2CyanDeep
                   )
                 ),
                 startAngle = -90f,
@@ -702,18 +643,17 @@ fun AdminV2FulfillmentRingCard(
 }
 
 // ============================================================================
-// Admin Design System for 4 Configuration Hubs:
-// Cream Background (#FFFAF5 / #FFF3E4) + Black Text (#000000) + Red Border (#DC2626)
+// Unified Hub Design System — Crisp White Cards + Alabaster + Deep Crimson
 // ============================================================================
 
-val AdminHubCreamBg = Color(0xFFFFFAF5)
-val AdminHubCreamNested = Color(0xFFFFF3E4)
-val AdminHubCreamChip = Color(0xFFFFEFE0)
-val AdminHubRedBorder = Color(0xFFDC2626)
-val AdminHubRedBorderSoft = Color(0xFFEF4444)
-val AdminHubPrimaryRed = Color(0xFFDC2626)
-val AdminHubBlackText = Color(0xFF000000)
-val AdminHubBlackSubtle = Color(0xFF1A1A1A)
+val AdminHubCreamBg = Color.White
+val AdminHubCreamNested = Color(0xFFF8F9FA)
+val AdminHubCreamChip = Color(0xFFFDF2F2)
+val AdminHubRedBorder = Color(0xFFE5E7EB)
+val AdminHubRedBorderSoft = Color(0xFFE5E7EB)
+val AdminHubPrimaryRed = Color(0xFF8D0D1D)
+val AdminHubBlackText = Color(0xFF1A1D23)
+val AdminHubBlackSubtle = Color(0xFF64748B)
 
 @Composable
 fun creamOutlinedTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
@@ -723,16 +663,16 @@ fun creamOutlinedTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.
   focusedContainerColor = Color.White,
   unfocusedContainerColor = Color.White,
   disabledContainerColor = AdminHubCreamNested,
-  focusedBorderColor = AdminHubRedBorder,
-  unfocusedBorderColor = AdminHubRedBorderSoft,
-  focusedLabelColor = AdminHubBlackText,
-  unfocusedLabelColor = AdminHubBlackText,
-  focusedPlaceholderColor = Color(0xFF525252),
-  unfocusedPlaceholderColor = Color(0xFF525252),
+  focusedBorderColor = AdminHubPrimaryRed,
+  unfocusedBorderColor = AdminHubRedBorder,
+  focusedLabelColor = AdminHubPrimaryRed,
+  unfocusedLabelColor = AdminHubBlackSubtle,
+  focusedPlaceholderColor = AdminHubBlackSubtle,
+  unfocusedPlaceholderColor = AdminHubBlackSubtle,
   focusedLeadingIconColor = AdminHubPrimaryRed,
-  unfocusedLeadingIconColor = AdminHubBlackText,
+  unfocusedLeadingIconColor = AdminHubBlackSubtle,
   focusedTrailingIconColor = AdminHubPrimaryRed,
-  unfocusedTrailingIconColor = AdminHubBlackText,
+  unfocusedTrailingIconColor = AdminHubBlackSubtle,
   cursorColor = AdminHubPrimaryRed
 )
 
@@ -741,9 +681,9 @@ fun CreamRedHubCard(
   modifier: Modifier = Modifier,
   containerColor: Color = AdminHubCreamBg,
   borderColor: Color = AdminHubRedBorder,
-  borderWidth: Dp = 1.5.dp,
-  cornerRadius: Dp = 18.dp,
-  elevation: Dp = 2.dp,
+  borderWidth: Dp = 1.dp,
+  cornerRadius: Dp = 16.dp,
+  elevation: Dp = 1.dp,
   contentPadding: Dp = 14.dp,
   content: @Composable ColumnScope.() -> Unit
 ) {
@@ -776,9 +716,9 @@ fun CreamRedHeroCard(
     modifier = modifier,
     containerColor = AdminHubCreamBg,
     borderColor = AdminHubRedBorder,
-    borderWidth = 1.8.dp,
-    cornerRadius = 20.dp,
-    elevation = 3.dp,
+    borderWidth = 1.dp,
+    cornerRadius = 18.dp,
+    elevation = 2.dp,
     contentPadding = 14.dp
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -796,8 +736,8 @@ fun CreamRedHeroCard(
             modifier = Modifier
               .size(44.dp)
               .clip(RoundedCornerShape(12.dp))
-              .background(AdminHubCreamNested)
-              .border(1.5.dp, AdminHubRedBorder, RoundedCornerShape(12.dp)),
+              .background(AdminHubCreamChip)
+              .border(1.dp, Color(0xFFF4C6CC), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
           ) {
             Icon(
@@ -819,8 +759,8 @@ fun CreamRedHeroCard(
             Text(
               text = subtitle,
               fontSize = 11.5.sp,
-              fontWeight = FontWeight.SemiBold,
-              color = AdminHubBlackText,
+              fontWeight = FontWeight.Medium,
+              color = AdminHubBlackSubtle,
               maxLines = 2,
               overflow = TextOverflow.Ellipsis
             )
@@ -841,13 +781,13 @@ fun CreamRedHeroCard(
 @Composable
 fun CreamRedHeroChip(
   text: String,
-  dotColor: Color = Color(0xFF16A34A),
+  dotColor: Color = Color(0xFF15803D),
   modifier: Modifier = Modifier
 ) {
   Surface(
     shape = RoundedCornerShape(50),
     color = AdminHubCreamNested,
-    border = BorderStroke(1.2.dp, AdminHubRedBorder),
+    border = BorderStroke(1.dp, AdminHubRedBorder),
     modifier = modifier
   ) {
     Row(
@@ -882,11 +822,11 @@ fun CreamRedSubTabPill(
 ) {
   Surface(
     shape = RoundedCornerShape(12.dp),
-    color = if (selected) AdminHubPrimaryRed else AdminHubCreamNested,
-    border = BorderStroke(1.5.dp, AdminHubRedBorder),
+    color = if (selected) AdminHubPrimaryRed else Color.White,
+    border = BorderStroke(1.dp, if (selected) AdminHubPrimaryRed else AdminHubRedBorder),
     shadowElevation = if (selected) 2.dp else 0.dp,
     modifier = modifier
-      .heightIn(min = 40.dp)
+      .heightIn(min = 42.dp)
       .clip(RoundedCornerShape(12.dp))
       .clickable(onClick = onClick)
   ) {
@@ -899,7 +839,7 @@ fun CreamRedSubTabPill(
         Icon(
           imageVector = icon,
           contentDescription = null,
-          tint = if (selected) Color.White else AdminHubBlackText,
+          tint = if (selected) Color.White else AdminHubPrimaryRed,
           modifier = Modifier.size(15.dp)
         )
       }
@@ -924,9 +864,9 @@ fun CreamRedChoiceChip(
   Surface(
     shape = RoundedCornerShape(10.dp),
     color = if (selected) AdminHubPrimaryRed else Color.White,
-    border = BorderStroke(1.2.dp, AdminHubRedBorder),
+    border = BorderStroke(1.dp, if (selected) AdminHubPrimaryRed else AdminHubRedBorder),
     modifier = modifier
-      .heightIn(min = 36.dp)
+      .heightIn(min = 38.dp)
       .clip(RoundedCornerShape(10.dp))
       .clickable(onClick = onClick)
   ) {
@@ -956,8 +896,7 @@ fun CreamRedPrimaryButton(
   Surface(
     shape = RoundedCornerShape(12.dp),
     color = containerColor,
-    border = BorderStroke(1.5.dp, AdminHubRedBorder),
-    shadowElevation = 2.dp,
+    shadowElevation = 1.dp,
     modifier = modifier
       .heightIn(min = 48.dp)
       .clip(RoundedCornerShape(12.dp))

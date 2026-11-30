@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.AttachMoney
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Lock
@@ -79,7 +81,9 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -166,6 +170,7 @@ import com.example.ui.components.AdminV2SidebarContent
 import com.example.ui.components.AdminV2SkySoft
 import com.example.ui.components.AdminV2TopBar
 import com.example.ui.components.AdminVibrantHeroCard
+import com.example.ui.components.AdminBottomNavBar
 import com.example.ui.components.AdminQrScannerDialog
 import com.example.ui.components.AdminSellerOrdersHub
 import com.example.ui.components.AdminShippingInfoHub
@@ -199,6 +204,9 @@ import com.example.ui.components.printShippingLabels
 import com.example.ui.theme.AccentGreen
 import com.example.ui.theme.AccentRed
 import com.example.util.ProductMediaHelper
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -457,21 +465,14 @@ fun AdminDashboardScreen(
   }
   val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
   val scope = rememberCoroutineScope()
+  var requestedProductsSubTab by remember { mutableStateOf("LIST") }
+  var productsNavRequestId by remember { mutableIntStateOf(0) }
 
-  val isCreamRedConfigHub = currentTab in setOf(
-    AdminTab.HOME_PAGE_SETTING,
-    AdminTab.PAGE_CONFIG,
-    AdminTab.SETTINGS
-  )
-
-  // Responsive V2 Shell: Persistent Left Sidebar on Wide Screens, ModalNavigationDrawer + 1-tap Segment Strip on Compact
+  // Responsive Unified Crimson/Alabaster Admin Shell: Persistent Left Sidebar on Wide Screens, ModalNavigationDrawer + 4-Tab Bottom Nav on Compact
   BoxWithConstraints(
     modifier = modifier
       .fillMaxSize()
-      .then(
-        if (isCreamRedConfigHub) Modifier.background(AdminHubCreamBg)
-        else Modifier.background(adminCanvasBrush())
-      )
+      .background(adminCanvasBrush())
   ) {
     val isWideLayout = maxWidth >= 600.dp
 
@@ -487,56 +488,16 @@ fun AdminDashboardScreen(
             scannerForProductStock = false
             showQrScannerDialog = true
           },
-          onLogout = onLogout
+          onLogout = onLogout,
+          pendingOrdersCount = pendingCountForNav,
+          onNotificationsClick = { onSelectTab(AdminTab.ORDERS) }
         )
-
-        if (!isWideLayout) {
-          // Frosted Ice / Cream-Red Sub Navigation Strip for 1-tap mobile switching
-          Surface(
-            color = if (isCreamRedConfigHub) AdminHubCreamBg else Color.White.copy(alpha = 0.88f),
-            shadowElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
-          ) {
-            Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              AdminTab.values().forEach { tab ->
-                val isSelected = currentTab == tab
-                val labelText = when {
-                  tab == AdminTab.SUPPORT_CHAT && unreadSupportCount > 0 -> "${tab.icon} ${tab.title} ($unreadSupportCount)"
-                  tab == AdminTab.QA && pendingQaCount > 0 -> "${tab.icon} ${tab.title} ($pendingQaCount)"
-                  else -> "${tab.icon} ${tab.title}"
-                }
-                if (isCreamRedConfigHub) {
-                  CreamRedSubTabPill(
-                    label = labelText,
-                    selected = isSelected,
-                    onClick = { onSelectTab(tab) },
-                    modifier = Modifier.testTag("admin_tab_${tab.name}")
-                  )
-                } else {
-                  GlossySegmentPill(
-                    label = labelText,
-                    selected = isSelected,
-                    onClick = { onSelectTab(tab) },
-                    modifier = Modifier.testTag("admin_tab_${tab.name}")
-                  )
-                }
-              }
-            }
-          }
-          HorizontalDivider(color = if (isCreamRedConfigHub) AdminHubRedBorder else AdminCardBorderWarm)
-        }
 
         // Main Workspace Content
         Box(
           modifier = Modifier
-            .fillMaxSize()
+            .weight(1f)
+            .fillMaxWidth()
             .padding(14.dp)
         ) {
       when (currentTab) {
@@ -545,6 +506,7 @@ fun AdminDashboardScreen(
             products = products,
             orders = orders,
             categories = categories,
+            customersCount = managedUsers.size,
             returnsCount = returns.size,
             authUser = authUser,
             isAuthBusy = isAuthBusy,
@@ -552,7 +514,13 @@ fun AdminDashboardScreen(
             onGoogleSignOut = onGoogleSignOut,
             aiInsightsState = aiInsightsState,
             onGenerateAiInsights = onGenerateAiInsights,
-            onGoToTab = onSelectTab,
+            onGoToTab = { targetTab ->
+              if (targetTab == AdminTab.PRODUCTS) {
+                requestedProductsSubTab = "LIST"
+                productsNavRequestId++
+              }
+              onSelectTab(targetTab)
+            },
             onAddProductClick = {
               editingProduct = null
               showProductDialog = true
@@ -612,6 +580,8 @@ fun AdminDashboardScreen(
 
         AdminTab.PRODUCTS -> {
           AdminProductsHub(
+            initialSubTab = requestedProductsSubTab,
+            navRequestId = productsNavRequestId,
             products = products,
             categories = categories,
             orders = orders,
@@ -795,6 +765,35 @@ fun AdminDashboardScreen(
         }
       }
     }
+
+    if (!isWideLayout) {
+      val activeBottomKey = when {
+        currentTab == AdminTab.DASHBOARD -> "DASHBOARD"
+        currentTab == AdminTab.PRODUCTS && requestedProductsSubTab == "POS_SYNC" -> "POS"
+        currentTab == AdminTab.PRODUCTS -> "PRODUCTS"
+        currentTab == AdminTab.ORDERS -> "ORDERS"
+        else -> ""
+      }
+      AdminBottomNavBar(
+        selectedKey = activeBottomKey,
+        onSelectKey = { key ->
+          when (key) {
+            "DASHBOARD" -> onSelectTab(AdminTab.DASHBOARD)
+            "PRODUCTS" -> {
+              requestedProductsSubTab = "LIST"
+              productsNavRequestId++
+              onSelectTab(AdminTab.PRODUCTS)
+            }
+            "ORDERS" -> onSelectTab(AdminTab.ORDERS)
+            "POS" -> {
+              requestedProductsSubTab = "POS_SYNC"
+              productsNavRequestId++
+              onSelectTab(AdminTab.PRODUCTS)
+            }
+          }
+        }
+      )
+    }
     }
     }
 
@@ -807,7 +806,13 @@ fun AdminDashboardScreen(
           unreadSupportCount = unreadSupportCount,
           managedUsersCount = managedUsers.size,
           pendingQaCount = pendingQaCount,
-          onSelectTab = onSelectTab,
+          onSelectTab = { tab ->
+            if (tab == AdminTab.PRODUCTS) {
+              requestedProductsSubTab = "LIST"
+              productsNavRequestId++
+            }
+            onSelectTab(tab)
+          },
           onLogout = onLogout,
           modifier = Modifier
             .width(236.dp)
@@ -833,6 +838,10 @@ fun AdminDashboardScreen(
               managedUsersCount = managedUsers.size,
               pendingQaCount = pendingQaCount,
               onSelectTab = { tab ->
+                if (tab == AdminTab.PRODUCTS) {
+                  requestedProductsSubTab = "LIST"
+                  productsNavRequestId++
+                }
                 onSelectTab(tab)
                 scope.launch { drawerState.close() }
               },
@@ -988,6 +997,7 @@ fun AdminOverviewTab(
   products: List<Product>,
   orders: List<Order>,
   categories: List<Category>,
+  customersCount: Int = 0,
   returnsCount: Int = 0,
   authUser: AuthUserSummary? = null,
   isAuthBusy: Boolean = false,
@@ -1000,227 +1010,327 @@ fun AdminOverviewTab(
   onOpenNewReturn: () -> Unit = {},
   onOpenQrScanner: () -> Unit = {}
 ) {
-  val totalRevenue = orders.sumOf { it.total }
-  val pendingOrders = orders.filter { it.status.equals("Pending", ignoreCase = true) }
-  val deliveredOrders = orders.filter { it.status.equals("Delivered", ignoreCase = true) }
-  val lowStockProducts = products.filter { it.stock <= 5 }
-  val totalStockUnits = products.sumOf { it.stock }
-  val totalStockValuation = products.sumOf { it.price * it.stock }
-
-  val deliveredRatio = if (orders.isNotEmpty()) {
-    deliveredOrders.size.toFloat() / orders.size.toFloat()
-  } else {
-    0f
+  val totalRevenue = remember(orders) { orders.sumOf { it.total } }
+  val todayKey = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+  val todayDisplayDate = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date()) }
+  val todayRevenue = remember(orders, todayKey) {
+    orders.filter { it.date.startsWith(todayKey) }.sumOf { it.total }
   }
-  val deliveredPercent = (deliveredRatio * 100f).toInt()
-  val greeting = remember { adminV2GreetingBn() }
+  val pendingOrders = remember(orders) { orders.filter { it.status.equals("Pending", ignoreCase = true) } }
+  val deliveredOrders = remember(orders) { orders.filter { it.status.equals("Delivered", ignoreCase = true) } }
+  val lowStockProducts = remember(products) { products.filter { it.stock <= 5 } }
+  val totalStockUnits = remember(products) { products.sumOf { it.stock } }
+  val recentOrders = remember(orders) { orders.take(5) }
 
-  BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-    val isWideOverview = maxWidth >= 600.dp
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .verticalScroll(rememberScrollState()),
+    verticalArrangement = Arrangement.spacedBy(14.dp)
+  ) {
+    // Clean Header matching Image 1
+    Column(modifier = Modifier.fillMaxWidth()) {
+      Text(
+        text = "ড্যাশবোর্ড",
+        fontSize = 23.sp,
+        fontWeight = FontWeight.Black,
+        color = AdminInkPrimary
+      )
+      Spacer(modifier = Modifier.height(2.dp))
+      Text(
+        text = "আজ, $todayDisplayDate • স্বাগতম, অ্যাডমিন",
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        color = AdminInkMuted
+      )
+    }
 
-    Column(
-      modifier = Modifier
-        .fillMaxSize()
-        .verticalScroll(rememberScrollState()),
-      verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-      // V2 Greeting Header + Deep Ocean "+ নতুন পণ্য" Pill CTA
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = greeting,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Black,
-            color = AdminInkPrimary
-          )
-          Text(
-            text = "সাজগোজ ফ্যাশন • লাইভ সেলস ও অপারেশন ট্র্যাকিং",
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.Medium,
-            color = AdminInkMuted
-          )
-        }
-        Button(
-          onClick = onAddProductClick,
-          colors = ButtonDefaults.buttonColors(containerColor = AdminV2CyanDeep, contentColor = Color.White),
-          shape = RoundedCornerShape(50),
-          contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-          modifier = Modifier.heightIn(min = 48.dp)
-        ) {
-          Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-          Spacer(modifier = Modifier.width(5.dp))
-          Text(text = "নতুন পণ্য", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-        }
-      }
-
-      // Dedicated Quick QR & Barcode Lookup Strip
-      GlossyAdminCard(
+    // 2x2 Pastel Bento KPI Cards matching Image 1
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      AdminV2BentoStatCard(
+        title = "আজকের বিক্রি",
+        value = "৳${if (todayRevenue > 0) todayRevenue else totalRevenue}",
+        trendText = if (todayRevenue > 0) "↑ আজকের বিক্রয় • মোট ৳$totalRevenue" else "↑ ${deliveredOrders.size} টি ডেলিভার্ড",
+        trendColor = AdminV2Emerald,
+        icon = Icons.Default.AttachMoney,
+        iconTint = AdminV2CyanDeep,
+        iconBg = Color(0xFFFDE8EA),
+        accentBorderColor = Color(0xFFFCE7E9),
+        containerColor = Color(0xFFFDF2F2),
         modifier = Modifier
-          .clickable(onClick = onOpenQrScanner)
-          .testTag("admin_overview_qr_scanner_button"),
-        cornerRadius = 18.dp,
-        accentBorderColor = AdminV2Cyan.copy(alpha = 0.65f),
-        contentPadding = 12.dp
-      ) {
+          .weight(1f)
+          .clickable { onGoToTab(AdminTab.ORDERS) }
+          .testTag("kpi_today_sales")
+      )
+
+      AdminV2BentoStatCard(
+        title = "মোট অর্ডার",
+        value = "${orders.size}",
+        trendText = "↑ ${pendingOrders.size} টি অপেক্ষমান",
+        trendColor = if (pendingOrders.isNotEmpty()) AdminV2Amber else AdminV2Emerald,
+        icon = Icons.Default.ShoppingCart,
+        iconTint = Color(0xFF2563EB),
+        iconBg = Color(0xFFDBEAFE),
+        accentBorderColor = Color(0xFFDBEAFE),
+        containerColor = Color(0xFFEFF6FF),
+        modifier = Modifier
+          .weight(1f)
+          .clickable { onGoToTab(AdminTab.ORDERS) }
+          .testTag("kpi_total_orders")
+      )
+    }
+
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      AdminV2BentoStatCard(
+        title = "মোট গ্রাহক",
+        value = "$customersCount",
+        trendText = "↑ নিবন্ধিত সদস্য",
+        trendColor = AdminV2Emerald,
+        icon = Icons.Default.Group,
+        iconTint = Color(0xFF7C3AED),
+        iconBg = Color(0xFFEDE9FE),
+        accentBorderColor = Color(0xFFEDE9FE),
+        containerColor = Color(0xFFF5F3FF),
+        modifier = Modifier
+          .weight(1f)
+          .clickable { onGoToTab(AdminTab.USER_MANAGEMENT) }
+          .testTag("kpi_total_customers")
+      )
+
+      AdminV2BentoStatCard(
+        title = "লাইভ স্টক",
+        value = "$totalStockUnits",
+        trendText = if (lowStockProducts.isNotEmpty()) "${lowStockProducts.size} আইটেম কম স্টক" else "স্টক পর্যাপ্ত • $returnsCount রিটার্ন",
+        trendColor = if (lowStockProducts.isNotEmpty()) AdminV2Amber else AdminV2Emerald,
+        icon = Icons.Default.Inventory2,
+        iconTint = AdminV2Emerald,
+        iconBg = Color(0xFFDCFCE7),
+        accentBorderColor = Color(0xFFDCFCE7),
+        containerColor = Color(0xFFF0F7EB),
+        modifier = Modifier
+          .weight(1f)
+          .clickable { onGoToTab(AdminTab.PRODUCTS) }
+          .testTag("kpi_live_stock")
+      )
+    }
+
+    // Sales Spline Chart Card ("বিক্রির গ্রাফ")
+    DailyRevenueTrendChartCard(orders = orders)
+
+    // Recent Orders Card ("সাম্প্রতিক অর্ডার") matching Image 1
+    GlossyAdminCard(
+      modifier = Modifier.testTag("admin_recent_orders_card"),
+      cornerRadius = 18.dp,
+      accentBorderColor = AdminCardBorderWarm,
+      contentPadding = 14.dp
+    ) {
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically
         ) {
+          Text(
+            text = "সাম্প্রতিক অর্ডার",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Black,
+            color = AdminInkPrimary
+          )
           Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-          ) {
-            Box(
-              modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(adminRoyalGlossBrush()),
-              contentAlignment = Alignment.Center
-            ) {
-              Icon(
-                imageVector = Icons.Default.QrCodeScanner,
-                contentDescription = "QR ও বারকোড স্ক্যানার",
-                tint = Color.White,
-                modifier = Modifier.size(22.dp)
-              )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-              Text(
-                text = "কুইক QR ও বারকোড স্ক্যানার",
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.Black,
-                color = AdminInkPrimary
-              )
-              Text(
-                text = "ক্যামেরা দিয়ে পণ্যের SKU বা পার্সেল ট্র্যাকিং QR মুহূর্তেই দেখুন",
-                fontSize = 11.sp,
-                color = AdminInkMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-              )
-            }
-          }
-          Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = AdminV2SkySoft,
-            border = BorderStroke(1.dp, AdminCardBorderWarm)
+            modifier = Modifier
+              .clip(RoundedCornerShape(8.dp))
+              .clickable { onGoToTab(AdminTab.ORDERS) }
+              .padding(horizontal = 6.dp, vertical = 4.dp)
+              .testTag("recent_orders_view_all"),
+            verticalAlignment = Alignment.CenterVertically
           ) {
             Text(
-              text = "স্ক্যান করুন",
-              fontSize = 11.sp,
-              fontWeight = FontWeight.ExtraBold,
-              color = AdminV2CyanDeep,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+              text = "সব দেখুন",
+              fontSize = 12.sp,
+              fontWeight = FontWeight.Bold,
+              color = AdminV2CyanDeep
+            )
+            Icon(
+              imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+              contentDescription = "সব অর্ডার দেখুন",
+              tint = AdminV2CyanDeep,
+              modifier = Modifier.size(16.dp)
             )
           }
         }
-      }
 
-      // 2x2 Minimal Bento KPI Cards
-      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        AdminV2BentoStatCard(
-          title = "মোট বিক্রয়",
-          value = "৳$totalRevenue",
-          trendText = "↑ লাইভ হিসাব • ${deliveredOrders.size} ডেলিভার্ড",
-          trendColor = AdminV2Emerald,
-          icon = Icons.Default.AttachMoney,
-          iconTint = AdminV2CyanDeep,
-          iconBg = AdminV2SkySoft,
-          accentBorderColor = AdminCardBorderWarm,
-          modifier = Modifier.weight(1f)
-        )
-
-        AdminV2BentoStatCard(
-          title = "মোট অর্ডার",
-          value = "${orders.size} টি",
-          trendText = "${pendingOrders.size} টি পেন্ডিং অনুমোদন",
-          trendColor = if (pendingOrders.isNotEmpty()) AdminV2Amber else AdminV2Emerald,
-          icon = Icons.Default.ShoppingCart,
-          iconTint = AdminV2Amber,
-          iconBg = AdminV2AmberSoft,
-          accentBorderColor = AdminCardBorderWarm,
-          modifier = Modifier.weight(1f)
-        )
-      }
-
-      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        AdminV2BentoStatCard(
-          title = "ইনভেন্টরি স্টক",
-          value = "$totalStockUnits পিস",
-          trendText = "মূল্য: ৳$totalStockValuation",
-          trendColor = AdminV2Emerald,
-          icon = Icons.Default.Inventory2,
-          iconTint = AdminV2Emerald,
-          iconBg = AdminV2EmeraldSoft,
-          accentBorderColor = AdminCardBorderWarm,
-          modifier = Modifier.weight(1f)
-        )
-
-        AdminV2BentoStatCard(
-          title = "কম স্টক সতর্কতা",
-          value = "${lowStockProducts.size} টি",
-          trendText = if (lowStockProducts.isNotEmpty()) "রিস্টক প্রয়োজন • $returnsCount রিটার্ন" else "স্টক পর্যাপ্ত • $returnsCount রিটার্ন",
-          trendColor = if (lowStockProducts.isNotEmpty()) AdminV2Rose else AdminV2Emerald,
-          icon = Icons.Default.Warning,
-          iconTint = if (lowStockProducts.isNotEmpty()) AdminV2Rose else AdminV2CyanDeep,
-          iconBg = if (lowStockProducts.isNotEmpty()) Color(0xFFFEE2E2) else AdminV2SkySoft,
-          accentBorderColor = if (lowStockProducts.isNotEmpty()) Color(0xFFFCA5A5) else AdminCardBorderWarm,
-          modifier = Modifier.weight(1f)
-        )
-      }
-
-      // 7-Day Smooth Sky-Cyan Area Chart + Circular Fulfillment Ring Card
-      if (isWideOverview) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(12.dp),
-          verticalAlignment = Alignment.Top
-        ) {
-          Box(modifier = Modifier.weight(1.35f)) {
-            DailyRevenueTrendChartCard(orders = orders)
-          }
-          Box(modifier = Modifier.weight(1f)) {
-            AdminV2FulfillmentRingCard(
-              title = "ডেলিভারি লক্ষ্যমাত্রা",
-              subtitle = "সম্পন্ন অর্ডার অনুপাত",
-              progressRatio = deliveredRatio,
-              centerText = "$deliveredPercent%",
-              centerSubText = "সম্পন্ন",
-              leftLabel = "পেন্ডিং",
-              leftValue = "${pendingOrders.size} টি",
-              rightLabel = "ডেলিভার্ড",
-              rightValue = "${deliveredOrders.size} টি"
+        if (recentOrders.isEmpty()) {
+          Box(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(vertical = 18.dp),
+            contentAlignment = Alignment.Center
+          ) {
+            Text(
+              text = "এখনো কোনো অর্ডার পাওয়া যায়নি",
+              fontSize = 12.5.sp,
+              color = AdminInkMuted
             )
           }
-        }
-      } else {
-        DailyRevenueTrendChartCard(orders = orders)
-        AdminV2FulfillmentRingCard(
-          title = "ডেলিভারি লক্ষ্যমাত্রা",
-          subtitle = "সম্পন্ন অর্ডার অনুপাত",
-          progressRatio = deliveredRatio,
-          centerText = "$deliveredPercent%",
-          centerSubText = "সম্পন্ন",
-          leftLabel = "পেন্ডিং",
-          leftValue = "${pendingOrders.size} টি",
-          rightLabel = "ডেলিভার্ড",
-          rightValue = "${deliveredOrders.size} টি"
-        )
-      }
+        } else {
+          recentOrders.forEachIndexed { index, order ->
+            val firstItem = order.items.firstOrNull()
+            val matchedProduct = firstItem?.let { item ->
+              products.find { it.id == item.productId || it.name == item.name }
+            }
+            val itemCount = order.items.sumOf { it.quantity }.coerceAtLeast(1)
+            val (statusLabelBn, statusBg, statusInk) = when (order.status.lowercase(Locale.ROOT)) {
+              "delivered" -> Triple("ডেলিভারড", Color(0xFFDCFCE7), Color(0xFF166534))
+              "shipped", "shipping", "to ship" -> Triple("শিপড", Color(0xFFDBEAFE), Color(0xFF1D4ED8))
+              "cancelled", "cancellation", "failed delivered" -> Triple("বাতিল", Color(0xFFFEE2E2), Color(0xFFB91C1C))
+              else -> Triple("অপেক্ষমান", Color(0xFFFEF3C7), Color(0xFFB45309))
+            }
 
-      // Cloud Sync Google Account Status + Admin AI Insights Card
-      GlossyAdminCard(
-        modifier = Modifier.testTag("admin_cloud_auth_status_card"),
-        cornerRadius = 16.dp,
-        accentBorderColor = if (authUser?.isAdmin == true) Color(0xFFA7F3D0) else AdminCardBorderWarm,
-        contentPadding = 12.dp
+            if (index > 0) {
+              HorizontalDivider(color = AdminCardBorderSoft)
+            }
+
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable { onGoToTab(AdminTab.ORDERS) }
+                .padding(vertical = 6.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+              Box(
+                modifier = Modifier
+                  .size(50.dp)
+                  .clip(RoundedCornerShape(12.dp))
+                  .background(AdminV2IceSurface)
+                  .border(1.dp, AdminCardBorderSoft, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+              ) {
+                AppImage(
+                  model = matchedProduct?.imageUrl.orEmpty(),
+                  contentDescription = order.customerName,
+                  modifier = Modifier.fillMaxSize()
+                )
+              }
+
+              Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+              ) {
+                Text(
+                  text = "অর্ডার #${order.id}",
+                  fontSize = 14.sp,
+                  fontWeight = FontWeight.ExtraBold,
+                  color = AdminInkPrimary,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                  text = "গ্রাহক: ${order.customerName.ifBlank { "অতিথি" }}",
+                  fontSize = 12.sp,
+                  fontWeight = FontWeight.Medium,
+                  color = AdminInkSecondary,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                  text = "${order.date} • ${itemCount}টি পণ্য • ৳${order.total}",
+                  fontSize = 11.sp,
+                  color = AdminInkMuted,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
+                )
+              }
+
+              Surface(
+                shape = RoundedCornerShape(50),
+                color = statusBg
+              ) {
+                Text(
+                  text = statusLabelBn,
+                  fontSize = 11.sp,
+                  fontWeight = FontWeight.Bold,
+                  color = statusInk,
+                  maxLines = 1,
+                  softWrap = false,
+                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Cloud Sync Google Account Status Card
+    GlossyAdminCard(
+      modifier = Modifier.testTag("admin_cloud_auth_status_card"),
+      cornerRadius = 16.dp,
+      accentBorderColor = if (authUser?.isAdmin == true) Color(0xFFA7F3D0) else AdminCardBorderWarm,
+      contentPadding = 12.dp
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
       ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          modifier = Modifier.weight(1f)
+        ) {
+          Icon(
+            imageVector = Icons.Default.VerifiedUser,
+            contentDescription = null,
+            tint = if (authUser?.isAdmin == true) AdminV2Emerald else AdminInkMuted,
+            modifier = Modifier.size(18.dp)
+          )
+          Column {
+            Text(
+              text = when {
+                authUser?.isAdmin == true -> "ক্লাউড অ্যাডমিন সিঙ্ক সক্রিয়"
+                authUser != null -> "সাইন-ইন: ${authUser.email}"
+                else -> "অ্যাডমিন ক্লাউড সিঙ্ক (Google সাইন-ইন)"
+              },
+              fontSize = 12.sp,
+              fontWeight = FontWeight.ExtraBold,
+              color = AdminInkPrimary
+            )
+            Text(
+              text = if (authUser != null) authUser.email else "অর্ডার ও POS ক্লাউডে সেভ করতে Google দিয়ে সাইন-ইন করুন",
+              fontSize = 10.5.sp,
+              color = AdminInkMuted,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+          }
+        }
+        OutlinedButton(
+          onClick = { if (authUser != null) onGoogleSignOut() else onGoogleSignInAdmin() },
+          enabled = !isAuthBusy,
+          shape = RoundedCornerShape(12.dp),
+          contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+          modifier = Modifier.heightIn(min = 36.dp)
+        ) {
+          Text(
+            text = if (authUser != null) "সাইন-আউট" else "Google লগইন",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = AdminV2CyanDeep
+          )
+        }
+      }
+    }
+
+    // Gemini AI Insights Card
+    GlossyAdminCard(
+      modifier = Modifier.testTag("admin_ai_insights_card"),
+      cornerRadius = 18.dp,
+      accentBorderColor = AdminCardBorderWarm,
+      contentPadding = 14.dp
+    ) {
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.SpaceBetween,
@@ -1231,391 +1341,114 @@ fun AdminOverviewTab(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.weight(1f)
           ) {
-            Icon(
-              imageVector = Icons.Default.VerifiedUser,
-              contentDescription = null,
-              tint = if (authUser?.isAdmin == true) AdminV2Emerald else AdminInkMuted,
-              modifier = Modifier.size(18.dp)
-            )
+            Box(
+              modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(AdminV2CyanDeep),
+              contentAlignment = Alignment.Center
+            ) {
+              Icon(
+                imageVector = Icons.Default.AutoAwesome,
+                contentDescription = "AI Insights",
+                tint = Color.White,
+                modifier = Modifier.size(19.dp)
+              )
+            }
             Column {
               Text(
-                text = when {
-                  authUser?.isAdmin == true -> "ক্লাউড অ্যাডমিন সিঙ্ক সক্রিয়"
-                  authUser != null -> "সাইন-ইন: ${authUser.email}"
-                  else -> "অ্যাডমিন ক্লাউড সিঙ্ক (Google সাইন-ইন)"
-                },
-                fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold,
+                text = "AI স্টোর ইনসাইট ও প্রোমো ক্যাপশন",
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Black,
                 color = AdminInkPrimary
               )
               Text(
-                text = if (authUser != null) authUser.email else "অর্ডার ও POS ক্লাউডে সেভ করতে Google দিয়ে সাইন-ইন করুন",
+                text = "বিক্রয়, লো-স্টক ও সোশ্যাল মিডিয়া মার্কেটিং পরামর্শ",
                 fontSize = 10.5.sp,
-                color = AdminInkMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = AdminInkMuted
               )
             }
           }
-          OutlinedButton(
-            onClick = { if (authUser != null) onGoogleSignOut() else onGoogleSignInAdmin() },
-            enabled = !isAuthBusy,
+
+          Button(
+            onClick = onGenerateAiInsights,
+            enabled = aiInsightsState !is AiTaskState.Loading,
+            colors = ButtonDefaults.buttonColors(containerColor = AdminV2CyanDeep, contentColor = Color.White),
             shape = RoundedCornerShape(12.dp),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-            modifier = Modifier.heightIn(min = 36.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier
+              .heightIn(min = 40.dp)
+              .testTag("admin_ai_insights_button")
           ) {
             Text(
-              text = if (authUser != null) "সাইন-আউট" else "Google লগইন",
+              text = if (aiInsightsState is AiTaskState.Loading) "তৈরি হচ্ছে..." else "✨ বিশ্লেষণ করুন",
               fontSize = 11.sp,
-              fontWeight = FontWeight.Bold,
-              color = AdminV2CyanDeep
+              fontWeight = FontWeight.Bold
             )
           }
         }
-      }
 
-      GlossyAdminCard(
-        modifier = Modifier.testTag("admin_ai_insights_card"),
-        cornerRadius = 18.dp,
-        accentBorderColor = AdminV2Cyan.copy(alpha = 0.55f),
-        contentPadding = 14.dp
-      ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
+        when (aiInsightsState) {
+          is AiTaskState.Idle -> {
+            Text(
+              text = "বাটনে ট্যাপ করে লাইভ স্টক, অর্ডার ট্রেন্ড এবং প্রোমো ক্যাপশন এক ক্লিকে তৈরি করুন।",
+              fontSize = 11.5.sp,
+              color = AdminInkSecondary,
+              lineHeight = 16.sp
+            )
+          }
+          is AiTaskState.Loading -> {
             Row(
               verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-              modifier = Modifier.weight(1f)
+              horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-              Box(
-                modifier = Modifier
-                  .size(36.dp)
-                  .clip(RoundedCornerShape(10.dp))
-                  .background(adminRoyalGlossBrush()),
-                contentAlignment = Alignment.Center
-              ) {
-                Icon(
-                  imageVector = Icons.Default.AutoAwesome,
-                  contentDescription = "AI Insights",
-                  tint = Color.White,
-                  modifier = Modifier.size(19.dp)
-                )
-              }
-              Column {
-                Text(
-                  text = "Gemini AI স্টোর ইনসাইট ও প্রোমো ক্যাপশন",
-                  fontSize = 13.5.sp,
-                  fontWeight = FontWeight.Black,
-                  color = AdminInkPrimary
-                )
-                Text(
-                  text = "বিক্রয়, লো-স্টক ও সোশ্যাল মিডিয়া মার্কেটিং পরামর্শ",
-                  fontSize = 10.5.sp,
-                  color = AdminInkMuted
-                )
-              }
-            }
-
-            Button(
-              onClick = onGenerateAiInsights,
-              enabled = aiInsightsState !is AiTaskState.Loading,
-              colors = ButtonDefaults.buttonColors(containerColor = AdminV2CyanDeep, contentColor = Color.White),
-              shape = RoundedCornerShape(12.dp),
-              contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-              modifier = Modifier
-                .heightIn(min = 40.dp)
-                .testTag("admin_ai_insights_button")
-            ) {
+              CircularProgressIndicator(strokeWidth = 2.dp, color = AdminV2CyanDeep, modifier = Modifier.size(18.dp))
               Text(
-                text = if (aiInsightsState is AiTaskState.Loading) "তৈরি হচ্ছে..." else "✨ বিশ্লেষণ করুন",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
+                text = "স্টোরের ডাটা বিশ্লেষণ করে ইনসাইট তৈরি হচ্ছে...",
+                fontSize = 12.sp,
+                color = AdminInkPrimary
               )
             }
           }
-
-          when (aiInsightsState) {
-            is AiTaskState.Idle -> {
-              Text(
-                text = "বাটনে ট্যাপ করে লাইভ স্টক, অর্ডার ট্রেন্ড এবং ফেসবুক/ইদ প্রোমো ক্যাপশন এক ক্লিকে তৈরি করুন।",
-                fontSize = 11.5.sp,
-                color = AdminInkSecondary,
-                lineHeight = 16.sp
-              )
-            }
-            is AiTaskState.Loading -> {
+          is AiTaskState.Error -> {
+            Surface(
+              shape = RoundedCornerShape(12.dp),
+              color = Color(0xFFFEF2F2),
+              border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
+              modifier = Modifier.fillMaxWidth()
+            ) {
               Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.padding(10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
               ) {
-                CircularProgressIndicator(strokeWidth = 2.dp, color = AdminV2CyanDeep, modifier = Modifier.size(18.dp))
                 Text(
-                  text = "স্টোরের ডাটা বিশ্লেষণ করে ইনসাইট তৈরি হচ্ছে...",
-                  fontSize = 12.sp,
-                  color = AdminInkPrimary
+                  text = aiInsightsState.message,
+                  fontSize = 11.5.sp,
+                  color = Color(0xFF991B1B),
+                  modifier = Modifier.weight(1f)
                 )
-              }
-            }
-            is AiTaskState.Error -> {
-              Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFFEF2F2),
-                border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
-                modifier = Modifier.fillMaxWidth()
-              ) {
-                Row(
-                  modifier = Modifier.padding(10.dp),
-                  horizontalArrangement = Arrangement.SpaceBetween,
-                  verticalAlignment = Alignment.CenterVertically
-                ) {
-                  Text(
-                    text = aiInsightsState.message,
-                    fontSize = 11.5.sp,
-                    color = Color(0xFF991B1B),
-                    modifier = Modifier.weight(1f)
-                  )
-                  OutlinedButton(onClick = onGenerateAiInsights) {
-                    Text("পুনরায়", fontSize = 11.sp)
-                  }
+                OutlinedButton(onClick = onGenerateAiInsights) {
+                  Text("পুনরায়", fontSize = 11.sp)
                 }
               }
             }
-            is AiTaskState.Success -> {
-              Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = AdminV2IceSurface,
-                border = BorderStroke(1.dp, AdminCardBorderWarm),
-                modifier = Modifier.fillMaxWidth()
-              ) {
-                Text(
-                  text = aiInsightsState.data,
-                  fontSize = 12.sp,
-                  lineHeight = 18.sp,
-                  color = AdminInkPrimary,
-                  modifier = Modifier.padding(12.dp)
-                )
-              }
-            }
           }
-        }
-      }
-
-      // Quick Shortcuts Header
-      Text(
-        text = "মূল প্রশাসনিক হাবসমূহ (Master Function Hubs):",
-        fontSize = 13.5.sp,
-        fontWeight = FontWeight.Black,
-        color = AdminInkPrimary
-      )
-
-      // Master Hub 1: Product Hub Card
-      GlossyAdminCard(
-        modifier = Modifier
-          .clickable { onGoToTab(AdminTab.PRODUCTS) }
-          .testTag("dashboard_product_hub_card"),
-        cornerRadius = 18.dp,
-        accentBorderColor = AdminCardBorderWarm,
-        contentPadding = 14.dp
-      ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-              Box(
-                modifier = Modifier
-                  .size(40.dp)
-                  .clip(RoundedCornerShape(12.dp))
-                  .background(adminAccentGlossBrush(AdminV2Cyan, AdminV2CyanDeep)),
-                contentAlignment = Alignment.Center
-              ) {
-                Text(text = "👗", fontSize = 19.sp)
-              }
-              Column {
-                Text(text = "১. প্রোডাক্ট ও ইনভেন্টরি হাব", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = AdminInkPrimary)
-                Text(text = "${products.size} টি পণ্য • ${categories.size} টি ক্যাটাগরি", fontSize = 11.sp, color = AdminInkSecondary, fontWeight = FontWeight.SemiBold)
-              }
-            }
+          is AiTaskState.Success -> {
             Surface(
-              shape = RoundedCornerShape(10.dp),
-              color = AdminV2SkySoft,
-              border = BorderStroke(1.dp, AdminCardBorderWarm)
+              shape = RoundedCornerShape(12.dp),
+              color = AdminV2IceSurface,
+              border = BorderStroke(1.dp, AdminCardBorderWarm),
+              modifier = Modifier.fillMaxWidth()
             ) {
               Text(
-                text = "পণ্য সংক্রান্ত সব",
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                color = AdminV2CyanDeep,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                text = aiInsightsState.data,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                color = AdminInkPrimary,
+                modifier = Modifier.padding(12.dp)
               )
             }
-          }
-
-          Text(
-            text = "নতুন পণ্য যোগ, স্টক ও টাকার ভ্যালুয়েশন, ক্যাটাগরিভিত্তিক স্টক ব্রেকডাউন, POS সিঙ্ক এবং সেলস ও রিটার্ন রিপোর্ট।",
-            fontSize = 11.5.sp,
-            color = AdminInkMuted,
-            lineHeight = 16.sp
-          )
-
-          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Text(text = "প্রোডাক্ট হাবে প্রবেশ করুন →", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = AdminV2CyanDeep)
-          }
-        }
-      }
-
-      // Master Hub 2: Order Hub Card
-      GlossyAdminCard(
-        modifier = Modifier
-          .clickable { onGoToTab(AdminTab.ORDERS) }
-          .testTag("dashboard_order_hub_card"),
-        cornerRadius = 18.dp,
-        accentBorderColor = Color(0xFFA7F3D0),
-        contentPadding = 14.dp
-      ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-              Box(
-                modifier = Modifier
-                  .size(40.dp)
-                  .clip(RoundedCornerShape(12.dp))
-                  .background(adminAccentGlossBrush(AdminEmeraldGradStart, AdminEmeraldGradEnd)),
-                contentAlignment = Alignment.Center
-              ) {
-                Text(text = "📦", fontSize = 19.sp)
-              }
-              Column {
-                Text(text = "২. অর্ডার ম্যানেজমেন্ট হাব", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = AdminInkPrimary)
-                Text(text = "${orders.size} টি মোট অর্ডার • ${pendingOrders.size} টি পেন্ডিং", fontSize = 11.sp, color = AdminV2Emerald, fontWeight = FontWeight.Bold)
-              }
-            }
-            Surface(
-              shape = RoundedCornerShape(10.dp),
-              color = if (pendingOrders.isNotEmpty()) Color(0xFFFEE2E2) else AdminV2EmeraldSoft
-            ) {
-              Text(
-                text = if (pendingOrders.isNotEmpty()) "${pendingOrders.size} পেন্ডিং" else "সব সম্পন্ন",
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (pendingOrders.isNotEmpty()) AdminV2Rose else AdminV2Emerald,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-              )
-            }
-          }
-
-          Text(
-            text = "নতুন অর্ডার অনুমোদন, Steadfast/Pathao কুরিয়ার বুকিং, চালান মেমো প্রিন্ট, ডেলিভারি ট্র্যাকিং ও রিটার্ন এক্সচেঞ্জ।",
-            fontSize = 11.5.sp,
-            color = AdminInkMuted,
-            lineHeight = 16.sp
-          )
-
-          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Text(text = "অর্ডার হাবে প্রবেশ করুন →", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = AdminV2Emerald)
-          }
-        }
-      }
-
-      // Master Hub 3 & 4: Marketing & Settings Cards
-      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        GlossyAdminCard(
-          modifier = Modifier
-            .weight(1f)
-            .clickable { onGoToTab(AdminTab.MARKETING) },
-          cornerRadius = 16.dp,
-          accentBorderColor = AdminCardBorderWarm,
-          contentPadding = 12.dp
-        ) {
-          Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(text = "🎁", fontSize = 20.sp)
-            Text(text = "৩. মার্কেটিং হাব", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = AdminInkPrimary)
-            Text(text = "কুপন, ভাউচার, কম্বো, B2G1 ও ব্যানার", fontSize = 10.5.sp, color = AdminInkMuted)
-            Text(text = "ম্যানেজ করুন →", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = AdminV2CyanDeep)
-          }
-        }
-
-        GlossyAdminCard(
-          modifier = Modifier
-            .weight(1f)
-            .clickable { onGoToTab(AdminTab.SETTINGS) },
-          cornerRadius = 16.dp,
-          accentBorderColor = AdminCardBorderWarm,
-          contentPadding = 12.dp
-        ) {
-          Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(text = "⚙️", fontSize = 20.sp)
-            Text(text = "৪. সেটিংস হাব", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = AdminInkPrimary)
-            Text(text = "শপ ইনফো, পেমেন্ট, কুরিয়ার ও ব্যাকআপ", fontSize = 10.5.sp, color = AdminInkMuted)
-            Text(text = "কনফিগ করুন →", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = AdminV2CyanDeep)
-          }
-        }
-      }
-
-      // Master Hub 5: Home Page Setting Card
-      GlossyAdminCard(
-        modifier = Modifier
-          .clickable { onGoToTab(AdminTab.HOME_PAGE_SETTING) }
-          .testTag("dashboard_home_page_setting_card"),
-        cornerRadius = 18.dp,
-        accentBorderColor = AdminV2Cyan.copy(alpha = 0.5f),
-        contentPadding = 14.dp
-      ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-              Box(
-                modifier = Modifier
-                  .size(40.dp)
-                  .clip(RoundedCornerShape(12.dp))
-                  .background(adminAccentGlossBrush(AdminRoyalGradStart, AdminRoyalGradEnd)),
-                contentAlignment = Alignment.Center
-              ) {
-                Text(text = "🏠", fontSize = 19.sp)
-              }
-              Column {
-                Text(text = "৫. Home Page Setting (মাস্টার হাব)", fontSize = 14.sp, fontWeight = FontWeight.Black, color = AdminInkPrimary)
-                Text(text = "ব্লক লেআউট, ON/OFF, ব্যানার ও কালার স্টুডিও", fontSize = 11.sp, color = AdminInkSecondary, fontWeight = FontWeight.SemiBold)
-              }
-            }
-            Surface(
-              shape = RoundedCornerShape(10.dp),
-              color = AdminV2SkySoft,
-              border = BorderStroke(1.dp, AdminV2Cyan.copy(alpha = 0.35f))
-            ) {
-              Text(
-                text = "হোম কন্ট্রোল",
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                color = AdminV2CyanDeep,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-              )
-            }
-          }
-
-          Text(
-            text = "হোম পেজের প্রতিটি ব্লকের প্রোডাক্ট সার্চ করে যুক্ত/বাদ দিন, ON/OFF করুন, উপরে-নিচে মুভ করুন এবং নতুন ক্যাটাগরি বা ডিজাইন স্টুডিও কাস্টমাইজ করুন।",
-            fontSize = 11.5.sp,
-            color = AdminInkMuted,
-            lineHeight = 16.sp
-          )
-
-          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Text(text = "Home Page Setting খুলুন →", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = AdminV2CyanDeep)
           }
         }
       }
@@ -1625,6 +1458,8 @@ fun AdminOverviewTab(
 
 @Composable
 fun AdminProductsHub(
+  initialSubTab: String = "LIST",
+  navRequestId: Int = 0,
   products: List<Product>,
   categories: List<Category>,
   orders: List<Order>,
@@ -1646,7 +1481,12 @@ fun AdminProductsHub(
   onOpenBarcodeScanner: (() -> Unit)? = null,
   onQuickUpdateStock: ((Product, Int) -> Unit)? = null
 ) {
-  var selectedSubTab by remember { mutableStateOf("LIST") }
+  var selectedSubTab by remember { mutableStateOf(initialSubTab) }
+  LaunchedEffect(initialSubTab, navRequestId) {
+    if (navRequestId > 0) {
+      selectedSubTab = initialSubTab
+    }
+  }
 
   val totalStockUnits = remember(products) { products.sumOf { it.stock } }
   val totalStockValuation = remember(products) { products.sumOf { it.price * it.stock } }
@@ -1684,7 +1524,7 @@ fun AdminProductsHub(
             shape = RoundedCornerShape(14.dp),
             border = BorderStroke(1.dp, AdminV2CyanDeep),
             colors = ButtonDefaults.outlinedButtonColors(
-              containerColor = Color(0xFFF0F9FF),
+              containerColor = AdminV2SkySoft,
               contentColor = AdminV2CyanDeep
             ),
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
@@ -2160,7 +2000,7 @@ fun AdminOrdersHub(
         ) {
           AdminHeroGlassChip(
             text = "মোট অর্ডার: ${orders.size}",
-            dotColor = Color(0xFFBAE6FD)
+            dotColor = Color(0xFFFCA5A5)
           )
           AdminHeroGlassChip(
             text = "পেন্ডিং: ${pendingOrders.size}",
@@ -2691,7 +2531,7 @@ fun AdminShippingLabelsTab(
                 }
                 Surface(
                   shape = RoundedCornerShape(8.dp),
-                  color = Color(0xFFE0F2FE)
+                  color = Color(0xFFDBEAFE)
                 ) {
                   Text(
                     text = "🚚 Shipped",
@@ -2902,7 +2742,7 @@ fun AdminOrdersTab(
     Surface(
       shape = RoundedCornerShape(16.dp),
       color = Color.White,
-      border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+      border = BorderStroke(1.dp, AdminCardBorderWarm),
       shadowElevation = 2.dp,
       modifier = Modifier.fillMaxWidth()
     ) {
@@ -3336,8 +3176,8 @@ fun AdminReturnsTab(
       Surface(
         modifier = Modifier.weight(1f),
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFFF0F9FF),
-        border = BorderStroke(1.dp, Color(0xFFBAE6FD))
+        color = AdminV2SkySoft,
+        border = BorderStroke(1.dp, AdminCardBorderWarm)
       ) {
         Column(modifier = Modifier.padding(10.dp)) {
           Text(text = "মোট মেমো", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = AdminInkSecondary)
@@ -3600,17 +3440,17 @@ fun AdminCourierTab(
           verticalAlignment = Alignment.CenterVertically
         ) {
           AdminHeroGlassChip(text = "Steadfast সক্রিয়", dotColor = Color(0xFF6EE7B7))
-          AdminHeroGlassChip(text = "Pathao প্রস্তুত", dotColor = Color(0xFFBAE6FD))
+          AdminHeroGlassChip(text = "Pathao প্রস্তুত", dotColor = Color(0xFFFCA5A5))
         }
       }
     )
 
-    // Steadfast Card with Vibrant Sky-Azure Header Strip
+    // Steadfast Card with Crimson Header Strip
     Surface(
       shape = RoundedCornerShape(18.dp),
       color = Color.White,
-      border = BorderStroke(1.2.dp, Color(0xFFBAE6FD)),
-      shadowElevation = 4.dp,
+      border = BorderStroke(1.2.dp, AdminCardBorderWarm),
+      shadowElevation = 2.dp,
       modifier = Modifier.fillMaxWidth()
     ) {
       Column(modifier = Modifier.fillMaxWidth()) {
@@ -3906,7 +3746,7 @@ fun AdminBannersTab(
               OutlinedButton(
                 onClick = { onEditClick(b) },
                 shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+                border = BorderStroke(1.dp, AdminCardBorderWarm),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                 modifier = Modifier
                   .heightIn(min = 42.dp)

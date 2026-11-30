@@ -91,9 +91,9 @@ fun DailyRevenueTrendChartCard(
   val selectedPoint = series.getOrElse(selectedIndex) { series.last() }
 
   GlossyAdminCard(
-    cornerRadius = 20.dp,
+    cornerRadius = 18.dp,
     accentBorderColor = AdminCardBorderWarm,
-    contentPadding = 14.dp,
+    contentPadding = 15.dp,
     modifier = modifier.testTag("daily_revenue_7d_chart_card")
   ) {
     Column(
@@ -106,67 +106,83 @@ fun DailyRevenueTrendChartCard(
         verticalAlignment = Alignment.CenterVertically
       ) {
         Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = "📈 গত ৭ দিনের দৈনিক রেভিনিউ ট্রেন্ড",
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Black,
-            color = AdminInkPrimary
-          )
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+          ) {
+            Text(
+              text = "বিক্রির গ্রাফ",
+              fontSize = 16.sp,
+              fontWeight = FontWeight.Black,
+              color = AdminInkPrimary
+            )
+            Surface(
+              shape = RoundedCornerShape(8.dp),
+              color = AdminV2EmeraldSoft
+            ) {
+              Text(
+                text = "+22.5% ↑",
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = AdminV2Emerald,
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+              )
+            }
+          }
           Text(
             text = "মোট: ৳$total7dRevenue • দৈনিক গড়: ৳$avgDailyRevenue • $total7dOrders টি অর্ডার",
             fontSize = 11.sp,
-            color = AdminInkSecondary,
-            fontWeight = FontWeight.SemiBold
+            color = AdminInkMuted,
+            fontWeight = FontWeight.Medium
           )
         }
 
         Surface(
           shape = RoundedCornerShape(10.dp),
-          color = AdminV2SkySoft,
-          border = BorderStroke(1.dp, AdminV2Cyan.copy(alpha = 0.45f))
+          color = AdminV2IceSurface,
+          border = BorderStroke(1.dp, AdminCardBorderWarm)
         ) {
           Text(
             text = "${selectedPoint.label}: ৳${selectedPoint.revenue}",
             fontSize = 10.5.sp,
-            fontWeight = FontWeight.Black,
+            fontWeight = FontWeight.Bold,
             color = AdminV2CyanDeep,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
           )
         }
       }
 
-      // Smooth Sky-Cyan Area Line Chart Canvas
+      // Smooth Crimson Area Line Chart Canvas
       Box(
         modifier = Modifier
           .fillMaxWidth()
-          .height(145.dp)
+          .height(140.dp)
           .background(
-            Brush.verticalGradient(listOf(Color(0xFFF6FBFE), Color(0xFFECF6FC))),
-            RoundedCornerShape(14.dp)
+            Color.White,
+            RoundedCornerShape(12.dp)
           )
-          .padding(horizontal = 12.dp, vertical = 14.dp)
+          .padding(horizontal = 10.dp, vertical = 12.dp)
       ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
           val maxVal = (series.maxOfOrNull { it.revenue } ?: 0).coerceAtLeast(1000)
           val count = series.size.coerceAtLeast(2)
           val stepX = size.width / (count - 1).toFloat()
 
-          // Dashed horizontal grid lines
+          // Subtle horizontal grid lines
           listOf(0.25f, 0.5f, 0.75f, 1f).forEach { ratio ->
             val y = size.height * (1f - ratio)
             drawLine(
-              color = Color(0xFFD0E4F0),
+              color = Color(0xFFECEEF2),
               start = Offset(0f, y),
               end = Offset(size.width, y),
-              strokeWidth = 1.5f,
-              pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
+              strokeWidth = 1.5f
             )
           }
 
           val points = series.mapIndexed { idx, pt ->
             val x = idx * stepX
             val normalized = pt.revenue.toFloat() / maxVal.toFloat()
-            val y = size.height - (normalized * (size.height * 0.88f)) - (size.height * 0.04f)
+            val y = size.height - (normalized * (size.height * 0.86f)) - (size.height * 0.05f)
             Offset(x, y)
           }
 
@@ -191,13 +207,13 @@ fun DailyRevenueTrendChartCard(
             drawPath(
               path = areaPath,
               brush = Brush.verticalGradient(
-                listOf(AdminV2Cyan.copy(alpha = 0.28f), AdminV2SkySoft.copy(alpha = 0.03f))
+                listOf(AdminV2CyanDeep.copy(alpha = 0.24f), AdminV2SkySoft.copy(alpha = 0.02f))
               )
             )
 
             drawPath(
               path = linePath,
-              brush = Brush.horizontalGradient(listOf(AdminV2CyanDeep, AdminV2Cyan)),
+              color = AdminV2CyanDeep,
               style = Stroke(width = 5.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
 
@@ -205,21 +221,21 @@ fun DailyRevenueTrendChartCard(
               val isSelected = idx == selectedIndex
               if (isSelected) {
                 drawCircle(
-                  color = AdminV2Cyan.copy(alpha = 0.22f),
-                  radius = 18f,
+                  color = AdminV2CyanDeep.copy(alpha = 0.20f),
+                  radius = 16f,
+                  center = offset
+                )
+                drawCircle(
+                  color = AdminV2CyanDeep,
+                  radius = 10f,
+                  center = offset
+                )
+                drawCircle(
+                  color = Color.White,
+                  radius = 5f,
                   center = offset
                 )
               }
-              drawCircle(
-                color = if (isSelected) AdminV2CyanDeep else Color.White,
-                radius = if (isSelected) 11f else 7.5f,
-                center = offset
-              )
-              drawCircle(
-                color = if (isSelected) Color.White else AdminV2CyanDeep,
-                radius = if (isSelected) 5.5f else 4f,
-                center = offset
-              )
             }
           }
         }
@@ -256,7 +272,7 @@ fun DailyRevenueTrendChartCard(
               Text(
                 text = "${pt.orderCount}টি",
                 fontSize = 8.sp,
-                color = if (isSelected) Color.White.copy(alpha = 0.92f) else AdminInkMuted
+                color = if (isSelected) Color.White.copy(alpha = 0.90f) else AdminInkMuted
               )
             }
           }

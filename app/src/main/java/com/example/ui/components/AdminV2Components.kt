@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
@@ -30,12 +32,19 @@ import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.QuestionAnswer
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.PointOfSale
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,8 +54,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -109,69 +116,67 @@ fun AdminV2SidebarContent(
   Column(
     modifier = modifier
       .fillMaxHeight()
-      .background(adminSidebarBrush())
-      .padding(horizontal = 14.dp, vertical = 16.dp)
+      .background(Color.White)
   ) {
-    // Brand Header
-    Row(
+    // Crimson Brand Header
+    Box(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 4.dp, vertical = 4.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(10.dp)
+        .background(AdminV2CyanDeep)
+        .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
-      Box(
-        modifier = Modifier
-          .size(40.dp)
-          .shadow(4.dp, RoundedCornerShape(12.dp), spotColor = AdminV2Cyan.copy(alpha = 0.35f))
-          .clip(RoundedCornerShape(12.dp))
-          .background(
-            Brush.linearGradient(listOf(AdminV2Cyan, AdminV2CyanDeep))
-          )
-          .border(1.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(12.dp)),
-        contentAlignment = Alignment.Center
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
       ) {
-        Text(
-          text = "S",
-          fontSize = 18.sp,
-          fontWeight = FontWeight.Black,
-          color = Color.White
-        )
-      }
-      Column(modifier = Modifier.weight(1f)) {
-        Text(
-          text = "SAJGOJ FASHION",
-          fontSize = 13.5.sp,
-          fontWeight = FontWeight.Black,
-          color = AdminInkPrimary,
-          letterSpacing = 0.6.sp,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis
-        )
-        Text(
-          text = "অ্যাডমিন প্যানেল V2",
-          fontSize = 10.5.sp,
-          fontWeight = FontWeight.Bold,
-          color = AdminV2CyanDeep
-        )
+        Box(
+          modifier = Modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color.White.copy(alpha = 0.16f))
+            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(10.dp)),
+          contentAlignment = Alignment.Center
+        ) {
+          Icon(
+            imageVector = Icons.Default.Checkroom,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(21.dp)
+          )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            text = "SAJGOJ FASHION",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Black,
+            color = Color.White,
+            letterSpacing = 0.5.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
+          Text(
+            text = "অ্যাডমিন কন্ট্রোল প্যানেল",
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Medium,
+            color = Color.White.copy(alpha = 0.88f)
+          )
+        }
       }
     }
-
-    Spacer(modifier = Modifier.height(14.dp))
-    HorizontalDivider(color = AdminCardBorderSoft)
-    Spacer(modifier = Modifier.height(12.dp))
 
     Column(
       modifier = Modifier
         .weight(1f)
-        .verticalScroll(rememberScrollState()),
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 12.dp, vertical = 12.dp),
       verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
       Text(
         text = "OVERVIEW",
         fontSize = 10.sp,
         fontWeight = FontWeight.ExtraBold,
-        color = AdminV2CyanDeep,
+        color = AdminInkMuted,
         letterSpacing = 1.sp,
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
       )
@@ -191,7 +196,7 @@ fun AdminV2SidebarContent(
         text = "MANAGEMENT",
         fontSize = 10.sp,
         fontWeight = FontWeight.ExtraBold,
-        color = AdminV2CyanDeep,
+        color = AdminInkMuted,
         letterSpacing = 1.sp,
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
       )
@@ -215,28 +220,24 @@ fun AdminV2SidebarContent(
     }
 
     HorizontalDivider(color = AdminCardBorderSoft)
-    Spacer(modifier = Modifier.height(10.dp))
 
-    // Admin Profile Pill + Logout on Bright White Surface
+    // Admin Profile Footer + Logout
     Surface(
-      shape = RoundedCornerShape(14.dp),
-      color = Color.White,
-      border = BorderStroke(1.dp, AdminCardBorderWarm),
-      shadowElevation = 2.dp,
+      color = AdminV2IceSurface,
       modifier = Modifier.fillMaxWidth()
     ) {
       Row(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(horizontal = 10.dp, vertical = 9.dp),
+          .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp)
       ) {
         Box(
           modifier = Modifier
-            .size(34.dp)
+            .size(36.dp)
             .clip(CircleShape)
-            .background(Brush.linearGradient(listOf(AdminV2Cyan, AdminV2CyanDeep))),
+            .background(AdminV2CyanDeep),
           contentAlignment = Alignment.Center
         ) {
           Text(
@@ -267,12 +268,12 @@ fun AdminV2SidebarContent(
           modifier = Modifier
             .size(48.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFFFEF2F2))
+            .background(AdminV2SkySoft)
         ) {
           Icon(
             imageVector = Icons.AutoMirrored.Filled.ExitToApp,
             contentDescription = "লগআউট",
-            tint = AdminV2Rose,
+            tint = AdminV2CyanDeep,
             modifier = Modifier.size(18.dp)
           )
         }
@@ -288,37 +289,14 @@ private fun AdminV2SidebarNavItem(
   badgeCount: Int?,
   onClick: () -> Unit
 ) {
-  val shape = RoundedCornerShape(14.dp)
+  val shape = RoundedCornerShape(12.dp)
   Row(
     modifier = Modifier
       .fillMaxWidth()
       .heightIn(min = 48.dp)
-      .then(
-        if (selected) {
-          Modifier.shadow(4.dp, shape, spotColor = AdminV2CyanDeep.copy(alpha = 0.25f))
-        } else {
-          Modifier
-        }
-      )
       .clip(shape)
-      .then(
-        if (selected) {
-          Modifier
-            .background(
-              Brush.horizontalGradient(
-                listOf(
-                  AdminV2CyanDeep,
-                  AdminV2Cyan
-                )
-              )
-            )
-            .border(1.dp, Color.White.copy(alpha = 0.55f), shape)
-        } else {
-          Modifier
-            .background(Color.White.copy(alpha = 0.72f))
-            .border(1.dp, AdminCardBorderSoft, shape)
-        }
-      )
+      .background(if (selected) AdminV2CyanDeep else Color.White)
+      .border(1.dp, if (selected) AdminV2CyanDeep else AdminCardBorderSoft, shape)
       .clickable(onClick = onClick)
       .padding(horizontal = 12.dp, vertical = 10.dp)
       .testTag("admin_sidebar_${tab.name}"),
@@ -344,16 +322,16 @@ private fun AdminV2SidebarNavItem(
       Surface(
         shape = RoundedCornerShape(8.dp),
         color = when {
-          tab == AdminTab.ORDERS || tab == AdminTab.SUPPORT_CHAT -> AdminV2Rose
-          selected -> Color.White.copy(alpha = 0.24f)
-          else -> AdminV2SkySoft
+          selected -> Color.White.copy(alpha = 0.22f)
+          tab == AdminTab.ORDERS || tab == AdminTab.SUPPORT_CHAT -> AdminV2SkySoft
+          else -> AdminV2IceSurface
         }
       ) {
         Text(
           text = badgeCount.toString(),
           fontSize = 10.sp,
           fontWeight = FontWeight.ExtraBold,
-          color = if (tab == AdminTab.ORDERS || tab == AdminTab.SUPPORT_CHAT || selected) Color.White else AdminV2CyanDeep,
+          color = if (selected) Color.White else AdminV2CyanDeep,
           modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
         )
       }
@@ -370,12 +348,14 @@ fun AdminV2TopBar(
   onOpenDrawer: () -> Unit,
   onOpenQrScanner: () -> Unit = {},
   onLogout: () -> Unit,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  pendingOrdersCount: Int = 0,
+  onNotificationsClick: () -> Unit = {}
 ) {
   Box(
     modifier = modifier
       .fillMaxWidth()
-      .background(adminRoyalGlossBrush())
+      .background(AdminV2CyanDeep)
       .padding(horizontal = 12.dp, vertical = 10.dp)
   ) {
     Row(
@@ -385,53 +365,40 @@ fun AdminV2TopBar(
     ) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.weight(1f)
       ) {
-        if (showMenuButton) {
-          IconButton(
-            onClick = onOpenDrawer,
-            modifier = Modifier
-              .size(48.dp)
-              .clip(RoundedCornerShape(13.dp))
-              .background(Color.White.copy(alpha = 0.24f))
-              .border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(13.dp))
-              .testTag("admin_drawer_toggle")
-          ) {
-            Icon(
-              imageVector = Icons.Default.Menu,
-              contentDescription = "মেনু খুলুন",
-              tint = Color.White,
-              modifier = Modifier.size(21.dp)
-            )
-          }
-        } else {
-          Box(
-            modifier = Modifier
-              .size(40.dp)
-              .clip(RoundedCornerShape(12.dp))
-              .background(Color.White.copy(alpha = 0.25f))
-              .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center
-          ) {
-            Text(text = "S", fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color.White)
-          }
+        Box(
+          modifier = Modifier
+            .size(38.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color.White.copy(alpha = 0.16f))
+            .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(10.dp)),
+          contentAlignment = Alignment.Center
+        ) {
+          Icon(
+            imageVector = Icons.Default.Checkroom,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(20.dp)
+          )
         }
 
         Column(modifier = Modifier.weight(1f)) {
           Text(
-            text = "সাজগোজ অ্যাডমিন কন্ট্রোল",
-            fontSize = 15.sp,
+            text = "SAJGOJ FASHION",
+            fontSize = 15.5.sp,
             fontWeight = FontWeight.Black,
             color = Color.White,
+            letterSpacing = 0.5.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
           )
           Text(
-            text = "$productsCount পণ্য • $ordersCount অর্ডার • $activeBlocksCount ব্লক সক্রিয়",
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White.copy(alpha = 0.92f),
+            text = "$productsCount পণ্য • $ordersCount অর্ডার • $activeBlocksCount ব্লক",
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium,
+            color = Color.White.copy(alpha = 0.86f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
           )
@@ -440,69 +407,141 @@ fun AdminV2TopBar(
 
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
       ) {
-        Surface(
-          shape = RoundedCornerShape(13.dp),
-          color = Color.White,
-          border = BorderStroke(1.dp, Color.White),
-          shadowElevation = 2.dp,
+        IconButton(
+          onClick = onOpenQrScanner,
           modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .clickable(onClick = onOpenQrScanner)
+            .size(48.dp)
             .testTag("admin_topbar_qr_scanner_button")
         ) {
-          Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+          Icon(
+            imageVector = Icons.Default.QrCodeScanner,
+            contentDescription = "QR ও বারকোড স্ক্যানার খুলুন",
+            tint = Color.White,
+            modifier = Modifier.size(21.dp)
+          )
+        }
+
+        Box {
+          IconButton(
+            onClick = onNotificationsClick,
+            modifier = Modifier
+              .size(48.dp)
+              .testTag("admin_topbar_notifications_button")
           ) {
             Icon(
-              imageVector = Icons.Default.QrCodeScanner,
-              contentDescription = "QR ও বারকোড স্ক্যানার খুলুন",
-              tint = AdminV2CyanDeep,
-              modifier = Modifier.size(17.dp)
+              imageVector = Icons.Default.Notifications,
+              contentDescription = "পেন্ডিং অর্ডার নোটিফিকেশন",
+              tint = Color.White,
+              modifier = Modifier.size(22.dp)
             )
-            Text(
-              text = "QR",
-              fontSize = 11.5.sp,
-              fontWeight = FontWeight.ExtraBold,
-              color = AdminV2CyanDeep,
-              maxLines = 1
+          }
+          if (pendingOrdersCount > 0) {
+            Box(
+              modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 10.dp, end = 10.dp)
+                .size(9.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFFCA5A5))
+                .border(1.5.dp, AdminV2CyanDeep, CircleShape)
             )
           }
         }
 
-        Surface(
-          shape = RoundedCornerShape(13.dp),
-          color = Color.White.copy(alpha = 0.24f),
-          border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f)),
-          modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .clickable(onClick = onLogout)
-            .testTag("admin_logout_button")
-        ) {
-          Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        if (showMenuButton) {
+          IconButton(
+            onClick = onOpenDrawer,
+            modifier = Modifier
+              .size(48.dp)
+              .testTag("admin_drawer_toggle")
+          ) {
+            Icon(
+              imageVector = Icons.Default.Menu,
+              contentDescription = "মেনু খুলুন",
+              tint = Color.White,
+              modifier = Modifier.size(24.dp)
+            )
+          }
+        } else {
+          IconButton(
+            onClick = onLogout,
+            modifier = Modifier
+              .size(48.dp)
+              .testTag("admin_logout_button")
           ) {
             Icon(
               imageVector = Icons.Default.PowerSettingsNew,
               contentDescription = "অ্যাডমিন থেকে লগআউট করুন",
               tint = Color.White,
-              modifier = Modifier.size(16.dp)
-            )
-            Text(
-              text = "লগআউট",
-              fontSize = 11.5.sp,
-              fontWeight = FontWeight.ExtraBold,
-              color = Color.White,
-              maxLines = 1
+              modifier = Modifier.size(21.dp)
             )
           }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+fun AdminBottomNavBar(
+  selectedKey: String,
+  onSelectKey: (String) -> Unit,
+  modifier: Modifier = Modifier
+) {
+  val items = listOf(
+    Triple("DASHBOARD", "ড্যাশবোর্ড", Icons.Filled.Home to Icons.Outlined.Home),
+    Triple("PRODUCTS", "প্রোডাক্টস", Icons.Filled.Inventory2 to Icons.Outlined.Inventory2),
+    Triple("ORDERS", "অর্ডারস", Icons.Filled.ReceiptLong to Icons.Outlined.ReceiptLong),
+    Triple("POS", "POS", Icons.Filled.PointOfSale to Icons.Outlined.PointOfSale)
+  )
+
+  Surface(
+    color = Color.White,
+    shadowElevation = 8.dp,
+    border = BorderStroke(1.dp, AdminCardBorderSoft),
+    modifier = modifier
+      .fillMaxWidth()
+      .testTag("admin_bottom_nav_bar")
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .navigationBarsPadding()
+        .padding(horizontal = 4.dp, vertical = 4.dp),
+      horizontalArrangement = Arrangement.SpaceEvenly,
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      items.forEach { (key, label, iconPair) ->
+        val selected = selectedKey == key
+        Column(
+          modifier = Modifier
+            .weight(1f)
+            .heightIn(min = 54.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onSelectKey(key) }
+            .padding(vertical = 6.dp)
+            .testTag("admin_bottom_nav_$key"),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.Center
+        ) {
+          Icon(
+            imageVector = if (selected) iconPair.first else iconPair.second,
+            contentDescription = label,
+            tint = if (selected) AdminV2CyanDeep else AdminInkMuted,
+            modifier = Modifier.size(22.dp)
+          )
+          Spacer(modifier = Modifier.height(2.dp))
+          Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+            color = if (selected) AdminV2CyanDeep else AdminInkMuted,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+          )
         }
       }
     }
