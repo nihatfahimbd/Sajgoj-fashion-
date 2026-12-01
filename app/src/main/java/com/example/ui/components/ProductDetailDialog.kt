@@ -1090,6 +1090,18 @@ fun ProductDetailDialog(
               }
             }
           }
+
+          // ------------------------------------------
+          // PER-PRODUCT CUSTOM SIZE CHART (Only when Tick Mark is checked)
+          // ------------------------------------------
+          if (product.sizeChart.enabled) {
+            Spacer(modifier = Modifier.height(12.dp))
+            SizeChartVisualCard(
+              sizeChart = product.sizeChart,
+              fallbackProductImage = product.imageUrl,
+              modifier = Modifier.testTag("product_detail_size_chart_card")
+            )
+          }
               }
 
               "quantity" -> {

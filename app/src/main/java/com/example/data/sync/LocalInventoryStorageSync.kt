@@ -276,7 +276,8 @@ class LocalInventoryStorageSync(
               variations = jsonArrayToVariations(o.optJSONArray("variations")),
               variantImages = jsonObjectToStringMap(o.optJSONObject("variantImages")),
               variantOrder = jsonArrayToStrings(o.optJSONArray("variantOrder")).ifEmpty { listOf("Size", "Color Family") },
-              variantImageType = o.optString("variantImageType", "Color Family")
+              variantImageType = o.optString("variantImageType", "Color Family"),
+              sizeChart = com.example.data.model.ProductSizeChartHelper.fromJsonObject(o.optJSONObject("sizeChart"))
             )
           )
         }
@@ -471,6 +472,7 @@ class LocalInventoryStorageSync(
         put("variantImages", stringMapToJsonObject(p.variantImages))
         put("variantOrder", JSONArray(p.variantOrder))
         put("variantImageType", p.variantImageType)
+        put("sizeChart", com.example.data.model.ProductSizeChartHelper.toJsonObject(p.sizeChart))
       }
       arr.put(o)
     }

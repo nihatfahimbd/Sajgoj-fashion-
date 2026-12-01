@@ -63,7 +63,8 @@ data class Product(
   val variations: List<ProductVariation> = emptyList(),
   val variantImages: Map<String, String> = emptyMap(),
   val variantOrder: List<String> = listOf("Size", "Color Family"),
-  val variantImageType: String = "Color Family"
+  val variantImageType: String = "Color Family",
+  val sizeChart: ProductSizeChart = ProductSizeChart()
 )
 
 object ProductDiscountHelper {
@@ -587,7 +588,8 @@ data class StoreConfig(
   val shippingInfo: ShippingInfoConfig = ShippingInfoConfig(),
   val b2g1: B2G1Config = B2G1Config(),
   val offerPage: OfferPageConfig = OfferPageConfig(),
-  val pageConfig: PageConfiguration = PageConfiguration()
+  val pageConfig: PageConfiguration = PageConfiguration(),
+  val sizeChartLibrary: SizeChartLibraryConfig = SizeChartLibraryConfig()
 )
 
 data class CourierConfig(
@@ -782,4 +784,283 @@ data class OrderStatusNotification(
   val read: Boolean = false,
   val createdAtMs: Long = System.currentTimeMillis()
 )
+
+data class SizeChartCategoryTab(
+  val id: String = "",
+  val label: String = ""
+)
+
+data class SizeChartTemplatePreset(
+  val id: String = "",
+  val categoryKey: String = "mens",
+  val label: String = "",
+  val title: String = "",
+  val tableTitle: String = "সাইজ চার্ট (ইঞ্চি)",
+  val themeColor: String = "forest_gold",
+  val columns: List<String> = emptyList(),
+  val rows: List<List<String>> = emptyList(),
+  val note: String = ""
+)
+
+data class SizeChartLibraryConfig(
+  val customTabs: List<SizeChartCategoryTab> = emptyList(),
+  val customTemplates: List<SizeChartTemplatePreset> = emptyList()
+)
+
+data class ProductSizeChart(
+  val enabled: Boolean = false,
+  val mode: String = "template", // "template" or "upload"
+  val categoryKey: String = "mens",
+  val templateId: String = "mens_shirt",
+  val title: String = "মেন্স শার্ট সাইজ চার্ট",
+  val tableTitle: String = "সাইজ চার্ট (ইঞ্চি)",
+  val themeColor: String = "forest_gold",
+  val columns: List<String> = listOf("সাইজ", "চেস্ট (বুক)", "শোল্ডার", "লেংথ (দৈর্ঘ্য)", "স্লিভ (হাতা)"),
+  val rows: List<List<String>> = listOf(
+    listOf("S", "38", "16.5", "27", "24.5"),
+    listOf("M", "40", "17", "28", "25"),
+    listOf("L", "42", "17.5", "29", "25.5"),
+    listOf("XL", "44", "18", "30", "26"),
+    listOf("XXL", "46", "18.5", "31", "26.5")
+  ),
+  val note: String = "চেস্ট – বুকের সবচেয়ে প্রশস্ত অংশ, শোল্ডার – কাঁধ থেকে কাঁধ, লেংথ – কলার থেকে নিচের প্রান্ত পর্যন্ত, স্লিভ – কাঁধ থেকে হাতার শেষ পর্যন্ত",
+  val imageUrl: String = "",
+  val uploadedChartUrl: String = ""
+)
+
+object ProductSizeChartHelper {
+  private val validThemes = setOf("forest_gold", "maroon_gold", "navy_gold", "plum_gold", "charcoal_gold")
+
+  private fun parseRowsFromAny(raw: Any?, colCount: Int): List<List<String>> {
+    val list = raw as? List<*> ?: return emptyList()
+    return list.mapNotNull { rowRaw ->
+      val cellsRaw: List<*>? = when (rowRaw) {
+        is List<*> -> rowRaw
+        is Map<*, *> -> rowRaw["cells"] as? List<*>
+        else -> null
+      }
+      if (cellsRaw == null) {
+        null
+      } else {
+        val clean = cellsRaw.map { it?.toString() ?: "" }.toMutableList()
+        while (clean.size < colCount) clean.add("")
+        clean.take(colCount.coerceAtLeast(1))
+      }
+    }
+  }
+
+  private fun parseRowsFromJson(arr: org.json.JSONArray?, colCount: Int): List<List<String>> {
+    if (arr == null) return emptyList()
+    return buildList {
+      for (i in 0 until arr.length()) {
+        val item = arr.opt(i)
+        val rowArr: org.json.JSONArray? = when (item) {
+          is org.json.JSONArray -> item
+          is org.json.JSONObject -> item.optJSONArray("cells")
+          else -> null
+        }
+        if (rowArr != null) {
+          val cells = MutableList(0) { "" }
+          for (j in 0 until rowArr.length()) {
+            cells.add(rowArr.optString(j, ""))
+          }
+          while (cells.size < colCount) cells.add("")
+          add(cells.take(colCount.coerceAtLeast(1)))
+        }
+      }
+    }
+  }
+
+  fun fromAny(raw: Any?): ProductSizeChart {
+    val def = ProductSizeChart()
+    val map = raw as? Map<*, *> ?: return def
+    val cols = (map["columns"] as? List<*>)
+      ?.map { it?.toString() ?: "" }
+      ?.ifEmpty { null }
+      ?: def.columns
+    val rows = parseRowsFromAny(map["rows"], cols.size).ifEmpty { def.rows }
+    val rawTheme = map["themeColor"]?.toString() ?: def.themeColor
+    return ProductSizeChart(
+      enabled = when (val en = map["enabled"]) {
+        is Boolean -> en
+        is String -> en.equals("true", ignoreCase = true)
+        else -> false
+      },
+      mode = if (map["mode"]?.toString() == "upload") "upload" else "template",
+      categoryKey = map["categoryKey"]?.toString()?.ifBlank { def.categoryKey } ?: def.categoryKey,
+      templateId = map["templateId"]?.toString()?.ifBlank { def.templateId } ?: def.templateId,
+      title = map["title"]?.toString() ?: def.title,
+      tableTitle = map["tableTitle"]?.toString() ?: def.tableTitle,
+      themeColor = if (rawTheme in validThemes) rawTheme else def.themeColor,
+      columns = cols,
+      rows = rows,
+      note = map["note"]?.toString() ?: def.note,
+      imageUrl = map["imageUrl"]?.toString() ?: "",
+      uploadedChartUrl = map["uploadedChartUrl"]?.toString() ?: ""
+    )
+  }
+
+  fun toFirestoreMap(sc: ProductSizeChart): Map<String, Any> {
+    val cols = sc.columns.ifEmpty { ProductSizeChart().columns }
+    val safeRows = sc.rows.map { r ->
+      val padded = r.toMutableList()
+      while (padded.size < cols.size) padded.add("")
+      mapOf("cells" to padded.take(cols.size))
+    }
+    return mapOf(
+      "enabled" to sc.enabled,
+      "mode" to if (sc.mode == "upload") "upload" else "template",
+      "categoryKey" to sc.categoryKey,
+      "templateId" to sc.templateId,
+      "title" to sc.title,
+      "tableTitle" to sc.tableTitle,
+      "themeColor" to if (sc.themeColor in validThemes) sc.themeColor else "forest_gold",
+      "columns" to cols,
+      "rows" to safeRows,
+      "note" to sc.note,
+      "imageUrl" to sc.imageUrl,
+      "uploadedChartUrl" to sc.uploadedChartUrl
+    )
+  }
+
+  fun fromJsonObject(obj: org.json.JSONObject?): ProductSizeChart {
+    val def = ProductSizeChart()
+    if (obj == null) return def
+    val colsArr = obj.optJSONArray("columns")
+    val cols = buildList {
+      if (colsArr != null) {
+        for (i in 0 until colsArr.length()) {
+          add(colsArr.optString(i, ""))
+        }
+      }
+    }.ifEmpty { def.columns }
+    val rows = parseRowsFromJson(obj.optJSONArray("rows"), cols.size).ifEmpty { def.rows }
+    val rawTheme = obj.optString("themeColor", def.themeColor)
+    return ProductSizeChart(
+      enabled = obj.optBoolean("enabled", false),
+      mode = if (obj.optString("mode", "template") == "upload") "upload" else "template",
+      categoryKey = obj.optString("categoryKey", def.categoryKey).ifBlank { def.categoryKey },
+      templateId = obj.optString("templateId", def.templateId).ifBlank { def.templateId },
+      title = obj.optString("title", def.title),
+      tableTitle = obj.optString("tableTitle", def.tableTitle),
+      themeColor = if (rawTheme in validThemes) rawTheme else def.themeColor,
+      columns = cols,
+      rows = rows,
+      note = obj.optString("note", def.note),
+      imageUrl = obj.optString("imageUrl", ""),
+      uploadedChartUrl = obj.optString("uploadedChartUrl", "")
+    )
+  }
+
+  fun toJsonObject(sc: ProductSizeChart): org.json.JSONObject {
+    val cols = sc.columns.ifEmpty { ProductSizeChart().columns }
+    val rowsArr = org.json.JSONArray()
+    sc.rows.forEach { r ->
+      val padded = r.toMutableList()
+      while (padded.size < cols.size) padded.add("")
+      rowsArr.put(org.json.JSONArray(padded.take(cols.size)))
+    }
+    return org.json.JSONObject().apply {
+      put("enabled", sc.enabled)
+      put("mode", if (sc.mode == "upload") "upload" else "template")
+      put("categoryKey", sc.categoryKey)
+      put("templateId", sc.templateId)
+      put("title", sc.title)
+      put("tableTitle", sc.tableTitle)
+      put("themeColor", if (sc.themeColor in validThemes) sc.themeColor else "forest_gold")
+      put("columns", org.json.JSONArray(cols))
+      put("rows", rowsArr)
+      put("note", sc.note)
+      put("imageUrl", sc.imageUrl)
+      put("uploadedChartUrl", sc.uploadedChartUrl)
+    }
+  }
+
+  fun libraryFromJsonObject(obj: org.json.JSONObject?): SizeChartLibraryConfig {
+    if (obj == null) return SizeChartLibraryConfig()
+    val tabsArr = obj.optJSONArray("customTabs")
+    val tabs = buildList {
+      if (tabsArr != null) {
+        for (i in 0 until tabsArr.length()) {
+          val t = tabsArr.optJSONObject(i) ?: continue
+          val id = t.optString("id", "").trim()
+          val label = t.optString("label", "").trim()
+          if (id.isNotBlank() && label.isNotBlank()) {
+            add(SizeChartCategoryTab(id = id, label = label))
+          }
+        }
+      }
+    }
+    val tplArr = obj.optJSONArray("customTemplates")
+    val tpls = buildList {
+      if (tplArr != null) {
+        for (i in 0 until tplArr.length()) {
+          val t = tplArr.optJSONObject(i) ?: continue
+          val id = t.optString("id", "").trim()
+          val label = t.optString("label", "").trim()
+          if (id.isBlank() || label.isBlank()) continue
+          val colsArr = t.optJSONArray("columns")
+          val cols = buildList {
+            if (colsArr != null) {
+              for (j in 0 until colsArr.length()) add(colsArr.optString(j, ""))
+            }
+          }.ifEmpty { listOf("সাইজ", "মাপ") }
+          val rows = parseRowsFromJson(t.optJSONArray("rows"), cols.size)
+          val rawTheme = t.optString("themeColor", "forest_gold")
+          add(
+            SizeChartTemplatePreset(
+              id = id,
+              categoryKey = t.optString("categoryKey", "mens").ifBlank { "mens" },
+              label = label,
+              title = t.optString("title", label),
+              tableTitle = t.optString("tableTitle", "সাইজ চার্ট (ইঞ্চি)"),
+              themeColor = if (rawTheme in validThemes) rawTheme else "forest_gold",
+              columns = cols,
+              rows = rows,
+              note = t.optString("note", "")
+            )
+          )
+        }
+      }
+    }
+    return SizeChartLibraryConfig(customTabs = tabs, customTemplates = tpls)
+  }
+
+  fun libraryToJsonObject(lib: SizeChartLibraryConfig): org.json.JSONObject {
+    val tabsArr = org.json.JSONArray()
+    lib.customTabs.forEach { t ->
+      if (t.id.isNotBlank() && t.label.isNotBlank()) {
+        tabsArr.put(org.json.JSONObject().apply {
+          put("id", t.id)
+          put("label", t.label)
+        })
+      }
+    }
+    val tplArr = org.json.JSONArray()
+    lib.customTemplates.forEach { tpl ->
+      val cols = tpl.columns.ifEmpty { listOf("সাইজ", "মাপ") }
+      val rowsArr = org.json.JSONArray()
+      tpl.rows.forEach { r ->
+        val padded = r.toMutableList()
+        while (padded.size < cols.size) padded.add("")
+        rowsArr.put(org.json.JSONArray(padded.take(cols.size)))
+      }
+      tplArr.put(org.json.JSONObject().apply {
+        put("id", tpl.id)
+        put("categoryKey", tpl.categoryKey)
+        put("label", tpl.label)
+        put("title", tpl.title)
+        put("tableTitle", tpl.tableTitle)
+        put("themeColor", if (tpl.themeColor in validThemes) tpl.themeColor else "forest_gold")
+        put("columns", org.json.JSONArray(cols))
+        put("rows", rowsArr)
+        put("note", tpl.note)
+      })
+    }
+    return org.json.JSONObject().apply {
+      put("customTabs", tabsArr)
+      put("customTemplates", tplArr)
+    }
+  }
+}
 

@@ -872,6 +872,7 @@ fun AdminDashboardScreen(
         onUpdateStoreConfig(nextCfg)
         onShowToast("AI বিবরণ ও কনটেন্ট সেটিংস সংরক্ষিত হয়েছে!")
       },
+      onUpdateStoreConfig = onUpdateStoreConfig,
       onDismiss = {
         showProductDialog = false
         editingProduct = null

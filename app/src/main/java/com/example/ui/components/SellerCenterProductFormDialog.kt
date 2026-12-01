@@ -48,6 +48,8 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -120,7 +122,8 @@ private enum class SellerSubEditor {
   SHIPPING,
   WARRANTY,
   DESCRIPTION,
-  HIGHLIGHTS
+  HIGHLIGHTS,
+  SIZE_CHART
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -130,6 +133,7 @@ fun SellerCenterProductFormDialog(
   categories: List<Category>,
   storeConfig: StoreConfig = StoreConfig(),
   onUpdateAddProductConfig: ((AddProductPageConfig) -> Unit)? = null,
+  onUpdateStoreConfig: ((StoreConfig) -> Unit)? = null,
   onDismiss: () -> Unit,
   onSave: (Product) -> Unit
 ) {
@@ -205,6 +209,12 @@ fun SellerCenterProductFormDialog(
   var isB2G1 by remember(product) { mutableStateOf(product?.isB2G1 ?: false) }
   var enabledForWeb by remember(product) { mutableStateOf(product?.enabledForWeb ?: true) }
   var enabledForPos by remember(product) { mutableStateOf(product?.enabledForPos ?: true) }
+  var sizeChart by remember(product) {
+    mutableStateOf(product?.sizeChart ?: com.example.data.model.ProductSizeChart())
+  }
+  var sizeChartLibrary by remember(storeConfig.sizeChartLibrary) {
+    mutableStateOf(storeConfig.sizeChartLibrary)
+  }
 
   // 8-11. Price, Stock, Availability, Special Price & Periods
   var priceStr by remember(product) {
@@ -399,7 +409,8 @@ fun SellerCenterProductFormDialog(
       variations = variations,
       variantImages = variantImages,
       variantOrder = variantOrder,
-      variantImageType = variantImageType
+      variantImageType = variantImageType,
+      sizeChart = sizeChart
     )
     onSave(built)
   }
@@ -873,6 +884,74 @@ fun SellerCenterProductFormDialog(
                 activeSubEditor = SellerSubEditor.VARIANTS
               }
             )
+          }
+
+          // =========================================================
+          // CARD 3B: Add Size Chart (directly after Variants)
+          // =========================================================
+          SellerCard(color = blkBg, shape = cardShape, border = cardBorderStroke) {
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .clickable { activeSubEditor = SellerSubEditor.SIZE_CHART }
+                .padding(horizontal = 10.dp, vertical = 10.dp)
+                .testTag("product_form_size_chart_button"),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              Checkbox(
+                checked = sizeChart.enabled,
+                onCheckedChange = { checked ->
+                  sizeChart = sizeChart.copy(enabled = checked)
+                },
+                colors = CheckboxDefaults.colors(
+                  checkedColor = Color(0xFF11422C),
+                  uncheckedColor = SellerMutedInk
+                ),
+                modifier = Modifier.testTag("product_form_size_chart_checkbox")
+              )
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = "📏 Add Size Chart",
+                  fontFamily = apFont,
+                  fontSize = ap.labelSize.coerceIn(10, 22).sp,
+                  fontWeight = FontWeight.Bold,
+                  color = labelCol
+                )
+                Text(
+                  text = when {
+                    sizeChart.enabled && sizeChart.mode == "upload" ->
+                      "Show হচ্ছে: আপলোড করা ছবি"
+                    sizeChart.enabled ->
+                      "Show হচ্ছে: ${sizeChart.title.ifBlank { "Custom Size Chart" }}"
+                    else ->
+                      "টিক দেওয়া থাকলে প্রোডাক্ট পেজে সাইজ চার্ট দেখাবে"
+                  },
+                  fontSize = 11.sp,
+                  fontWeight = FontWeight.Medium,
+                  color = if (sizeChart.enabled) Color(0xFF15803D) else subCol,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
+                )
+              }
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+              ) {
+                Text(
+                  text = if (sizeChart.enabled) "Active ✓" else "সেট করুন",
+                  fontSize = 12.sp,
+                  fontWeight = FontWeight.Bold,
+                  color = if (sizeChart.enabled) Color(0xFF15803D) else accentCol
+                )
+                Icon(
+                  imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                  contentDescription = "Open Add Size Chart",
+                  tint = SellerMutedInk,
+                  modifier = Modifier.size(18.dp)
+                )
+              }
+            }
           }
 
           // =========================================================
@@ -2109,6 +2188,23 @@ fun SellerCenterProductFormDialog(
           Text("Save Highlights", fontWeight = FontWeight.Bold)
         }
       }
+    }
+
+    SellerSubEditor.SIZE_CHART -> {
+      SizeChartBuilderDialog(
+        initialSizeChart = sizeChart,
+        fallbackProductImage = imageList.firstOrNull().orEmpty(),
+        library = sizeChartLibrary,
+        onSaveLibrary = { nextLib, _ ->
+          sizeChartLibrary = nextLib
+          onUpdateStoreConfig?.invoke(storeConfig.copy(sizeChartLibrary = nextLib))
+        },
+        onDismiss = { activeSubEditor = SellerSubEditor.NONE },
+        onDone = { updatedChart ->
+          sizeChart = updatedChart
+          activeSubEditor = SellerSubEditor.NONE
+        }
+      )
     }
 
     SellerSubEditor.NONE -> Unit

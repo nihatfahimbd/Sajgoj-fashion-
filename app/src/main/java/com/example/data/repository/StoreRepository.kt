@@ -945,7 +945,8 @@ class StoreRepository(private val context: Context) {
                   }?.toMap() ?: emptyMap(),
                 variantOrder = (doc.get("variantOrder") as? List<*>)?.mapNotNull { it?.toString()?.trim()?.takeIf { s -> s.isNotEmpty() } }?.ifEmpty { listOf("Size", "Color Family") }
                   ?: listOf("Size", "Color Family"),
-                variantImageType = doc.getString("variantImageType") ?: "Color Family"
+                variantImageType = doc.getString("variantImageType") ?: "Color Family",
+                sizeChart = com.example.data.model.ProductSizeChartHelper.fromAny(doc.get("sizeChart"))
               )
             } catch (e: Exception) {
               inventorySyncService.recordSyncError(
@@ -2154,6 +2155,7 @@ class StoreRepository(private val context: Context) {
             "variantImages" to stamped.variantImages,
             "variantOrder" to stamped.variantOrder,
             "variantImageType" to stamped.variantImageType,
+            "sizeChart" to com.example.data.model.ProductSizeChartHelper.toFirestoreMap(stamped.sizeChart),
             "updatedAt" to FieldValue.serverTimestamp()
           )
         )?.addOnFailureListener { e ->
@@ -2248,6 +2250,7 @@ class StoreRepository(private val context: Context) {
             "variantImages" to stamped.variantImages,
             "variantOrder" to stamped.variantOrder,
             "variantImageType" to stamped.variantImageType,
+            "sizeChart" to com.example.data.model.ProductSizeChartHelper.toFirestoreMap(stamped.sizeChart),
             "updatedAt" to FieldValue.serverTimestamp()
           ),
           SetOptions.merge()
@@ -2586,6 +2589,7 @@ class StoreRepository(private val context: Context) {
         defOffer
       }
       val pageConfig = com.example.data.model.PageConfigJson.fromJsonObject(o.optJSONObject("pageConfig"))
+      val sizeChartLibrary = com.example.data.model.ProductSizeChartHelper.libraryFromJsonObject(o.optJSONObject("sizeChartLibrary"))
       StoreConfig(
         storeName = o.optString("storeName", defCfg.storeName),
         tagline = o.optString("tagline", defCfg.tagline),
@@ -2612,7 +2616,8 @@ class StoreRepository(private val context: Context) {
         shippingInfo = shippingInfo,
         b2g1 = b2g1,
         offerPage = offerPage,
-        pageConfig = pageConfig
+        pageConfig = pageConfig,
+        sizeChartLibrary = sizeChartLibrary
       )
     } catch (_: Exception) {
       StoreConfig()
@@ -2765,6 +2770,7 @@ class StoreRepository(private val context: Context) {
       put("b2g1", b2g1Obj)
       put("offerPage", offerPageObj)
       put("pageConfig", com.example.data.model.PageConfigJson.toJsonObject(config.pageConfig))
+      put("sizeChartLibrary", com.example.data.model.ProductSizeChartHelper.libraryToJsonObject(config.sizeChartLibrary))
     }
     prefs.edit().putString("sajgoj_store_config", root.toString()).apply()
   }

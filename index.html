@@ -1207,6 +1207,460 @@
       return items;
     };
 
+    const SIZE_CHART_THEMES = {
+      forest_gold: {
+        id: "forest_gold",
+        label: "সবুজ ও সোনালী (Default)",
+        primary: "#11422C",
+        primaryDark: "#0A2B1C",
+        gold: "#C59B43",
+        goldLight: "#E6C97A",
+        bgStart: "#FCF8EF",
+        bgEnd: "#F2E6CE",
+        cardInner: "#FCF8EC",
+        rowLight: "#FCF9F2",
+        rowAlt: "#F3E4C6",
+        bannerStart: "#F9F0DB",
+        bannerEnd: "#EEDCB6",
+        ink: "#231A10"
+      },
+      maroon_gold: {
+        id: "maroon_gold",
+        label: "মেরুন ও সোনালী",
+        primary: "#6D1325",
+        primaryDark: "#4B0A17",
+        gold: "#C89B3C",
+        goldLight: "#ECCD7E",
+        bgStart: "#FDF7F5",
+        bgEnd: "#F5E4DE",
+        cardInner: "#FDF8F6",
+        rowLight: "#FEFAF9",
+        rowAlt: "#F6E3DD",
+        bannerStart: "#FAEDE8",
+        bannerEnd: "#F1D8CF",
+        ink: "#2B1217"
+      },
+      navy_gold: {
+        id: "navy_gold",
+        label: "নেভি ব্লু ও সোনালী",
+        primary: "#122B4A",
+        primaryDark: "#0B1B30",
+        gold: "#C59B43",
+        goldLight: "#E5C878",
+        bgStart: "#F7F9FC",
+        bgEnd: "#E6ECF5",
+        cardInner: "#F9FBFE",
+        rowLight: "#FAFCFF",
+        rowAlt: "#E8EFF9",
+        bannerStart: "#EEF3FA",
+        bannerEnd: "#DCE6F4",
+        ink: "#132033"
+      },
+      plum_gold: {
+        id: "plum_gold",
+        label: "প্লাম ও সোনালী",
+        primary: "#581C56",
+        primaryDark: "#3B103A",
+        gold: "#D4AF37",
+        goldLight: "#EED57B",
+        bgStart: "#FCF7FC",
+        bgEnd: "#F3E4F2",
+        cardInner: "#FDF9FD",
+        rowLight: "#FEFAFE",
+        rowAlt: "#F4E4F2",
+        bannerStart: "#F8ECF7",
+        bannerEnd: "#EDD8EB",
+        ink: "#2A1229"
+      },
+      charcoal_gold: {
+        id: "charcoal_gold",
+        label: "চারকোল ও সোনালী",
+        primary: "#1F2937",
+        primaryDark: "#111827",
+        gold: "#D4AF37",
+        goldLight: "#F0D77B",
+        bgStart: "#FAF9F6",
+        bgEnd: "#ECE9E2",
+        cardInner: "#FCFBF9",
+        rowLight: "#FDFCF9",
+        rowAlt: "#EFECE3",
+        bannerStart: "#F5F2EA",
+        bannerEnd: "#E6E1D3",
+        ink: "#18181B"
+      }
+    };
+
+    const DEFAULT_SIZE_CHART_CATEGORIES = [
+      { id: "mens", label: "Mens" },
+      { id: "ladies", label: "Ladies" },
+      { id: "kids_boy", label: "Kids Boy" },
+      { id: "kids_girls", label: "Kids Girls" }
+    ];
+
+    const DEFAULT_SIZE_CHART_TEMPLATES = {
+      mens: [
+        {
+          id: "mens_ready",
+          label: "Ready Template",
+          title: "মেন্স সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "forest_gold",
+          columns: ["সাইজ", "চেস্ট (বুক)", "শোল্ডার", "লেংথ (দৈর্ঘ্য)", "স্লিভ (হাতা)"],
+          rows: [
+            ["S", "38", "16.5", "27", "24.5"],
+            ["M", "40", "17", "28", "25"],
+            ["L", "42", "17.5", "29", "25.5"],
+            ["XL", "44", "18", "30", "26"],
+            ["XXL", "46", "18.5", "31", "26.5"]
+          ],
+          note: "চেস্ট – বুকের সবচেয়ে প্রশস্ত অংশ, শোল্ডার – কাঁধ থেকে কাঁধ, লেংথ – কলার থেকে নিচের প্রান্ত পর্যন্ত, স্লিভ – কাঁধ থেকে হাতার শেষ পর্যন্ত"
+        },
+        {
+          id: "mens_shirt",
+          label: "Shirt",
+          title: "মেন্স শার্ট সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "forest_gold",
+          columns: ["সাইজ", "চেস্ট (বুক)", "শোল্ডার", "লেংথ (দৈর্ঘ্য)", "স্লিভ (হাতা)"],
+          rows: [
+            ["S", "38", "16.5", "27", "24.5"],
+            ["M", "40", "17", "28", "25"],
+            ["L", "42", "17.5", "29", "25.5"],
+            ["XL", "44", "18", "30", "26"],
+            ["XXL", "46", "18.5", "31", "26.5"]
+          ],
+          note: "চেস্ট – বুকের সবচেয়ে প্রশস্ত অংশ, শোল্ডার – কাঁধ থেকে কাঁধ, লেংথ – কলার থেকে নিচের প্রান্ত পর্যন্ত, স্লিভ – কাঁধ থেকে হাতার শেষ পর্যন্ত"
+        },
+        {
+          id: "mens_pant",
+          label: "Pant",
+          title: "মেন্স প্যান্ট সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "navy_gold",
+          columns: ["সাইজ", "কোমর (ওয়েস্ট)", "হিপ", "থাই (উরু)", "লেংথ (দৈর্ঘ্য)"],
+          rows: [
+            ["28", "28", "35", "21", "38"],
+            ["30", "30", "37", "22", "39"],
+            ["32", "32", "39", "23", "40"],
+            ["34", "34", "41", "24", "40.5"],
+            ["36", "36", "43", "25", "41"],
+            ["38", "38", "45", "26", "41.5"]
+          ],
+          note: "কোমর – নাভির নিচে যেখানে প্যান্ট পরা হয়, হিপ – সবচেয়ে প্রশস্ত অংশ, থাই – উরুর উপরের অংশ, লেংথ – কোমর থেকে নিচের গোড়ালি পর্যন্ত"
+        },
+        {
+          id: "mens_tshirt",
+          label: "T-Shirt",
+          title: "মেন্স টি-শার্ট সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "charcoal_gold",
+          columns: ["সাইজ", "চেস্ট (বুক)", "শোল্ডার", "লেংথ (দৈর্ঘ্য)", "স্লিভ (হাতা)"],
+          rows: [
+            ["S", "36", "16", "26", "7.5"],
+            ["M", "38", "17", "27", "8"],
+            ["L", "40", "17.5", "28", "8.5"],
+            ["XL", "42", "18", "29", "9"],
+            ["XXL", "44", "19", "30", "9.5"]
+          ],
+          note: "চেস্ট – বগলের ১ ইঞ্চি নিচ থেকে বুক বরাবর, শোল্ডার – কাঁধ থেকে কাঁধ, লেংথ – ঘাড়ের পাশ থেকে নিচের বর্ডার পর্যন্ত, স্লিভ – কাঁধের সেলাই থেকে হাতার প্রান্ত"
+        }
+      ],
+      ladies: [
+        {
+          id: "ladies_ready",
+          label: "Ready Template",
+          title: "লেডিস সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "maroon_gold",
+          columns: ["সাইজ", "চেস্ট (বুক)", "কোমর (ওয়েস্ট)", "হিপ", "লেংথ (দৈর্ঘ্য)"],
+          rows: [
+            ["S", "36", "30", "38", "38"],
+            ["M", "38", "32", "40", "39"],
+            ["L", "40", "34", "42", "40"],
+            ["XL", "42", "36", "44", "41"],
+            ["XXL", "44", "38", "46", "42"]
+          ],
+          note: "চেস্ট – বুকের সবচেয়ে প্রশস্ত অংশ, কোমর – পেটের সরু অংশ, হিপ – কোমরের ৭-৮ ইঞ্চি নিচে, লেংথ – কাঁধ থেকে নিচের প্রান্ত পর্যন্ত"
+        },
+        {
+          id: "ladies_bangle",
+          label: "চুড়ি",
+          title: "লেডিস চুড়ি সাইজ চার্ট",
+          tableTitle: "চুড়ির মাপ (ইঞ্চি ও মি.মি.)",
+          themeColor: "maroon_gold",
+          columns: ["সাইজ", "ভেতরের ব্যাস (ইঞ্চি)", "ভেতরের ব্যাস (মি.মি.)", "হাতের গড়ন"],
+          rows: [
+            ["২.২ (2-2)", "2.125\"", "54 মি.মি.", "ছোট হাত (S)"],
+            ["২.৪ (2-4)", "2.250\"", "57.2 মি.মি.", "স্ট্যান্ডার্ড (M)"],
+            ["২.৬ (2-6)", "2.375\"", "60.3 মি.মি.", "মাঝারি-বড় (L)"],
+            ["২.৮ (2-8)", "2.500\"", "63.5 মি.মি.", "বড় হাত (XL)"],
+            ["২.১০ (2-10)", "2.625\"", "66.7 মি.মি.", "এক্সট্রা লার্জ"]
+          ],
+          note: "মাপ নেওয়ার পদ্ধতি: হাত মুষ্টি করে বৃদ্ধাঙ্গুল ভেতরে রেখে সবচেয়ে চওড়া অংশ ফিতা দিয়ে মাপুন অথবা পুরনো চুড়ির ভেতরের ব্যাস স্কেলে মিলিয়ে নিন"
+        },
+        {
+          id: "ladies_inner",
+          label: "Inner",
+          title: "লেডিস ইনার সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "plum_gold",
+          columns: ["সাইজ", "আন্ডারবাস্ট (ইঞ্চি)", "ফুল বাস্ট (ইঞ্চি)", "কাপ সাইজ"],
+          rows: [
+            ["32", "27 - 28\"", "31 - 33\"", "A / B"],
+            ["34", "29 - 30\"", "33 - 35\"", "B / C"],
+            ["36", "31 - 32\"", "35 - 37\"", "B / C"],
+            ["38", "33 - 34\"", "37 - 39\"", "C / D"],
+            ["40", "35 - 36\"", "39 - 41\"", "C / D"]
+          ],
+          note: "আন্ডারবাস্ট – বুকের ঠিক নিচের মাপ, ফুল বাস্ট – বুকের মাঝের সবচেয়ে উঁচু অংশের মাপ; দুটির পার্থক্য অনুযায়ী কাপ সাইজ নির্ধারিত হয়"
+        },
+        {
+          id: "ladies_tshirt",
+          label: "T-Shirt",
+          title: "লেডিস টি-শার্ট সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "maroon_gold",
+          columns: ["সাইজ", "চেস্ট (বুক)", "কোমর", "লেংথ (দৈর্ঘ্য)", "স্লিভ (হাতা)"],
+          rows: [
+            ["S", "34", "30", "24", "6.5"],
+            ["M", "36", "32", "25", "7"],
+            ["L", "38", "34", "26", "7.5"],
+            ["XL", "40", "36", "27", "8"],
+            ["XXL", "42", "38", "28", "8.5"]
+          ],
+          note: "চেস্ট – বুকের সবচেয়ে প্রশস্ত অংশ, কোমর – পেটের মাঝের মাপ, লেংথ – কাঁধ থেকে নিচের প্রান্ত পর্যন্ত, স্লিভ – কাঁধ থেকে হাতার শেষ পর্যন্ত"
+        }
+      ],
+      kids_boy: [
+        {
+          id: "kids_boy_ready",
+          label: "Ready Template",
+          title: "কিডস বয় সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "navy_gold",
+          columns: ["সাইজ / বয়স", "চেস্ট (বুক)", "শোল্ডার", "লেংথ (দৈর্ঘ্য)", "স্লিভ"],
+          rows: [
+            ["20 (2-3 বছর)", "24", "10.5", "16", "12.5"],
+            ["22 (4-5 বছর)", "26", "11.5", "17.5", "14"],
+            ["24 (6-7 বছর)", "28", "12.5", "19", "15.5"],
+            ["26 (8-9 বছর)", "30", "13.5", "21", "17"],
+            ["28 (10-11 বছর)", "32", "14.5", "23", "18.5"]
+          ],
+          note: "বাচ্চার বয়স ও শরীরের গড়ন অনুযায়ী চেস্ট – বুকের চারপাশ, শোল্ডার – কাঁধ থেকে কাঁধ, লেংথ – কলার থেকে নিচ পর্যন্ত মাপুন"
+        },
+        {
+          id: "kids_boy_shirt",
+          label: "Shirt",
+          title: "কিডস বয় শার্ট সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "forest_gold",
+          columns: ["সাইজ / বয়স", "চেস্ট (বুক)", "শোল্ডার", "লেংথ (দৈর্ঘ্য)", "স্লিভ (হাতা)"],
+          rows: [
+            ["20 (2-3 বছর)", "25", "11", "16.5", "13"],
+            ["22 (4-5 বছর)", "27", "12", "18", "14.5"],
+            ["24 (6-7 বছর)", "29", "13", "19.5", "16"],
+            ["26 (8-9 বছর)", "31", "14", "21.5", "17.5"],
+            ["28 (10-11 বছর)", "33", "15", "23.5", "19"]
+          ],
+          note: "চেস্ট – বুকের সবচেয়ে প্রশস্ত অংশ, শোল্ডার – কাঁধ থেকে কাঁধ, লেংথ – কলার থেকে নিচের প্রান্ত পর্যন্ত, স্লিভ – কাঁধ থেকে হাতার শেষ পর্যন্ত"
+        },
+        {
+          id: "kids_boy_pant",
+          label: "Pant",
+          title: "কিডস বয় প্যান্ট সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "navy_gold",
+          columns: ["সাইজ / বয়স", "কোমর (ইঞ্চি)", "হিপ (ইঞ্চি)", "লেংথ (দৈর্ঘ্য)"],
+          rows: [
+            ["20 (2-3 বছর)", "19 - 20", "24", "20"],
+            ["22 (4-5 বছর)", "21 - 22", "26", "23"],
+            ["24 (6-7 বছর)", "23 - 24", "28", "26"],
+            ["26 (8-9 বছর)", "25 - 26", "30", "29"],
+            ["28 (10-11 বছর)", "27 - 28", "32", "32"]
+          ],
+          note: "কোমর – ইলাস্টিক বরাবর স্বাভাবিক মাপ, হিপ – সবচেয়ে প্রশস্ত অংশ, লেংথ – কোমর থেকে পায়ের গোড়ালি পর্যন্ত মাপুন"
+        },
+        {
+          id: "kids_boy_tshirt",
+          label: "T-Shirt",
+          title: "কিডস বয় টি-শার্ট সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "charcoal_gold",
+          columns: ["সাইজ / বয়স", "চেস্ট (বুক)", "শোল্ডার", "লেংথ (দৈর্ঘ্য)"],
+          rows: [
+            ["20 (2-3 বছর)", "24", "10.5", "15.5"],
+            ["22 (4-5 বছর)", "26", "11.5", "17"],
+            ["24 (6-7 বছর)", "28", "12.5", "18.5"],
+            ["26 (8-9 বছর)", "30", "13.5", "20.5"],
+            ["28 (10-11 বছর)", "32", "14.5", "22.5"]
+          ],
+          note: "চেস্ট – বুকের চারপাশের মাপ, শোল্ডার – এক কাঁধ থেকে অন্য কাঁধ, লেংথ – ঘাড়ের পাশ থেকে নিচের প্রান্ত পর্যন্ত"
+        }
+      ],
+      kids_girls: [
+        {
+          id: "kids_girls_ready",
+          label: "Ready Template",
+          title: "কিডস গার্লস সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "plum_gold",
+          columns: ["সাইজ / বয়স", "চেস্ট (বুক)", "কোমর", "লেংথ (দৈর্ঘ্য)", "স্লিভ"],
+          rows: [
+            ["20 (2-3 বছর)", "23", "21", "19", "12"],
+            ["22 (4-5 বছর)", "25", "22", "22", "13.5"],
+            ["24 (6-7 বছর)", "27", "23.5", "25", "15"],
+            ["26 (8-9 বছর)", "29", "25", "28", "16.5"],
+            ["28 (10-11 বছর)", "31", "26.5", "31", "18"]
+          ],
+          note: "চেস্ট – বুকের প্রশস্ত অংশ, কোমর – পেটের সরু অংশ, লেংথ – কাঁধ থেকে নিচের প্রান্ত পর্যন্ত ফিতা দিয়ে মাপুন"
+        },
+        {
+          id: "kids_girls_shirt",
+          label: "Shirt",
+          title: "কিডস গার্লস শার্ট / টপস চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "maroon_gold",
+          columns: ["সাইজ / বয়স", "চেস্ট (বুক)", "শোল্ডার", "লেংথ (দৈর্ঘ্য)", "স্লিভ (হাতা)"],
+          rows: [
+            ["20 (2-3 বছর)", "24", "10.5", "16", "12"],
+            ["22 (4-5 বছর)", "26", "11.5", "17.5", "13.5"],
+            ["24 (6-7 বছর)", "28", "12.5", "19", "15"],
+            ["26 (8-9 বছর)", "30", "13.5", "21", "16.5"],
+            ["28 (10-11 বছর)", "32", "14.5", "23", "18"]
+          ],
+          note: "চেস্ট – বুকের সবচেয়ে প্রশস্ত অংশ, শোল্ডার – কাঁধ থেকে কাঁধ, লেংথ – কলার থেকে নিচের প্রান্ত পর্যন্ত, স্লিভ – কাঁধ থেকে হাতার শেষ পর্যন্ত"
+        },
+        {
+          id: "kids_girls_pant",
+          label: "Pant",
+          title: "কিডস গার্লস প্যান্ট সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "plum_gold",
+          columns: ["সাইজ / বয়স", "কোমর (ইঞ্চি)", "হিপ (ইঞ্চি)", "লেংথ (দৈর্ঘ্য)"],
+          rows: [
+            ["20 (2-3 বছর)", "19", "24", "20"],
+            ["22 (4-5 বছর)", "20.5", "26", "23"],
+            ["24 (6-7 বছর)", "22", "28", "26"],
+            ["26 (8-9 বছর)", "23.5", "30", "29"],
+            ["28 (10-11 বছর)", "25", "32", "32"]
+          ],
+          note: "কোমর – ইলাস্টিক বরাবর মাপ, হিপ – সবচেয়ে প্রশস্ত অংশ, লেংথ – কোমর থেকে পায়ের গোড়ালি পর্যন্ত মাপুন"
+        },
+        {
+          id: "kids_girls_tshirt",
+          label: "T-Shirt",
+          title: "কিডস গার্লস টি-শার্ট সাইজ চার্ট",
+          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+          themeColor: "maroon_gold",
+          columns: ["সাইজ / বয়স", "চেস্ট (বুক)", "শোল্ডার", "লেংথ (দৈর্ঘ্য)"],
+          rows: [
+            ["20 (2-3 বছর)", "23.5", "10.5", "15.5"],
+            ["22 (4-5 বছর)", "25.5", "11.5", "17"],
+            ["24 (6-7 বছর)", "27.5", "12.5", "18.5"],
+            ["26 (8-9 বছর)", "29.5", "13.5", "20"],
+            ["28 (10-11 বছর)", "31.5", "14.5", "22"]
+          ],
+          note: "চেস্ট – বুকের চারপাশের মাপ, শোল্ডার – এক কাঁধ থেকে অন্য কাঁধ, লেংথ – ঘাড়ের পাশ থেকে নিচের প্রান্ত পর্যন্ত"
+        }
+      ]
+    };
+
+    const normalizeSizeChartRows = (rawRows, colCount = 5) => {
+      if (!Array.isArray(rawRows) || rawRows.length === 0) return [];
+      return rawRows.map(r => {
+        const arr = Array.isArray(r) ? r : (Array.isArray(r?.cells) ? r.cells : []);
+        const clean = arr.map(c => String(c ?? ""));
+        while (clean.length < colCount) clean.push("");
+        return clean.slice(0, Math.max(1, colCount));
+      });
+    };
+
+    const createDefaultProductSizeChart = () => {
+      const base = DEFAULT_SIZE_CHART_TEMPLATES.mens[1];
+      return {
+        enabled: false,
+        mode: "template",
+        categoryKey: "mens",
+        templateId: base.id,
+        title: base.title,
+        tableTitle: base.tableTitle,
+        themeColor: base.themeColor,
+        columns: [...base.columns],
+        rows: base.rows.map(r => [...r]),
+        note: base.note,
+        imageUrl: "",
+        uploadedChartUrl: ""
+      };
+    };
+
+    const normalizeProductSizeChart = (raw) => {
+      const def = createDefaultProductSizeChart();
+      if (!raw || typeof raw !== "object") return def;
+      const cols = Array.isArray(raw.columns) && raw.columns.length > 0
+        ? raw.columns.map(c => String(c ?? ""))
+        : [...def.columns];
+      const rows = normalizeSizeChartRows(raw.rows, cols.length);
+      return {
+        enabled: raw.enabled === true || raw.enabled === "true",
+        mode: raw.mode === "upload" ? "upload" : "template",
+        categoryKey: String(raw.categoryKey || def.categoryKey),
+        templateId: String(raw.templateId || def.templateId),
+        title: String(raw.title ?? def.title),
+        tableTitle: String(raw.tableTitle ?? def.tableTitle),
+        themeColor: SIZE_CHART_THEMES[raw.themeColor] ? raw.themeColor : def.themeColor,
+        columns: cols,
+        rows: rows.length > 0 ? rows : def.rows.map(r => [...r]),
+        note: String(raw.note ?? def.note),
+        imageUrl: String(raw.imageUrl || ""),
+        uploadedChartUrl: String(raw.uploadedChartUrl || "")
+      };
+    };
+
+    const serializeSizeChartForCloud = (sc) => {
+      const clean = normalizeProductSizeChart(sc);
+      return {
+        enabled: Boolean(clean.enabled),
+        mode: clean.mode === "upload" ? "upload" : "template",
+        categoryKey: clean.categoryKey,
+        templateId: clean.templateId,
+        title: clean.title,
+        tableTitle: clean.tableTitle,
+        themeColor: clean.themeColor,
+        columns: clean.columns,
+        rows: clean.rows.map(cells => ({ cells: Array.isArray(cells) ? cells.map(c => String(c ?? "")) : [] })),
+        note: clean.note,
+        imageUrl: clean.imageUrl || "",
+        uploadedChartUrl: clean.uploadedChartUrl || ""
+      };
+    };
+
+    const serializeSizeChartLibraryForCloud = (lib) => {
+      const customTabs = Array.isArray(lib?.customTabs)
+        ? lib.customTabs.map(t => ({
+            id: String(t?.id || ""),
+            label: String(t?.label || "")
+          })).filter(t => t.id && t.label)
+        : [];
+      const customTemplates = Array.isArray(lib?.customTemplates)
+        ? lib.customTemplates.map(t => {
+            const cols = Array.isArray(t?.columns) ? t.columns.map(c => String(c ?? "")) : [];
+            const normRows = normalizeSizeChartRows(t?.rows, Math.max(1, cols.length));
+            return {
+              id: String(t?.id || ""),
+              categoryKey: String(t?.categoryKey || "mens"),
+              label: String(t?.label || ""),
+              title: String(t?.title || ""),
+              tableTitle: String(t?.tableTitle || "সাইজ চার্ট (ইঞ্চি)"),
+              themeColor: SIZE_CHART_THEMES[t?.themeColor] ? t.themeColor : "forest_gold",
+              columns: cols,
+              rows: normRows.map(cells => ({ cells })),
+              note: String(t?.note || "")
+            };
+          })
+        : [];
+      return { customTabs, customTemplates };
+    };
+
     const normalizeProductsList = (rawList) => {
       const seedById = Object.fromEntries(initialProducts.map(sp => [sp.id, sp]));
       return (Array.isArray(rawList) ? rawList : []).map(p => {
@@ -1248,6 +1702,7 @@
           variantOrder: Array.isArray(p.variantOrder) && p.variantOrder.length > 0 ? p.variantOrder : ["Size", "Color Family"],
           variantImageType: String(p.variantImageType || "Color Family"),
           attributes: (p.attributes && typeof p.attributes === "object" && !Array.isArray(p.attributes)) ? p.attributes : {},
+          sizeChart: p.sizeChart ? normalizeProductSizeChart(p.sizeChart) : createDefaultProductSizeChart(),
           isDraft: p.isDraft === true || p.isDraft === "true" || String(p.status || "").toLowerCase() === "draft"
         };
       });
@@ -2597,6 +3052,10 @@
             enabled: true
           }
         ]
+      },
+      sizeChartLibrary: {
+        customTabs: [],
+        customTemplates: []
       }
     };
 
@@ -2764,7 +3223,20 @@
         design: { ...initialStoreConfig.design, ...(b.design || {}), ...(r.design || {}) },
         pageConfig: mergedPageConfig,
         footer: mergedFooter,
-        shippingInfo: mergedShipping
+        shippingInfo: mergedShipping,
+        sizeChartLibrary: {
+          customTabs: Array.isArray(r.sizeChartLibrary?.customTabs)
+            ? r.sizeChartLibrary.customTabs
+            : (Array.isArray(b.sizeChartLibrary?.customTabs) ? b.sizeChartLibrary.customTabs : []),
+          customTemplates: (Array.isArray(r.sizeChartLibrary?.customTemplates)
+            ? r.sizeChartLibrary.customTemplates
+            : (Array.isArray(b.sizeChartLibrary?.customTemplates) ? b.sizeChartLibrary.customTemplates : [])
+          ).map(t => ({
+            ...t,
+            columns: Array.isArray(t?.columns) ? t.columns.map(c => String(c ?? "")) : [],
+            rows: normalizeSizeChartRows(t?.rows, Array.isArray(t?.columns) ? t.columns.length : 5)
+          }))
+        }
       };
     };
 
@@ -5431,8 +5903,8 @@
           return {
             id: mkId(),
             isFromUser: false,
-            text: `📏 সাইজ গাইড ও পণ্যের কোয়ালিটি নিশ্চয়তা:\n\n` +
-              `• প্রতিটি প্রোডাক্ট পেজে কালার/সাইজ বাছাইয়ের ঠিক নিচে "📏 সাইজ গাইড" বাটন রয়েছে—সেখান থেকে বুকের মাপ, লম্বা ও বয়স অনুযায়ী সঠিক সাইজ দেখে নিতে পারবেন।\n` +
+            text: `📏 সাইজ চার্ট ও পণ্যের কোয়ালিটি নিশ্চয়তা:\n\n` +
+              `• প্রোডাক্ট পেজে নির্ধারিত সাইজ চার্ট যুক্ত থাকলে সেখান থেকে বুকের মাপ, লম্বা ও বয়স অনুযায়ী সঠিক সাইজ দেখে নিতে পারবেন।\n` +
               `• আমাদের সকল শাড়ি, ড্রেস ও জুয়েলারি কোয়ালিটি চেক করে প্যাক করা হয় এবং ডেলিভারি ম্যানের সামনে দেখে নেওয়ার সুযোগ থাকে।\n` +
               `• নির্দিষ্ট কোনো প্রোডাক্টের সাইজ বা কাপড় নিয়ে সন্দেহ থাকলে "অ্যাডমিন লাইভ চ্যাট"-এ মেসেজ দিন।`,
             showSupportActions: true,
@@ -6044,6 +6516,239 @@
               </>
             )}
           </div>
+        </div>
+      );
+    }
+
+    function SizeChartDesignCard({
+      sizeChart,
+      fallbackProductImage = "",
+      editable = false,
+      onUploadShowcaseImage = null,
+      onClearShowcaseImage = null,
+      onImageClick = null
+    }) {
+      const sc = normalizeProductSizeChart(sizeChart);
+      const theme = SIZE_CHART_THEMES[sc.themeColor] || SIZE_CHART_THEMES.forest_gold;
+
+      if (sc.mode === "upload") {
+        return (
+          <div
+            className="relative overflow-hidden rounded-2xl shadow-lg p-3 sm:p-5"
+            style={{
+              background: `linear-gradient(145deg, ${theme.bgStart} 0%, ${theme.bgEnd} 100%)`,
+              border: `2px solid ${theme.gold}`
+            }}
+          >
+            {sc.title && (
+              <div className="text-center mb-3">
+                <h4 className="text-lg sm:text-xl font-black tracking-tight" style={{ color: theme.primary }}>
+                  {sc.title}
+                </h4>
+                <div className="mx-auto mt-1 h-[2px] w-36 rounded-full" style={{ background: `linear-gradient(90deg, transparent, ${theme.gold}, transparent)` }} />
+              </div>
+            )}
+            {sc.uploadedChartUrl ? (
+              <div className="rounded-xl overflow-hidden border-2 bg-white shadow-sm" style={{ borderColor: theme.primary }}>
+                <img
+                  src={sc.uploadedChartUrl}
+                  alt={sc.title || "Size Chart"}
+                  onClick={onImageClick || undefined}
+                  className={`w-full max-h-[520px] object-contain mx-auto ${onImageClick ? "cursor-zoom-in" : ""}`}
+                />
+              </div>
+            ) : (
+              <div className="rounded-xl border-2 border-dashed py-12 px-4 text-center text-xs font-bold" style={{ borderColor: theme.gold, color: theme.primary, backgroundColor: theme.cardInner }}>
+                এখনও রেডি সাইজ চার্টের ছবি আপলোড করা হয়নি
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      const displayImg = sc.imageUrl || fallbackProductImage || "";
+
+      return (
+        <div
+          className="relative overflow-hidden rounded-2xl shadow-xl px-3.5 py-5 sm:px-6 sm:py-6 select-none"
+          style={{
+            background: `radial-gradient(circle at 22% 45%, #FFFFFF 0%, ${theme.bgStart} 45%, ${theme.bgEnd} 100%)`,
+            border: `1.5px solid ${theme.gold}`
+          }}
+        >
+          {/* Top-Left Diagonal Luxury Corner Ribbon */}
+          <svg viewBox="0 0 140 140" className="absolute top-0 left-0 w-20 h-20 sm:w-28 sm:h-28 pointer-events-none" preserveAspectRatio="none">
+            <polygon points="0,0 112,0 0,112" fill={theme.primary} />
+            <polygon points="0,112 112,0 117,0 0,117" fill={theme.goldLight} />
+            <polygon points="0,122 122,0 132,0 0,132" fill={theme.primaryDark} />
+            <polygon points="0,132 132,0 135,0 0,135" fill={theme.gold} />
+          </svg>
+
+          {/* Top-Right Diagonal Luxury Corner Ribbon */}
+          <svg viewBox="0 0 140 140" className="absolute top-0 right-0 w-20 h-20 sm:w-28 sm:h-28 pointer-events-none" preserveAspectRatio="none">
+            <polygon points="140,0 28,0 140,112" fill={theme.primary} />
+            <polygon points="140,112 28,0 23,0 140,117" fill={theme.goldLight} />
+            <polygon points="140,122 18,0 8,0 140,132" fill={theme.primaryDark} />
+            <polygon points="140,132 8,0 5,0 140,135" fill={theme.gold} />
+          </svg>
+
+          {/* Centered Title + Metallic Gold Underline */}
+          <div className="relative z-10 text-center mb-4 sm:mb-5 px-8">
+            <h4
+              className="text-lg sm:text-2xl font-black tracking-tight drop-shadow-xs"
+              style={{ color: theme.primary }}
+            >
+              {sc.title || "মেন্স শার্ট সাইজ চার্ট"}
+            </h4>
+            <div
+              className="mx-auto mt-1.5 h-[2px] w-40 sm:w-52 rounded-full"
+              style={{ background: `linear-gradient(90deg, transparent, ${theme.gold}, transparent)` }}
+            />
+          </div>
+
+          {/* Main 2-Column Content: Left Product Photo + Right Double-Framed Table */}
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-center">
+            {/* LEFT COLUMN: Product Photo Showcase (Exact Shirt Position) */}
+            <div className="md:col-span-5 flex flex-col items-center justify-center">
+              <div
+                className="relative w-full max-w-[230px] aspect-[4/4.3] flex items-center justify-center rounded-2xl overflow-hidden group"
+                style={{
+                  background: displayImg ? "transparent" : "rgba(255,255,255,0.65)",
+                  border: displayImg ? "none" : `2px dashed ${theme.gold}`
+                }}
+              >
+                {displayImg ? (
+                  <img
+                    src={displayImg}
+                    alt={sc.title || "Product Showcase"}
+                    onClick={!editable && onImageClick ? onImageClick : undefined}
+                    className={`w-full h-full object-contain drop-shadow-[0_14px_18px_rgba(0,0,0,0.22)] ${!editable && onImageClick ? "cursor-zoom-in" : ""}`}
+                  />
+                ) : (
+                  <div className="text-center px-3 py-6 space-y-1.5">
+                    <span className="text-3xl block">👕</span>
+                    <p className="text-[11px] font-bold" style={{ color: theme.primary }}>
+                      প্রোডাক্টের ছবি এখানে দেখাবে
+                    </p>
+                  </div>
+                )}
+
+                {editable && onUploadShowcaseImage && (
+                  <div className="absolute bottom-2 inset-x-2 flex items-center justify-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={onUploadShowcaseImage}
+                      className="px-3 py-1.5 rounded-full text-[11px] font-black text-white shadow-lg flex items-center gap-1 cursor-pointer transition hover:brightness-110"
+                      style={{ backgroundColor: theme.primary, border: `1.5px solid ${theme.goldLight}` }}
+                    >
+                      <span>📷</span>
+                      <span>{sc.imageUrl ? "ছবি পরিবর্তন" : "ছবি আপলোড"}</span>
+                    </button>
+                    {sc.imageUrl && onClearShowcaseImage && (
+                      <button
+                        type="button"
+                        onClick={onClearShowcaseImage}
+                        className="w-7 h-7 rounded-full bg-red-600 text-white text-xs font-black shadow-lg flex items-center justify-center cursor-pointer hover:bg-red-700"
+                        title="কাস্টম ছবি সরিয়ে প্রোডাক্টের মেইন ছবি ব্যবহার করুন"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* RIGHT COLUMN: Double-Bordered Frame + Measuring Tape Header + Table */}
+            <div className="md:col-span-7">
+              <div
+                className="rounded-2xl p-[3px] shadow-md"
+                style={{ border: `1.5px solid ${theme.primary}`, backgroundColor: theme.cardInner }}
+              >
+                <div
+                  className="rounded-[13px] p-3 sm:p-4"
+                  style={{ border: `1px solid ${theme.primary}`, backgroundColor: theme.cardInner }}
+                >
+                  {/* Measuring Tape Icon + Table Title */}
+                  <div className="flex items-center gap-2 mb-2.5">
+                    <svg viewBox="0 0 36 26" className="w-7 h-5 shrink-0" fill="none">
+                      <ellipse cx="14" cy="10" rx="11" ry="7" fill={theme.bgEnd} stroke={theme.primary} strokeWidth="1.8" />
+                      <ellipse cx="14" cy="10" rx="5.5" ry="3.2" fill={theme.cardInner} stroke={theme.primary} strokeWidth="1.5" />
+                      <path d="M14 17 H32 V23 H14 C8 23 3 19.5 3 14 V10" fill={theme.bgEnd} stroke={theme.primary} strokeWidth="1.8" strokeLinejoin="round" />
+                      <line x1="17" y1="17" x2="17" y2="20" stroke={theme.primary} strokeWidth="1.4" />
+                      <line x1="21" y1="17" x2="21" y2="20.5" stroke={theme.primary} strokeWidth="1.4" />
+                      <line x1="25" y1="17" x2="25" y2="20" stroke={theme.primary} strokeWidth="1.4" />
+                      <line x1="29" y1="17" x2="29" y2="20.5" stroke={theme.primary} strokeWidth="1.4" />
+                    </svg>
+                    <span className="text-sm sm:text-lg font-black tracking-tight" style={{ color: theme.ink }}>
+                      {sc.tableTitle || "সাইজ চার্ট (ইঞ্চি)"}
+                    </span>
+                  </div>
+
+                  {/* Table */}
+                  <div
+                    className="rounded-xl overflow-x-auto shadow-xs"
+                    style={{ border: `1.5px solid ${theme.gold}` }}
+                  >
+                    <table className="w-full text-center border-collapse text-[11px] sm:text-xs">
+                      <thead>
+                        <tr style={{ backgroundColor: theme.primary, color: "#FAF6EB" }}>
+                          {sc.columns.map((col, ci) => (
+                            <th
+                              key={ci}
+                              className="px-2 py-2 sm:py-2.5 font-extrabold leading-tight whitespace-pre-wrap"
+                              style={{ borderLeft: ci > 0 ? `1px solid ${theme.gold}55` : "none" }}
+                            >
+                              {col}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {sc.rows.map((row, ri) => (
+                          <tr
+                            key={ri}
+                            style={{
+                              backgroundColor: ri % 2 === 1 ? theme.rowAlt : theme.rowLight,
+                              color: theme.ink,
+                              borderTop: `1px solid ${theme.gold}70`
+                            }}
+                          >
+                            {sc.columns.map((_, ci) => (
+                              <td
+                                key={ci}
+                                className={`px-2 py-2 sm:py-2.5 ${ci === 0 ? "font-black" : "font-bold"}`}
+                                style={{ borderLeft: ci > 0 ? `1px solid ${theme.gold}55` : "none" }}
+                              >
+                                {row[ci] ?? ""}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Measurement Instructions Banner */}
+          {sc.note && (
+            <div
+              className="relative z-10 mt-4 rounded-xl px-3.5 py-2.5 flex items-start sm:items-center gap-2 shadow-xs"
+              style={{
+                background: `linear-gradient(180deg, ${theme.bannerStart} 0%, ${theme.bannerEnd} 100%)`,
+                border: `1.5px solid ${theme.primary}`
+              }}
+            >
+              <span className="text-base sm:text-lg leading-none shrink-0 mt-0.5 sm:mt-0" style={{ color: theme.gold }}>★</span>
+              <p className="text-[11px] sm:text-xs leading-relaxed font-bold" style={{ color: theme.ink }}>
+                <span className="font-black">মাপ নেওয়ার পদ্ধতি: </span>
+                <span>{sc.note}</span>
+              </p>
+            </div>
+          )}
         </div>
       );
     }
@@ -6738,8 +7443,16 @@
             setTimeout(() => reject(new Error("Cloud sync queued in background")), 20000)
           );
           
+          let cloudPayload = data;
+          if (data && typeof data === "object" && !Array.isArray(data)) {
+            if (data.sizeChart || data.sizeChartLibrary) {
+              cloudPayload = { ...data };
+              if (data.sizeChart) cloudPayload.sizeChart = serializeSizeChartForCloud(data.sizeChart);
+              if (data.sizeChartLibrary) cloudPayload.sizeChartLibrary = serializeSizeChartLibraryForCloud(data.sizeChartLibrary);
+            }
+          }
           await Promise.race([
-            firestoreDb.collection(collectionName).doc(docId).set(data, { merge: true }),
+            firestoreDb.collection(collectionName).doc(docId).set(cloudPayload, { merge: true }),
             timeoutPromise
           ]);
           setCloudSyncStatus("connected");
@@ -16852,10 +17565,25 @@
         });
       };
 
-      // Size Guide States (Clothing & Jewelry)
-      const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
-      const [sizeGuideTab, setSizeGuideTab] = useState("clothing"); // "clothing", "ring", "bangle", "calc"
-      const [sizeCalcInput, setSizeCalcInput] = useState("");
+      // Size Chart Builder States & Refs
+      const [sizeChartActiveTab, setSizeChartActiveTab] = useState("mens");
+      const [sizeChartNewCatInput, setSizeChartNewCatInput] = useState("");
+      const [sizeChartNewTplName, setSizeChartNewTplName] = useState("");
+      const [sizeChartNewTplCat, setSizeChartNewTplCat] = useState("mens");
+      const sizeChartShowcaseFileRef = useRef(null);
+      const sizeChartReadyFileRef = useRef(null);
+      const saveSizeChartLibraryToConfig = (nextLib) => {
+        const cleanLib = {
+          customTabs: Array.isArray(nextLib?.customTabs) ? nextLib.customTabs : [],
+          customTemplates: Array.isArray(nextLib?.customTemplates) ? nextLib.customTemplates : []
+        };
+        setConfig(prev => {
+          const nextCfg = { ...prev, sizeChartLibrary: cleanLib };
+          setStored("config", nextCfg);
+          syncDocToCloud("config", "store", nextCfg);
+          return nextCfg;
+        });
+      };
       const [footerEditorTopic, setFooterEditorTopic] = useState("privacy");
       const [dataDeletionInput, setDataDeletionInput] = useState("");
       const [dataDeletionSubmitted, setDataDeletionSubmitted] = useState(false);
@@ -19986,9 +20714,6 @@
                           {renderDevColorField("উইশলিস্ট বাটন BG", dp.wishlistBtnBg, (v) => updatePageConfigSection("detailPage", { wishlistBtnBg: v }))}
                           {renderDevColorField("উইশলিস্ট বাটন টেক্সট", dp.wishlistBtnText, (v) => updatePageConfigSection("detailPage", { wishlistBtnText: v }))}
                           {renderDevColorField("উইশলিস্ট বর্ডার", dp.wishlistBtnBorder, (v) => updatePageConfigSection("detailPage", { wishlistBtnBorder: v }))}
-                          {renderDevColorField("সাইজ গাইড বাটন BG", dp.sizeGuideBtnBg, (v) => updatePageConfigSection("detailPage", { sizeGuideBtnBg: v }))}
-                          {renderDevColorField("সাইজ গাইড টেক্সট", dp.sizeGuideBtnText, (v) => updatePageConfigSection("detailPage", { sizeGuideBtnText: v }))}
-                          {renderDevColorField("সাইজ গাইড বর্ডার", dp.sizeGuideBtnBorder, (v) => updatePageConfigSection("detailPage", { sizeGuideBtnBorder: v }))}
                           {renderDevColorField("QR কোড বাটন BG", dp.qrBtnBg, (v) => updatePageConfigSection("detailPage", { qrBtnBg: v }))}
                           {renderDevColorField("QR কোড টেক্সট", dp.qrBtnText, (v) => updatePageConfigSection("detailPage", { qrBtnText: v }))}
                           {renderDevColorField("QR কোড বর্ডার", dp.qrBtnBorder, (v) => updatePageConfigSection("detailPage", { qrBtnBorder: v }))}
@@ -20109,7 +20834,6 @@
                         ["qtyLabel", "পরিমাণ লেবেল"],
                         ["wishlistSaveLabel", "উইশলিস্ট সেভ বাটন"],
                         ["wishlistSavedLabel", "উইশলিস্ট সংরক্ষিত বাটন"],
-                        ["sizeGuideBtnLabel", "সাইজ গাইড বাটন"],
                         ["qrBtnLabel", "QR কোড বাটন"],
                         ["addToCartLabel", "Add To Cart বাটন"],
                         ["reviewsTitle", "রিভিউ সেকশন শিরোনাম"],
@@ -20366,11 +21090,6 @@
                                   {ms.showWishlistOnDetails !== false && (
                                     <span className="flex-1 text-center py-1.5 px-2 text-[11px] font-bold" style={{ backgroundColor: dp.wishlistBtnBg, color: dp.wishlistBtnText, border: `${dp.borderWidthPx}px solid ${dp.wishlistBtnBorder}`, borderRadius: `${dp.buttonRadiusPx}px` }}>
                                       🤍 {dp.wishlistSaveLabel}
-                                    </span>
-                                  )}
-                                  {ms.showSizeGuideOnDetails !== false && (
-                                    <span className="py-1.5 px-2.5 text-[11px] font-bold" style={{ backgroundColor: dp.sizeGuideBtnBg, color: dp.sizeGuideBtnText, border: `${dp.borderWidthPx}px solid ${dp.sizeGuideBtnBorder}`, borderRadius: `${dp.buttonRadiusPx}px` }}>
-                                      {dp.sizeGuideBtnLabel}
                                     </span>
                                   )}
                                   {ms.showQrOnDetails !== false && (
@@ -20860,7 +21579,6 @@
                       ["showSpecsTableOnDetails", "ডিটেইলস পেইজে Specs ও স্টক টেবিল দেখান"],
                       ["showStockOnDetails", "ডিটেইলস পেইজে লাইভ স্টক ব্যাজ দেখান"],
                       ["showWishlistOnDetails", "উইশলিস্ট সেভ বাটন দেখান"],
-                      ["showSizeGuideOnDetails", "সাইজ গাইড বাটন ও চার্ট লিংক দেখান"],
                       ["showQrOnDetails", "QR কোড বাটন দেখান"],
                       ["showReviewsOnDetails", "গ্রাহক রিভিউ ও রেটিং সেকশন দেখান"],
                       ["cardHoverScaleEnabled", "হোমপেইজ কার্ড হোভার স্কেল অ্যানিমেশন চালু"]
@@ -20895,7 +21613,6 @@
                       <span className={`px-2.5 py-1 rounded-full ${ms.showSpecsTableOnDetails ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500 line-through"}`}>📊 Specs Table</span>
                       <span className={`px-2.5 py-1 rounded-full ${ms.showStockOnDetails ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500 line-through"}`}>📦 Stock Badge</span>
                       <span className={`px-2.5 py-1 rounded-full ${ms.showWishlistOnDetails ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500 line-through"}`}>❤️ Wishlist</span>
-                      <span className={`px-2.5 py-1 rounded-full ${ms.showSizeGuideOnDetails ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500 line-through"}`}>📏 Size Guide</span>
                       <span className={`px-2.5 py-1 rounded-full ${ms.showQrOnDetails ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500 line-through"}`}>📷 QR Code</span>
                       <span className={`px-2.5 py-1 rounded-full ${ms.showReviewsOnDetails ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500 line-through"}`}>⭐ Reviews</span>
                     </div>
@@ -21025,7 +21742,8 @@
         variations: [],
         variantImages: {},
         variantOrder: ["Size", "Color Family"],
-        variantImageType: "Color Family"
+        variantImageType: "Color Family",
+        sizeChart: createDefaultProductSizeChart()
       });
       const [isProductModalOpen, setIsProductModalOpen] = useState(false);
       const [editingProduct, setEditingProduct] = useState(null);
@@ -26527,16 +27245,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     >
                       <span>📦</span>
                       <span>অর্ডার ট্র্যাক</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setIsSizeGuideOpen(true)}
-                      className="hidden md:flex items-center gap-1 red-black-tab px-3 py-1.5 rounded-full text-xs transition active:scale-95 cursor-pointer"
-                      title="আংটি ও চুড়ির মাপের ভিজ্যুয়াল গাইড"
-                    >
-                      <span>📏</span>
-                      <span>সাইজ গাইড</span>
                     </button>
 
                     {/* Wishlist (Save for Later) Button - Clean Icon, customizable */}
@@ -38898,713 +39606,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
           {/* Direct Clean Pages handle Information, Support & Consumer Policy without popup modal */}
 
           {/* ========================================================= */}
-          {/* RING & BANGLE SIZE GUIDE MODAL (আংটি ও চুড়ির সাইজ গাইড) */}
-          {/* ========================================================= */}
-          {isSizeGuideOpen && (() => {
-            const sgPg = getResolvedPageConfig();
-            const sgDp = sgPg.detailPage;
-            const sgFont = getFontStack(sgDp.fontFamily || sgPg.master.globalFontFamily);
-            const sgBorderW = `${sgDp.borderWidthPx !== undefined ? sgDp.borderWidthPx : 1}px`;
-            return (
-            <div onClick={() => setIsSizeGuideOpen(false)} className="fixed inset-0 z-[85] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fadeIn" style={{ fontFamily: sgFont }}>
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-7 shadow-2xl space-y-5"
-                style={{
-                  backgroundColor: sgDp.modalBgColor,
-                  borderRadius: `${Number(sgDp.cardRadiusPx) || 20}px`,
-                  border: `${sgBorderW} solid ${sgDp.tableBorderColor}`,
-                  fontFamily: sgFont
-                }}
-              >
-                {/* Header */}
-                <div className="flex justify-between items-start pb-3" style={{ borderBottom: `${sgBorderW} solid ${sgDp.tableBorderColor}` }}>
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-2xl sm:text-3xl">📏</span>
-                    <div>
-                      <h3 className="font-bold text-base sm:text-lg" style={{ color: sgDp.headerTextColor }}>
-                        পোশাক ও গহনার নিখুঁত সাইজ গাইড
-                      </h3>
-                      <p className="text-xs text-[#b8956a]">
-                        অনলাইনে কাপড়, জামা, টি-শার্ট, প্যান্ট, ইনার ও গহনা কেনার আগে নিজের সঠিক সাইজ বেছে নিন
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setIsSizeGuideOpen(false)}
-                    className="w-8 h-8 rounded-full bg-[#fff8f0] border border-[#f3e2d0] flex items-center justify-center font-bold text-gray-500 hover:text-black hover:bg-gray-100 transition shadow-xs"
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                {/* Tab Switcher */}
-                <div className="flex flex-wrap sm:flex-nowrap p-1 bg-[#fff8f0] rounded-2xl border border-[#f3e2d0] gap-1 sm:overflow-x-auto">
-                  <button
-                    type="button"
-                    onClick={() => setSizeGuideTab("clothing")}
-                    className={`flex-1 py-2 sm:py-2.5 px-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
-                      sizeGuideTab === "clothing"
-                        ? "bg-[#7a1c2b] text-white shadow-sm"
-                        : "text-gray-700 hover:bg-white/80"
-                    }`}
-                  >
-                    <span>👗</span>
-                    <span>পোশাক</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSizeGuideTab("ring")}
-                    className={`flex-1 py-2 sm:py-2.5 px-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
-                      sizeGuideTab === "ring"
-                        ? "bg-[#7a1c2b] text-white shadow-sm"
-                        : "text-gray-700 hover:bg-white/80"
-                    }`}
-                  >
-                    <span>💍</span>
-                    <span>আংটি</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSizeGuideTab("bangle")}
-                    className={`flex-1 py-2 sm:py-2.5 px-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
-                      sizeGuideTab === "bangle"
-                        ? "bg-[#7a1c2b] text-white shadow-sm"
-                        : "text-gray-700 hover:bg-white/80"
-                    }`}
-                  >
-                    <span>✨</span>
-                    <span>চুড়ি</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSizeGuideTab("calc")}
-                    className={`flex-1 py-2 sm:py-2.5 px-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer ${
-                      sizeGuideTab === "calc"
-                        ? "bg-[#7a1c2b] text-white shadow-sm"
-                        : "text-gray-700 hover:bg-white/80"
-                    }`}
-                  >
-                    <span>🧮</span>
-                    <span>ক্যালকুলেটর</span>
-                  </button>
-                </div>
-
-                {/* TAB 0: CLOTHING & FABRIC SIZE GUIDE */}
-                {sizeGuideTab === "clothing" && (
-                  <div className="space-y-4">
-                    {/* Measurement Tips Card */}
-                    <div className="bg-gradient-to-r from-purple-50 via-pink-50 to-amber-50 border border-purple-200 rounded-2xl p-4 space-y-2">
-                      <h4 className="font-bold text-xs sm:text-sm text-[#7a1c2b] flex items-center gap-1.5">
-                        <span>💡</span>
-                        <span>ঘরে বসে সঠিক বডি ও কাপড়ের মাপ নেওয়ার ৩টি সহজ টিপস:</span>
-                      </h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                        <div className="bg-white p-2.5 rounded-xl border border-purple-100 shadow-2xs">
-                          <span className="inline-block bg-[#7a1c2b] text-white w-5 h-5 rounded-full text-center font-bold text-[11px] leading-5 mb-1">১</span>
-                          <p className="text-gray-700 font-medium"><strong>চেস্ট / বডি মাপ:</strong> ফিতা দিয়ে বুকের সবচেয়ে চওড়া অংশের চারপাশে আলতোভাবে মাপুন। খুব টাইট বা ঢিলা করবেন না।</p>
-                        </div>
-                        <div className="bg-white p-2.5 rounded-xl border border-purple-100 shadow-2xs">
-                          <span className="inline-block bg-[#7a1c2b] text-white w-5 h-5 rounded-full text-center font-bold text-[11px] leading-5 mb-1">২</span>
-                          <p className="text-gray-700 font-medium"><strong>কোমর / ওয়েস্ট মাপ:</strong> নাভির ঠিক উপরে স্বাভাবিকভাবে দাঁড়িয়ে ফিতা দিয়ে কোমর মেপে প্যান্ট সাইজ বের করুন।</p>
-                        </div>
-                        <div className="bg-white p-2.5 rounded-xl border border-purple-100 shadow-2xs">
-                          <span className="inline-block bg-[#7a1c2b] text-white w-5 h-5 rounded-full text-center font-bold text-[11px] leading-5 mb-1">৩</span>
-                          <p className="text-gray-700 font-medium"><strong>বাচ্চা ও ইনার মাপ:</strong> বয়সের চেয়ে বাচ্চার বর্তমান উচ্চতা ও ওজন দেখে সাইজ নম্বর (১৬-৩২) মেলান।</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 1. T-Shirt, Shirt, Panjabi & Kameez/Kurti Size Chart */}
-                    <div className="overflow-hidden shadow-xs" style={{ border: `${sgBorderW} solid ${sgDp.tableBorderColor}`, borderRadius: `${Number(sgDp.cardRadiusPx) || 16}px`, backgroundColor: sgDp.tableBgColor }}>
-                      <div className="px-4 py-2.5 flex items-center justify-between" style={{ backgroundColor: sgDp.tableHeaderBg, color: sgDp.tableHeaderText, borderBottom: `${sgBorderW} solid ${sgDp.tableBorderColor}` }}>
-                        <span className="font-bold text-xs sm:text-sm">👕 টি-শার্ট, শার্ট, পাঞ্জাবি ও জামা/কুর্তি চার্ট (ইঞ্চি এককে)</span>
-                        <span className="text-[11px] opacity-80 font-semibold">T-Shirt & Tops</span>
-                      </div>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left" style={{ fontSize: `${Number(sgDp.tableSize) || 12}px`, fontWeight: sgDp.tableBold ? 700 : 500, fontStyle: sgDp.tableItalic ? "italic" : "normal", color: sgPg.master.highContrastMode ? "#000000" : sgDp.tableTextColor }}>
-                          <thead style={{ backgroundColor: sgDp.tableAltRowBg, color: sgDp.headerTextColor, borderBottom: `${sgBorderW} solid ${sgDp.tableBorderColor}` }}>
-                            <tr>
-                              <th className="p-2.5 font-bold">সাইজ কোড</th>
-                              <th className="p-2.5 font-bold">বডি / চেস্ট (Chest)</th>
-                              <th className="p-2.5 font-bold">লম্বা (Length)</th>
-                              <th className="p-2.5 font-bold">কাঁধ (Shoulder)</th>
-                              <th className="p-2.5 font-bold text-center">উপযুক্ত ফিট</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[#f9ede1] text-gray-700">
-                            <tr className="hover:bg-amber-50/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">S (Small)</td>
-                              <td className="p-2.5 font-semibold">৩৬ ইঞ্চি (36")</td>
-                              <td className="p-2.5">২৬ ইঞ্চি</td>
-                              <td className="p-2.5">১৭ ইঞ্চি</td>
-                              <td className="p-2.5 text-center"><span className="bg-gray-100 text-gray-700 text-[10px] px-2 py-0.5 rounded-full">স্লিম / পাতলা গড়ন</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50 bg-[#fffaf5]/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">M (Medium)</td>
-                              <td className="p-2.5 font-semibold">৩৮ ইঞ্চি (38")</td>
-                              <td className="p-2.5">২৭ ইঞ্চি</td>
-                              <td className="p-2.5">১৮ ইঞ্চি</td>
-                              <td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">খুব জনপ্রিয় ★</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">L (Large)</td>
-                              <td className="p-2.5 font-semibold">৪০ ইঞ্চি (40")</td>
-                              <td className="p-2.5">২৮ ইঞ্চি</td>
-                              <td className="p-2.5">১৯ ইঞ্চি</td>
-                              <td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">স্ট্যান্ডার্ড ★★★</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50 bg-[#fffaf5]/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">XL (Extra Large)</td>
-                              <td className="p-2.5 font-semibold">৪২ ইঞ্চি (42")</td>
-                              <td className="p-2.5">২৯ ইঞ্চি</td>
-                              <td className="p-2.5">২০ ইঞ্চি</td>
-                              <td className="p-2.5 text-center"><span className="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-full font-bold">বহুল বিক্রিত ★★</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">XXL (2XL)</td>
-                              <td className="p-2.5 font-semibold">৪৪ ইঞ্চি (44")</td>
-                              <td className="p-2.5">৩০ ইঞ্চি</td>
-                              <td className="p-2.5">২১ ইঞ্চি</td>
-                              <td className="p-2.5 text-center"><span className="bg-purple-100 text-purple-800 text-[10px] px-2 py-0.5 rounded-full">স্বাস্থ্যবান গড়ন</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50 bg-[#fffaf5]/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">3XL (Triple XL)</td>
-                              <td className="p-2.5 font-semibold">৪৬ ইঞ্চি (46")</td>
-                              <td className="p-2.5">৩১ ইঞ্চি</td>
-                              <td className="p-2.5">২২ ইঞ্চি</td>
-                              <td className="p-2.5 text-center"><span className="bg-gray-100 text-gray-700 text-[10px] px-2 py-0.5 rounded-full">প্লাস সাইজ</span></td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    {/* 2. Pants, Jeans & Trousers Size Chart */}
-                    <div className="border border-[#f3e2d0] rounded-2xl overflow-hidden shadow-xs">
-                      <div className="bg-[#fffaf5] px-4 py-2.5 border-b border-[#f3e2d0] flex items-center justify-between">
-                        <span className="font-bold text-xs sm:text-sm text-[#7a1c2b]">👖 প্যান্ট, গ্যাবার্ডিন, জিন্স ও ট্রাউজার চার্ট</span>
-                        <span className="text-[11px] text-[#b8956a] font-semibold">Pants & Bottoms</span>
-                      </div>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
-                          <thead className="bg-[#fcf8f4] text-[#7a1c2b] border-b border-[#f3e2d0]">
-                            <tr>
-                              <th className="p-2.5 font-bold">প্যান্ট সাইজ</th>
-                              <th className="p-2.5 font-bold">কোমর (Waist)</th>
-                              <th className="p-2.5 font-bold">হিপ (Hip)</th>
-                              <th className="p-2.5 font-bold">প্যান্ট লম্বা (Length)</th>
-                              <th className="p-2.5 font-bold text-center">জনপ্রিয়তা</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[#f9ede1] text-gray-700">
-                            <tr className="hover:bg-amber-50/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">২৮ (28)</td>
-                              <td className="p-2.5 font-semibold">২৮ ইঞ্চি</td>
-                              <td className="p-2.5">৩৪ ইঞ্চি</td>
-                              <td className="p-2.5">৩৮ ইঞ্চি</td>
-                              <td className="p-2.5 text-center"><span className="bg-gray-100 text-gray-700 text-[10px] px-2 py-0.5 rounded-full">স্মল</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50 bg-[#fffaf5]/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">৩০ (30)</td>
-                              <td className="p-2.5 font-semibold">৩০ ইঞ্চি</td>
-                              <td className="p-2.5">৩৬ ইঞ্চি</td>
-                              <td className="p-2.5">৩৯ ইঞ্চি</td>
-                              <td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">খুব জনপ্রিয় ★</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">৩২ (32)</td>
-                              <td className="p-2.5 font-semibold">৩২ ইঞ্চি</td>
-                              <td className="p-2.5">৩৮ ইঞ্চি</td>
-                              <td className="p-2.5">৪০ ইঞ্চি</td>
-                              <td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">সবচেয়ে জনপ্রিয় ★★★</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50 bg-[#fffaf5]/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">৩৪ (34)</td>
-                              <td className="p-2.5 font-semibold">৩৪ ইঞ্চি</td>
-                              <td className="p-2.5">৪০ ইঞ্চি</td>
-                              <td className="p-2.5">৪১ ইঞ্চি</td>
-                              <td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">স্ট্যান্ডার্ড ★★</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">৩৬ (36)</td>
-                              <td className="p-2.5 font-semibold">৩৬ ইঞ্চি</td>
-                              <td className="p-2.5">৪২ ইঞ্চি</td>
-                              <td className="p-2.5">৪২ ইঞ্চি</td>
-                              <td className="p-2.5 text-center"><span className="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-full">লার্জ</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50 bg-[#fffaf5]/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">৩৮ (38)</td>
-                              <td className="p-2.5 font-semibold">৩৮ ইঞ্চি</td>
-                              <td className="p-2.5">৪৪ ইঞ্চি</td>
-                              <td className="p-2.5">৪২.৫ ইঞ্চি</td>
-                              <td className="p-2.5 text-center"><span className="bg-purple-100 text-purple-800 text-[10px] px-2 py-0.5 rounded-full">এক্সট্রা লার্জ</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">৪০ (40)</td>
-                              <td className="p-2.5 font-semibold">৪০ ইঞ্চি</td>
-                              <td className="p-2.5">৪৬ ইঞ্চি</td>
-                              <td className="p-2.5">৪৩ ইঞ্চি</td>
-                              <td className="p-2.5 text-center"><span className="bg-gray-100 text-gray-700 text-[10px] px-2 py-0.5 rounded-full">প্লাস সাইজ</span></td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    {/* 3. Innerwear & Body Size Measurement */}
-                    <div className="border border-rose-200 rounded-2xl overflow-hidden shadow-xs bg-rose-50/30">
-                      <div className="bg-rose-100/60 px-4 py-2.5 border-b border-rose-200 flex items-center justify-between">
-                        <span className="font-bold text-xs sm:text-sm text-rose-900">👙 ইনার ওয়্যার ও বডি সাইজ চার্ট (ব্রা ও অন্তর্বাস)</span>
-                        <span className="text-[11px] text-rose-800 font-semibold">Innerwear & Bust Guide</span>
-                      </div>
-                      <div className="p-3.5 space-y-3">
-                        <div className="bg-white p-3 rounded-xl border border-rose-200 text-xs text-rose-950 space-y-1.5">
-                          <p className="font-bold">📐 বডি ও কাপ সাইজ মাপার নিয়ম:</p>
-                          <p className="text-gray-600">১. বুকের ঠিক নিচের অংশ ফিতা দিয়ে মাপুন। যেমন: ২৯"-৩১" হলে ব্যান্ড সাইজ <strong>৩২</strong>, ৩১"-৩৩" হলে ব্যান্ড <strong>৩৪</strong>, ৩৩"-৩৫" হলে ব্যান্ড <strong>৩৬</strong>।</p>
-                          <p className="text-gray-600">২. বুকের সবচেয়ে উন্নত অংশ আলতো করে মাপুন। ব্যান্ড ও বডির পার্থক্য ১" হলে A কাপ, ২" হলে B কাপ (স্ট্যান্ডার্ড), ৩" হলে C কাপ।</p>
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                          <div className="bg-white p-2.5 rounded-xl border border-rose-200 shadow-2xs text-center">
-                            <span className="font-bold text-[#7a1c2b] block text-sm">32B</span>
-                            <span className="text-[11px] text-gray-500">বডি ৩২" • স্লিম ফিট</span>
-                          </div>
-                          <div className="bg-white p-2.5 rounded-xl border border-rose-300 shadow-2xs text-center bg-rose-50/40">
-                            <span className="font-bold text-[#7a1c2b] block text-sm">34B ★</span>
-                            <span className="text-[11px] text-emerald-800 font-bold">বডি ৩৪" • সর্বাধিক বিক্রি</span>
-                          </div>
-                          <div className="bg-white p-2.5 rounded-xl border border-rose-300 shadow-2xs text-center bg-rose-50/40">
-                            <span className="font-bold text-[#7a1c2b] block text-sm">36B ★</span>
-                            <span className="text-[11px] text-emerald-800 font-bold">বডি ৩৬" • স্ট্যান্ডার্ড</span>
-                          </div>
-                          <div className="bg-white p-2.5 rounded-xl border border-rose-200 shadow-2xs text-center">
-                            <span className="font-bold text-[#7a1c2b] block text-sm">38B / 40B</span>
-                            <span className="text-[11px] text-gray-500">বডি ৩৮"-৪০" • লার্জ ফিট</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 4. Kids Size by Age & Weight Chart */}
-                    <div className="border border-sky-200 rounded-2xl overflow-hidden shadow-xs bg-sky-50/30">
-                      <div className="bg-sky-100/70 px-4 py-2.5 border-b border-sky-200 flex items-center justify-between">
-                        <span className="font-bold text-xs sm:text-sm text-sky-900">👶 বাচ্চাদের বয়স, সাইজ নম্বর ও ওজন চার্ট (Kids Size)</span>
-                        <span className="text-[11px] text-sky-800 font-semibold">Kids Age & Number</span>
-                      </div>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs bg-white">
-                          <thead className="bg-sky-50 text-sky-950 border-b border-sky-200">
-                            <tr>
-                              <th className="p-2.5 font-bold">সাইজ নম্বর</th>
-                              <th className="p-2.5 font-bold">বাচ্চার বয়স</th>
-                              <th className="p-2.5 font-bold">আনুমানিক উচ্চতা</th>
-                              <th className="p-2.5 font-bold">আনুমানিক ওজন</th>
-                              <th className="p-2.5 font-bold text-center">পোশাকের ধরন</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-sky-100 text-gray-700">
-                            <tr className="hover:bg-sky-50/40">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">১৬ (16)</td>
-                              <td className="p-2.5 font-semibold">০ - ৬ মাস</td>
-                              <td className="p-2.5">৫০ - ৬৮ সেমি</td>
-                              <td className="p-2.5">৩ - ৭ কেজি</td>
-                              <td className="p-2.5 text-center"><span className="bg-sky-100 text-sky-800 text-[10px] px-2 py-0.5 rounded-full">নবজাতক বেবি</span></td>
-                            </tr>
-                            <tr className="hover:bg-sky-50/40 bg-sky-50/20">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">১৮ (18)</td>
-                              <td className="p-2.5 font-semibold">৬ - ১২ মাস</td>
-                              <td className="p-2.5">৬৮ - ৭৬ সেমি</td>
-                              <td className="p-2.5">৭ - ১০ কেজি</td>
-                              <td className="p-2.5 text-center"><span className="bg-sky-100 text-sky-800 text-[10px] px-2 py-0.5 rounded-full">ইনফ্যান্ট</span></td>
-                            </tr>
-                            <tr className="hover:bg-sky-50/40">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">২০ (20)</td>
-                              <td className="p-2.5 font-semibold">১ - ২ বছর</td>
-                              <td className="p-2.5">৭৬ - ৮৬ সেমি</td>
-                              <td className="p-2.5">১০ - ১২ কেজি</td>
-                              <td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">জনপ্রিয় ★</span></td>
-                            </tr>
-                            <tr className="hover:bg-sky-50/40 bg-sky-50/20">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">২২ (22)</td>
-                              <td className="p-2.5 font-semibold">২ - ৩ বছর</td>
-                              <td className="p-2.5">৮৬ - ৯৬ সেমি</td>
-                              <td className="p-2.5">১২ - ১৪ কেজি</td>
-                              <td className="p-2.5 text-center"><span className="bg-sky-100 text-sky-800 text-[10px] px-2 py-0.5 rounded-full">টডলার</span></td>
-                            </tr>
-                            <tr className="hover:bg-sky-50/40">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">২৪ (24)</td>
-                              <td className="p-2.5 font-semibold">৩ - ৪ বছর</td>
-                              <td className="p-2.5">৯৬ - ১০৪ সেমি</td>
-                              <td className="p-2.5">১৪ - ১৬ কেজি</td>
-                              <td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">জনপ্রিয় ★</span></td>
-                            </tr>
-                            <tr className="hover:bg-sky-50/40 bg-sky-50/20">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">২৬ (26)</td>
-                              <td className="p-2.5 font-semibold">৫ - ৬ বছর</td>
-                              <td className="p-2.5">১০৪ - ১১৪ সেমি</td>
-                              <td className="p-2.5">১৬ - ১৯ কেজি</td>
-                              <td className="p-2.5 text-center"><span className="bg-sky-100 text-sky-800 text-[10px] px-2 py-0.5 rounded-full">কিডস ফ্রক / শার্ট</span></td>
-                            </tr>
-                            <tr className="hover:bg-sky-50/40">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">২৮ (28)</td>
-                              <td className="p-2.5 font-semibold">৭ - ৮ বছর</td>
-                              <td className="p-2.5">১১৪ - ১২৪ সেমি</td>
-                              <td className="p-2.5">১৯ - ২৩ কেজি</td>
-                              <td className="p-2.5 text-center"><span className="bg-sky-100 text-sky-800 text-[10px] px-2 py-0.5 rounded-full">স্কুল এজ</span></td>
-                            </tr>
-                            <tr className="hover:bg-sky-50/40 bg-sky-50/20">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">৩০ (30)</td>
-                              <td className="p-2.5 font-semibold">৯ - ১০ বছর</td>
-                              <td className="p-2.5">১২৪ - ১৩৪ সেমি</td>
-                              <td className="p-2.5">২৩ - ২৮ কেজি</td>
-                              <td className="p-2.5 text-center"><span className="bg-purple-100 text-purple-800 text-[10px] px-2 py-0.5 rounded-full">প্রি-টিন</span></td>
-                            </tr>
-                            <tr className="hover:bg-sky-50/40">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">৩২ (32)</td>
-                              <td className="p-2.5 font-semibold">১১ - ১২ বছর</td>
-                              <td className="p-2.5">১৩৪ - ১৪৫ সেমি</td>
-                              <td className="p-2.5">২৮ - ৩৫ কেজি</td>
-                              <td className="p-2.5 text-center"><span className="bg-purple-100 text-purple-800 text-[10px] px-2 py-0.5 rounded-full">টিন সাইজ</span></td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* TAB 1: RING SIZE GUIDE */}
-                {sizeGuideTab === "ring" && (
-                  <div className="space-y-4">
-                    {/* Visual 3 Steps Card */}
-                    <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 space-y-2.5">
-                      <h4 className="font-bold text-xs sm:text-sm text-[#7a1c2b] flex items-center gap-1.5">
-                        <span>💡</span>
-                        <span>৩ ধাপে ঘরে বসে আঙুলের মাপ নেওয়ার নিয়ম:</span>
-                      </h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                        <div className="bg-white p-2.5 rounded-xl border border-amber-100 shadow-2xs">
-                          <span className="inline-block bg-amber-600 text-white w-5 h-5 rounded-full text-center font-bold text-[11px] leading-5 mb-1">১</span>
-                          <p className="text-gray-700 font-medium">এক টুকরো সুতা বা সরু কাগজ আপনার যে আঙুলে আংটি পরবেন তার চারপাশে পেঁচিয়ে নিন।</p>
-                        </div>
-                        <div className="bg-white p-2.5 rounded-xl border border-amber-100 shadow-2xs">
-                          <span className="inline-block bg-amber-600 text-white w-5 h-5 rounded-full text-center font-bold text-[11px] leading-5 mb-1">২</span>
-                          <p className="text-gray-700 font-medium">যেখানে সুতার দুটি প্রান্ত মিলিত হয় সেখানে কলম দিয়ে স্পষ্ট দাগ দিন।</p>
-                        </div>
-                        <div className="bg-white p-2.5 rounded-xl border border-amber-100 shadow-2xs">
-                          <span className="inline-block bg-amber-600 text-white w-5 h-5 rounded-full text-center font-bold text-[11px] leading-5 mb-1">৩</span>
-                          <p className="text-gray-700 font-medium">একটি স্কেলে সুতাটি রেখে মিলিমিটার (mm) এককে মেপে নিচের চার্ট দেখে সাইজ মিলান।</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Ring Size Table */}
-                    <div className="border border-[#f3e2d0] rounded-2xl overflow-hidden shadow-xs">
-                      <div className="bg-[#fff8f0] px-4 py-2.5 border-b border-[#f3e2d0] flex items-center justify-between">
-                        <span className="font-bold text-xs sm:text-sm text-[#7a1c2b]">আংটির আদর্শ সাইজ চার্ট (Ring Size Chart)</span>
-                        <span className="text-[11px] text-[#b8956a] font-semibold">BD / US & Indian</span>
-                      </div>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
-                          <thead className="bg-[#fcf8f4] text-[#7a1c2b] border-b border-[#f3e2d0]">
-                            <tr>
-                              <th className="p-2.5 font-bold">আঙুলের পরিধি (mm)</th>
-                              <th className="p-2.5 font-bold">ভেতরের ব্যাস (mm)</th>
-                              <th className="p-2.5 font-bold">বাংলাদেশ / US সাইজ</th>
-                              <th className="p-2.5 font-bold">ভারতীয় সাইজ</th>
-                              <th className="p-2.5 font-bold text-center">মান্যতা</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[#f9ede1] text-gray-700">
-                            <tr className="hover:bg-amber-50/50">
-                              <td className="p-2.5 font-semibold">৫২ মি.মি. (52 mm)</td>
-                              <td className="p-2.5">১৬.৫ mm</td>
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">US 6 / BD 12</td>
-                              <td className="p-2.5">১২</td>
-                              <td className="p-2.5 text-center"><span className="bg-gray-100 text-gray-700 text-[10px] px-2 py-0.5 rounded-full">ছোট সাইজ</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50 bg-[#fffaf5]/50">
-                              <td className="p-2.5 font-semibold">৫৪ মি.মি. (54 mm)</td>
-                              <td className="p-2.5">১৭.৩ mm</td>
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">US 7 / BD 14</td>
-                              <td className="p-2.5">১৪</td>
-                              <td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">খুব জনপ্রিয় ★</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50">
-                              <td className="p-2.5 font-semibold">৫৭ মি.মি. (57 mm)</td>
-                              <td className="p-2.5">১৮.১ mm</td>
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">US 8 / BD 16</td>
-                              <td className="p-2.5">১৬</td>
-                              <td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">স্ট্যান্ডার্ড ★</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50 bg-[#fffaf5]/50">
-                              <td className="p-2.5 font-semibold">৬০ মি.মি. (60 mm)</td>
-                              <td className="p-2.5">১৯.০ mm</td>
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">US 9 / BD 18</td>
-                              <td className="p-2.5">১৮</td>
-                              <td className="p-2.5 text-center"><span className="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-full">মাঝারি বড়</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50">
-                              <td className="p-2.5 font-semibold">৬২ মি.মি. (62 mm)</td>
-                              <td className="p-2.5">১৯.৮ mm</td>
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">US 10 / BD 20</td>
-                              <td className="p-2.5">২০</td>
-                              <td className="p-2.5 text-center"><span className="bg-gray-100 text-gray-700 text-[10px] px-2 py-0.5 rounded-full">বড় সাইজ</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50 bg-[#fffaf5]/50">
-                              <td className="p-2.5 font-semibold">৬৫ মি.মি. (65 mm)</td>
-                              <td className="p-2.5">২০.৬ mm</td>
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">US 11 / BD 22</td>
-                              <td className="p-2.5">২২</td>
-                              <td className="p-2.5 text-center"><span className="bg-gray-100 text-gray-700 text-[10px] px-2 py-0.5 rounded-full">এক্সট্রা লার্জ</span></td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    <div className="p-3 bg-amber-50/80 rounded-xl border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
-                      <span>📌</span>
-                      <span><strong>টিপস:</strong> আঙুলের মাপ সন্ধ্যায় নেওয়া সবচেয়ে উপযুক্ত, কারণ সারাদিনের স্বাভাবিক কার্যকলাপে সন্ধ্যায় আঙুলের আকার সবচেয়ে সঠিক থাকে। যদি মাপ দুটি সাইজের মাঝামাঝি হয়, তবে একটু বড় সাইজটি নির্বাচন করুন।</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* TAB 2: BANGLE SIZE GUIDE */}
-                {sizeGuideTab === "bangle" && (
-                  <div className="space-y-4">
-                    {/* Visual 3 Steps Card */}
-                    <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 space-y-2.5">
-                      <h4 className="font-bold text-xs sm:text-sm text-[#7a1c2b] flex items-center gap-1.5">
-                        <span>💡</span>
-                        <span>চুড়ির সঠিক মাপ নেওয়ার সহজ নিয়ম:</span>
-                      </h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                        <div className="bg-white p-2.5 rounded-xl border border-amber-100 shadow-2xs">
-                          <span className="inline-block bg-amber-600 text-white w-5 h-5 rounded-full text-center font-bold text-[11px] leading-5 mb-1">১</span>
-                          <p className="text-gray-700 font-medium">হাত মুষ্টি করে বৃদ্ধাঙ্গুল অন্য আঙুলের ওপর চেপে রাখুন (চুড়ি পরার ভঙ্গি)।</p>
-                        </div>
-                        <div className="bg-white p-2.5 rounded-xl border border-amber-100 shadow-2xs">
-                          <span className="inline-block bg-amber-600 text-white w-5 h-5 rounded-full text-center font-bold text-[11px] leading-5 mb-1">২</span>
-                          <p className="text-gray-700 font-medium">ফিতা দিয়ে হাতের সবচেয়ে চওড়া অংশ (Knuckles) মেপে নিন।</p>
-                        </div>
-                        <div className="bg-white p-2.5 rounded-xl border border-amber-100 shadow-2xs">
-                          <span className="inline-block bg-amber-600 text-white w-5 h-5 rounded-full text-center font-bold text-[11px] leading-5 mb-1">৩</span>
-                          <p className="text-gray-700 font-medium">অথবা পুরনো আরামদায়ক চুড়ির ভেতরের ব্যাস স্কেল দিয়ে মেপে চার্ট মিলান।</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Bangle Size Table */}
-                    <div className="border border-[#f3e2d0] rounded-2xl overflow-hidden shadow-xs">
-                      <div className="bg-[#fff8f0] px-4 py-2.5 border-b border-[#f3e2d0] flex items-center justify-between">
-                        <span className="font-bold text-xs sm:text-sm text-[#7a1c2b]">চুড়ির প্রচলিত সাইজ চার্ট (Bangle Size Chart)</span>
-                        <span className="text-[11px] text-[#b8956a] font-semibold">বাংলা ও আন্তর্জাতিক মাপ</span>
-                      </div>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
-                          <thead className="bg-[#fcf8f4] text-[#7a1c2b] border-b border-[#f3e2d0]">
-                            <tr>
-                              <th className="p-2.5 font-bold">চুড়ির সাইজ</th>
-                              <th className="p-2.5 font-bold">ভেতরের ব্যাস (ইঞ্চি)</th>
-                              <th className="p-2.5 font-bold">ভেতরের ব্যাস (মি.মি.)</th>
-                              <th className="p-2.5 font-bold">হাতের মাপ</th>
-                              <th className="p-2.5 font-bold text-center">জনপ্রিয়তা</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[#f9ede1] text-gray-700">
-                            <tr className="hover:bg-amber-50/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">২.২ (2-2)</td>
-                              <td className="p-2.5">২.১২৫" (2-2/16")</td>
-                              <td className="p-2.5 font-semibold">৫৪.০ মি.মি.</td>
-                              <td className="p-2.5">ছোট হাত (Small)</td>
-                              <td className="p-2.5 text-center"><span className="bg-gray-100 text-gray-700 text-[10px] px-2 py-0.5 rounded-full">স্মল সাইজ</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50 bg-[#fffaf5]/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">২.৪ (2-4)</td>
-                              <td className="p-2.5">২.২৫০" (2-4/16")</td>
-                              <td className="p-2.5 font-semibold">৫৭.২ মি.মি.</td>
-                              <td className="p-2.5">মাঝারি স্ট্যান্ডার্ড (Medium)</td>
-                              <td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">সবচেয়ে জনপ্রিয় ★★★</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">২.৬ (2-6)</td>
-                              <td className="p-2.5">২.৩৭৫" (2-6/16")</td>
-                              <td className="p-2.5 font-semibold">৬০.৩ মি.মি.</td>
-                              <td className="p-2.5">মাঝারি থেকে বড় (Med-Large)</td>
-                              <td className="p-2.5 text-center"><span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">অত্যন্ত প্রচলিত ★★</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50 bg-[#fffaf5]/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">২.৮ (2-8)</td>
-                              <td className="p-2.5">২.৫০০" (2-8/16")</td>
-                              <td className="p-2.5 font-semibold">৬৩.৫ মি.মি.</td>
-                              <td className="p-2.5">বড় হাত (Large)</td>
-                              <td className="p-2.5 text-center"><span className="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-full">লার্জ সাইজ</span></td>
-                            </tr>
-                            <tr className="hover:bg-amber-50/50">
-                              <td className="p-2.5 font-bold text-[#7a1c2b]">২.১০ (2-10)</td>
-                              <td className="p-2.5">২.৬২৫" (2-10/16")</td>
-                              <td className="p-2.5 font-semibold">৬৬.৭ মি.মি.</td>
-                              <td className="p-2.5">এক্সট্রা লার্জ (XL)</td>
-                              <td className="p-2.5 text-center"><span className="bg-gray-100 text-gray-700 text-[10px] px-2 py-0.5 rounded-full">এক্সট্রা লার্জ</span></td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    <div className="p-3 bg-amber-50/80 rounded-xl border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
-                      <span>📌</span>
-                      <span><strong>টিপস:</strong> বাংলাদেশে নারীদের চুড়ির ক্ষেত্রে <strong>২.৪</strong> এবং <strong>২.৬</strong> সাইজ সবচেয়ে বেশি ফিট হয়।</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* TAB 3: SMART SIZE CALCULATOR */}
-                {sizeGuideTab === "calc" && (
-                  <div className="space-y-4">
-                    <div className="bg-[#fffaf5] border border-[#f3e2d0] rounded-2xl p-4 sm:p-5 space-y-4">
-                      <div className="space-y-1">
-                        <h4 className="font-bold text-sm text-[#7a1c2b] flex items-center gap-1.5">
-                          <span>🧮</span>
-                          <span>লাইভ সাইজ ক্যালকুলেটর (Live Size Finder)</span>
-                        </h4>
-                        <p className="text-xs text-gray-600">
-                          স্কেল দিয়ে পাওয়া মিলিমিটার (mm) পরিমাপটি এখানে লিখুন, স্বয়ংক্রিয়ভাবে আপনার সঠিক সাইজ দেখে নিন:
-                        </p>
-                      </div>
-
-                      <div className="space-y-3">
-                        <div>
-                          <label className="block text-xs font-bold text-gray-700 mb-1">
-                            পরিমাপ (মিলিমিটার / mm এককে লিখুন):
-                          </label>
-                          <div className="flex gap-2">
-                            <input
-                              type="number"
-                              step="0.5"
-                              value={sizeCalcInput}
-                              onChange={(e) => setSizeCalcInput(e.target.value)}
-                              placeholder="যেমন: আংটির জন্য 54 বা চুড়ির জন্য 57"
-                              className="flex-1 bg-white border border-[#f3e2d0] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#7a1c2b]"
-                            />
-                            {sizeCalcInput && (
-                              <button
-                                type="button"
-                                onClick={() => setSizeCalcInput("")}
-                                className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-bold"
-                              >
-                                মুছুন
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Quick Presets */}
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                          <span className="text-gray-500 text-[11px]">কুইক টেস্ট:</span>
-                          {[52, 54, 57, 60, 63].map((val) => (
-                            <button
-                              key={val}
-                              type="button"
-                              onClick={() => setSizeCalcInput(String(val))}
-                              className="px-2 py-0.5 bg-white border border-[#f3e2d0] rounded-md text-[11px] font-semibold hover:bg-amber-50 text-gray-700"
-                            >
-                              {val} mm
-                            </button>
-                          ))}
-                        </div>
-
-                        {/* Result Display */}
-                        {(() => {
-                          const val = parseFloat(sizeCalcInput);
-                          if (!val || isNaN(val)) {
-                            return (
-                              <div className="p-4 bg-white rounded-xl border border-dashed border-[#f3e2d0] text-center text-xs text-gray-500">
-                                👆 উপরে মিলিমিটার (mm) পরিমাপ লিখলে আপনার পারফেক্ট সাইজ দেখতে পাবেন।
-                              </div>
-                            );
-                          }
-
-                          // Calculation for Ring:
-                          let ringSizeText = "";
-                          if (val <= 52.5) ringSizeText = "US 6 / BD 12 (ছোট আঙুলের সাইজ)";
-                          else if (val <= 55.5) ringSizeText = "US 7 / BD 14 (সবচেয়ে জনপ্রিয় ও স্ট্যান্ডার্ড)";
-                          else if (val <= 58.5) ringSizeText = "US 8 / BD 16 (স্ট্যান্ডার্ড সাইজ)";
-                          else if (val <= 61.0) ringSizeText = "US 9 / BD 18 (মাঝারি বড় সাইজ)";
-                          else if (val <= 63.5) ringSizeText = "US 10 / BD 20 (বড় সাইজ)";
-                          else ringSizeText = "US 11 / BD 22 (এক্সট্রা লার্জ সাইজ)";
-
-                          // Calculation for Bangle:
-                          let bangleSizeText = "";
-                          if (val <= 55.5) bangleSizeText = "২.২ (2-2) / ৫৪ মিমি (ছোট হাতের চুড়ি)";
-                          else if (val <= 58.8) bangleSizeText = "২.৪ (2-4) / ৫৭.২ মিমি (সবচেয়ে বেশি বিক্রি)";
-                          else if (val <= 61.8) bangleSizeText = "২.৬ (2-6) / ৬০.৩ মিমি (মাঝারি বড় হাত)";
-                          else if (val <= 65.0) bangleSizeText = "২.৮ (2-8) / ৬৩.৫ মিমি (বড় হাত)";
-                          else bangleSizeText = "২.১০ (2-10) / ৬৬.৭ মিমি (এক্সট্রা লার্জ)";
-
-                          return (
-                            <div className="space-y-2.5 pt-2">
-                              <div className="p-3.5 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl space-y-1">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-xs font-bold text-emerald-900">💍 আংটি খুঁজলে আপনার সাইজ:</span>
-                                  <span className="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">নিখুঁত ফিট</span>
-                                </div>
-                                <p className="text-base sm:text-lg font-black text-emerald-800">{ringSizeText}</p>
-                              </div>
-
-                              <div className="p-3.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl space-y-1">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-xs font-bold text-amber-900">✨ চুড়ি খুঁজলে আপনার সাইজ:</span>
-                                  <span className="bg-amber-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">নিখুঁত ফিট</span>
-                                </div>
-                                <p className="text-base sm:text-lg font-black text-amber-800">{bangleSizeText}</p>
-                              </div>
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    </div>
-
-                    {/* WhatsApp Support Callout */}
-                    <div className="p-3.5 bg-green-50 border border-green-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className="text-2xl">💬</span>
-                        <div>
-                          <p className="font-bold text-green-900">সাইজ নিয়ে কোনো বিভ্রান্তি বা প্রশ্ন আছে?</p>
-                          <p className="text-green-700 text-[11px]">আমাদের প্রতিনিধি আপনাকে নিখুঁত সাইজ বেছে দিতে সরাসরি সাহায্য করবেন।</p>
-                        </div>
-                      </div>
-                      <a
-                        href={`https://wa.me/${(config.whatsapp || config.phone)?.replace(/[^0-9]/g, "") || "8801805119888"}?text=${encodeURIComponent("হ্যালো, আমি একটি আংটি/চুড়ি কিনতে চাচ্ছি। আমার সঠিক সাইজ জানতে সাহায্য করবেন?")}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-full font-bold shadow-xs transition flex items-center gap-1.5 shrink-0 self-stretch sm:self-auto justify-center"
-                      >
-                        <span>হোয়াটসঅ্যাপে কথা বলুন</span>
-                        <span>↗</span>
-                      </a>
-                    </div>
-                  </div>
-                )}
-
-                {/* Footer */}
-                <div className="pt-3 flex justify-end" style={{ borderTop: `${sgBorderW} solid ${sgDp.tableBorderColor}` }}>
-                  <button
-                    type="button"
-                    onClick={() => setIsSizeGuideOpen(false)}
-                    className="px-6 py-2.5 rounded-full text-xs font-bold transition shadow cursor-pointer"
-                    style={{ backgroundColor: sgDp.addToCartBtnBg, color: sgDp.addToCartBtnText }}
-                  >
-                    বুঝেছি, ধন্যবাদ
-                  </button>
-                </div>
-              </div>
-            </div>
-            );
-          })()}
-
-          {/* ========================================================= */}
           {/* VOICE PRODUCT SEARCH MODAL (ভয়েস সার্চ ও কুইক ভয়েস ট্যাগ) */}
           {/* ========================================================= */}
           {isVoiceModalOpen && (
@@ -44608,16 +44609,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                       </span>
                                     )}
                                   </div>
-                                  {ms.showSizeGuideOnDetails !== false && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setIsSizeGuideOpen(true)}
-                                      className="text-[11px] hover:underline font-bold cursor-pointer shrink-0"
-                                      style={{ color: dp.headerTextColor }}
-                                    >
-                                      {dp.sizeChartLabel}
-                                    </button>
-                                  )}
                                 </div>
                                 <div className="flex flex-wrap gap-2">
                                   {viewProduct.sizes.map(sz => {
@@ -44691,22 +44682,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   <span>{inWish ? `❤️ ${dp.wishlistSavedLabel}` : `🤍 ${dp.wishlistSaveLabel}`}</span>
                                 </button>
                               )}
-                              {ms.showSizeGuideOnDetails !== false && (
-                                <button
-                                  type="button"
-                                  onClick={() => setIsSizeGuideOpen(true)}
-                                  className="py-2.5 px-3 transition flex items-center justify-center gap-1.5 shadow-xs active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
-                                  style={{
-                                    backgroundColor: dp.sizeGuideBtnBg,
-                                    color: dp.sizeGuideBtnText,
-                                    border: `${dBorderW} solid ${dp.sizeGuideBtnBorder}`,
-                                    borderRadius: dBtnRadius,
-                                    ...dBtnTypoStyle
-                                  }}
-                                >
-                                  <span>{dp.sizeGuideBtnLabel}</span>
-                                </button>
-                              )}
                               {ms.showQrOnDetails !== false && (
                                 <button
                                   type="button"
@@ -44738,6 +44713,22 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     );
                   })()}
                 </div>
+
+                {/* CUSTOM PRODUCT SIZE CHART (SHOWN ONLY WHEN CHECKBOX IS TICKED) */}
+                {viewProduct.sizeChart?.enabled === true && (
+                  <div className="mt-6">
+                    <SizeChartDesignCard
+                      sizeChart={viewProduct.sizeChart}
+                      fallbackProductImage={viewProduct.images?.[0] || ""}
+                      onImageClick={() => {
+                        const zoomSrc = viewProduct.sizeChart.mode === "upload"
+                          ? viewProduct.sizeChart.uploadedChartUrl
+                          : (viewProduct.sizeChart.imageUrl || viewProduct.images?.[0] || "");
+                        if (zoomSrc) setMediaViewerState({ product: { ...viewProduct, images: [zoomSrc] }, activeIndex: 0 });
+                      }}
+                    />
+                  </div>
+                )}
 
                 {/* --------------------------------------------------------- */}
                 {/* PRODUCT Q&A SECTION (ABOVE CUSTOMER REVIEWS)              */}
@@ -45551,6 +45542,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             brand: "Select Brand",
                             attributes: "Product Attributes",
                             variants: "Variants",
+                            size_chart: "Add Size Chart",
                             variant_details: "Variation Details",
                             special_period: "Special Price Periods",
                             shipping: "Shipping Information",
@@ -46465,6 +46457,631 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       );
                     })()}
 
+                    {/* SUB-EDITOR: ADD SIZE CHART BUILDER */}
+                    {productFormSubEditor === "size_chart" && (() => {
+                      const sc = normalizeProductSizeChart(productForm.sizeChart);
+                      const updateSc = (patch) => setProductForm(prev => ({
+                        ...prev,
+                        sizeChart: { ...normalizeProductSizeChart(prev.sizeChart), ...patch }
+                      }));
+                      const customTabs = Array.isArray(config.sizeChartLibrary?.customTabs) ? config.sizeChartLibrary.customTabs : [];
+                      const customTemplates = Array.isArray(config.sizeChartLibrary?.customTemplates) ? config.sizeChartLibrary.customTemplates : [];
+                      const allCategories = [...DEFAULT_SIZE_CHART_CATEGORIES, ...customTabs];
+                      const activeCatObj = allCategories.find(c => c.id === sizeChartActiveTab);
+
+                      const getCategoryTemplates = (catId) => {
+                        const builtIn = DEFAULT_SIZE_CHART_TEMPLATES[catId] || [];
+                        const saved = customTemplates.filter(t => t.categoryKey === catId);
+                        if (builtIn.length > 0) return [...builtIn, ...saved];
+                        const catLabel = allCategories.find(c => c.id === catId)?.label || catId;
+                        const autoReady = {
+                          id: `${catId}_ready`,
+                          label: "Ready Template",
+                          title: `${catLabel} সাইজ চার্ট`,
+                          tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+                          themeColor: "forest_gold",
+                          columns: ["সাইজ", "চেস্ট (বুক)", "শোল্ডার", "লেংথ (দৈর্ঘ্য)", "স্লিভ (হাতা)"],
+                          rows: [
+                            ["S", "38", "16.5", "27", "24.5"],
+                            ["M", "40", "17", "28", "25"],
+                            ["L", "42", "17.5", "29", "25.5"],
+                            ["XL", "44", "18", "30", "26"]
+                          ],
+                          note: "চেস্ট – বুকের সবচেয়ে প্রশস্ত অংশ, শোল্ডার – কাঁধ থেকে কাঁধ, লেংথ – কলার থেকে নিচের প্রান্ত পর্যন্ত"
+                        };
+                        return [autoReady, ...saved];
+                      };
+
+                      const catTemplates = activeCatObj ? getCategoryTemplates(sizeChartActiveTab) : [];
+
+                      const applyTemplateToChart = (tpl, catId) => {
+                        const cols = Array.isArray(tpl.columns) && tpl.columns.length > 0 ? [...tpl.columns] : ["সাইজ", "মাপ"];
+                        const normRows = normalizeSizeChartRows(tpl.rows, cols.length);
+                        updateSc({
+                          mode: "template",
+                          categoryKey: catId,
+                          templateId: tpl.id,
+                          title: tpl.title || tpl.label || "সাইজ চার্ট",
+                          tableTitle: tpl.tableTitle || "সাইজ চার্ট (ইঞ্চি)",
+                          themeColor: SIZE_CHART_THEMES[tpl.themeColor] ? tpl.themeColor : "forest_gold",
+                          columns: cols,
+                          rows: normRows.length > 0 ? normRows : [cols.map(() => "")],
+                          note: tpl.note || ""
+                        });
+                      };
+
+                      const handleShowcaseImagePick = async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        try {
+                          const dataUrl = await compressImage(file, 700, 700, 0.8);
+                          updateSc({ mode: "template", imageUrl: dataUrl });
+                          notify("সাইজ চার্টের প্রোডাক্ট ছবি যুক্ত হয়েছে! ✅");
+                        } catch (err) {
+                          notify("ছবি প্রসেস করতে সমস্যা হয়েছে!");
+                        }
+                      };
+
+                      const handleReadyChartUpload = async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        try {
+                          const dataUrl = await compressImage(file, 1000, 1200, 0.82);
+                          updateSc({ mode: "upload", uploadedChartUrl: dataUrl });
+                          notify("রেডি সাইজ চার্টের ছবি আপলোড হয়েছে! ✅");
+                        } catch (err) {
+                          notify("ছবি আপলোড করতে সমস্যা হয়েছে!");
+                        }
+                      };
+
+                      return (
+                        <div className="space-y-4">
+                          {/* Hidden File Inputs */}
+                          <input
+                            ref={sizeChartShowcaseFileRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={handleShowcaseImagePick}
+                            className="hidden"
+                          />
+                          <input
+                            ref={sizeChartReadyFileRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={handleReadyChartUpload}
+                            className="hidden"
+                          />
+
+                          {/* IMPORTANT: TICK MARK VISIBILITY CHECKBOX */}
+                          <label className="flex items-center justify-between gap-3 bg-white rounded-2xl p-3.5 border-2 border-[#d4a574] shadow-xs cursor-pointer">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={sc.enabled === true}
+                                onChange={(e) => updateSc({ enabled: e.target.checked })}
+                                className="w-5 h-5 accent-[#11422C] rounded cursor-pointer shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-black text-slate-900">
+                                  ✓ প্রোডাক্ট পেজে সাইজ চার্ট Show করুন (Tick Mark)
+                                </p>
+                                <p className="text-[11px] font-semibold text-slate-500">
+                                  {sc.enabled
+                                    ? "টিক দেওয়া আছে — এই প্রোডাক্টের পেজে এই সাইজ চার্টটি প্রদর্শিত হবে।"
+                                    : "টিক দেওয়া নেই — প্রোডাক্টের পেজে কোনো সাইজ চার্ট দেখাবে না।"}
+                                </p>
+                              </div>
+                            </div>
+                            <span className={`px-2.5 py-1 rounded-full text-[11px] font-black shrink-0 ${sc.enabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"}`}>
+                              {sc.enabled ? "ON ✓" : "OFF"}
+                            </span>
+                          </label>
+
+                          {/* TOP TABS BAR */}
+                          <div className="bg-white rounded-2xl p-2 border border-slate-200 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                            {allCategories.map(tab => {
+                              const isActive = sizeChartActiveTab === tab.id;
+                              return (
+                                <button
+                                  key={tab.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setSizeChartActiveTab(tab.id);
+                                    const list = getCategoryTemplates(tab.id);
+                                    if (sc.mode !== "template" || sc.categoryKey !== tab.id) {
+                                      if (list[0]) applyTemplateToChart(list[0], tab.id);
+                                      else updateSc({ mode: "template", categoryKey: tab.id });
+                                    }
+                                  }}
+                                  className={`px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer ${
+                                    isActive
+                                      ? "bg-[#11422C] text-white shadow-sm"
+                                      : "bg-slate-50 text-slate-700 hover:bg-amber-50 border border-slate-200"
+                                  }`}
+                                >
+                                  {tab.label}
+                                </button>
+                              );
+                            })}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSizeChartActiveTab("upload");
+                                updateSc({ mode: "upload" });
+                              }}
+                              className={`px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer ${
+                                sizeChartActiveTab === "upload"
+                                  ? "bg-[#7a1c2b] text-white shadow-sm"
+                                  : "bg-slate-50 text-slate-700 hover:bg-rose-50 border border-slate-200"
+                              }`}
+                            >
+                              📤 Upload File
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSizeChartNewTplCat(activeCatObj ? sizeChartActiveTab : "mens");
+                                setSizeChartActiveTab("add_new");
+                              }}
+                              className={`px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer ${
+                                sizeChartActiveTab === "add_new"
+                                  ? "bg-[#f97316] text-white shadow-sm"
+                                  : "bg-amber-50 text-amber-900 hover:bg-amber-100 border border-amber-300"
+                              }`}
+                            >
+                              + Add New
+                            </button>
+                          </div>
+
+                          {/* CASE 1: CATEGORY TAB SELECTED */}
+                          {activeCatObj && (
+                            <div className="space-y-4">
+                              {/* DROPDOWN UNDER CATEGORY TAB */}
+                              <div className="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2">
+                                <label className="text-xs font-black text-slate-800 block">
+                                  {activeCatObj.label} — সাইজ চার্ট টেমপ্লেট বেছে নিন:
+                                </label>
+                                <select
+                                  value={catTemplates.some(t => t.id === sc.templateId) ? sc.templateId : (catTemplates[0]?.id || "")}
+                                  onChange={(e) => {
+                                    const pickedId = e.target.value;
+                                    if (pickedId === "__add_new__") {
+                                      setSizeChartNewTplCat(activeCatObj.id);
+                                      setSizeChartActiveTab("add_new");
+                                      return;
+                                    }
+                                    const tpl = catTemplates.find(t => t.id === pickedId);
+                                    if (tpl) applyTemplateToChart(tpl, activeCatObj.id);
+                                  }}
+                                  className="w-full bg-[#fffaf5] border-2 border-[#d4a574] rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 outline-none focus:border-[#11422C]"
+                                >
+                                  {catTemplates.map(tpl => (
+                                    <option key={tpl.id} value={tpl.id}>{tpl.label}</option>
+                                  ))}
+                                  <option value="__add_new__">+ Add New চার্ট</option>
+                                </select>
+                              </div>
+
+                              {/* LIVE DESIGN PREVIEW CARD (WITH LEFT IMAGE UPLOAD SPOT) */}
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between px-1">
+                                  <span className="text-xs font-black text-slate-700">✨ লাইভ সাইজ চার্ট প্রিভিউ (বামের ছবি পরিবর্তনযোগ্য)</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => sizeChartShowcaseFileRef.current?.click()}
+                                    className="px-3 py-1 rounded-full bg-[#11422C] text-white text-[11px] font-bold cursor-pointer hover:opacity-90"
+                                  >
+                                    📷 চার্টের ছবি আপলোড
+                                  </button>
+                                </div>
+                                <SizeChartDesignCard
+                                  sizeChart={sc}
+                                  fallbackProductImage={productForm.images?.[0] || ""}
+                                  editable={true}
+                                  onUploadShowcaseImage={() => sizeChartShowcaseFileRef.current?.click()}
+                                  onClearShowcaseImage={() => updateSc({ imageUrl: "" })}
+                                />
+                              </div>
+
+                              {/* COLOR THEME PICKER */}
+                              <div className="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2">
+                                <label className="text-xs font-black text-slate-800 block">🎨 চার্টের কালার ডিজাইন (Theme)</label>
+                                <div className="flex flex-wrap gap-2">
+                                  {Object.values(SIZE_CHART_THEMES).map(th => (
+                                    <button
+                                      key={th.id}
+                                      type="button"
+                                      onClick={() => updateSc({ themeColor: th.id })}
+                                      className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 border cursor-pointer transition ${
+                                        sc.themeColor === th.id
+                                          ? "border-slate-900 ring-2 ring-amber-400 shadow-xs"
+                                          : "border-slate-200 bg-slate-50"
+                                      }`}
+                                      style={sc.themeColor === th.id ? { backgroundColor: th.primary, color: "#fff" } : {}}
+                                    >
+                                      <span className="w-3.5 h-3.5 rounded-full border border-white/60 shrink-0" style={{ backgroundColor: th.primary }} />
+                                      <span>{th.label}</span>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              {/* FULL EDITABLE CONTENT: TITLE, TABLE HEADING, COLUMNS, ROWS, NOTE */}
+                              <div className="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-3">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-black text-slate-800">✏️ টাইটেল ও সম্পূর্ণ কনটেন্ট এডিট করুন</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const tplLabel = (sc.title || "").trim() || `${activeCatObj.label} Custom`;
+                                      const newTpl = {
+                                        id: "tpl_" + Date.now(),
+                                        categoryKey: activeCatObj.id,
+                                        label: tplLabel,
+                                        title: sc.title,
+                                        tableTitle: sc.tableTitle,
+                                        themeColor: sc.themeColor,
+                                        columns: [...sc.columns],
+                                        rows: sc.rows.map(r => [...r]),
+                                        note: sc.note
+                                      };
+                                      saveSizeChartLibraryToConfig({
+                                        customTabs,
+                                        customTemplates: [...customTemplates, newTpl]
+                                      });
+                                      updateSc({ templateId: newTpl.id });
+                                      notify(`"${tplLabel}" টেমপ্লেট হিসেবে সেভ হয়েছে! ✅`);
+                                    }}
+                                    className="px-3 py-1 rounded-full bg-amber-100 border border-amber-400 text-amber-950 text-[11px] font-black cursor-pointer hover:bg-amber-200"
+                                  >
+                                    💾 টেমপ্লেট হিসেবে সেভ
+                                  </button>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                  <div>
+                                    <label className="text-[11px] font-bold text-slate-600 block mb-1">কার্ডের মূল টাইটেল</label>
+                                    <input
+                                      type="text"
+                                      value={sc.title}
+                                      onChange={(e) => updateSc({ title: e.target.value })}
+                                      placeholder="যেমন: মেন্স শার্ট সাইজ চার্ট"
+                                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-[#11422C]"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="text-[11px] font-bold text-slate-600 block mb-1">টেবিল হেডিং</label>
+                                    <input
+                                      type="text"
+                                      value={sc.tableTitle}
+                                      onChange={(e) => updateSc({ tableTitle: e.target.value })}
+                                      placeholder="যেমন: সাইজ চার্ট (ইঞ্চি)"
+                                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-[#11422C]"
+                                    />
+                                  </div>
+                                </div>
+
+                                {/* Columns Editor */}
+                                <div className="space-y-1.5">
+                                  <div className="flex items-center justify-between">
+                                    <label className="text-[11px] font-bold text-slate-600">কলাম শিরোনাম (Columns)</label>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const nextCols = [...sc.columns, `মাপ ${sc.columns.length + 1}`];
+                                        const nextRows = sc.rows.map(r => [...r, ""]);
+                                        updateSc({ columns: nextCols, rows: nextRows });
+                                      }}
+                                      className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-black cursor-pointer"
+                                    >
+                                      + কলাম যোগ করুন
+                                    </button>
+                                  </div>
+                                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                    {sc.columns.map((col, ci) => (
+                                      <div key={ci} className="flex items-center gap-1">
+                                        <input
+                                          type="text"
+                                          value={col}
+                                          onChange={(e) => {
+                                            const nextCols = sc.columns.map((c, idx) => idx === ci ? e.target.value : c);
+                                            updateSc({ columns: nextCols });
+                                          }}
+                                          placeholder={`Column ${ci + 1}`}
+                                          className="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none focus:border-[#11422C]"
+                                        />
+                                        {sc.columns.length > 1 && (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              const nextCols = sc.columns.filter((_, idx) => idx !== ci);
+                                              const nextRows = sc.rows.map(r => r.filter((_, idx) => idx !== ci));
+                                              updateSc({ columns: nextCols, rows: nextRows });
+                                            }}
+                                            className="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold shrink-0 cursor-pointer"
+                                            title="কলাম মুছুন"
+                                          >
+                                            ✕
+                                          </button>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                {/* Rows Editor */}
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <label className="text-[11px] font-bold text-slate-600">সাইজ ও মাপের সারি (Rows)</label>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const emptyRow = sc.columns.map(() => "");
+                                        updateSc({ rows: [...sc.rows, emptyRow] });
+                                      }}
+                                      className="px-2.5 py-1 rounded-lg bg-[#11422C] text-white text-[11px] font-black cursor-pointer"
+                                    >
+                                      + নতুন রো যোগ করুন
+                                    </button>
+                                  </div>
+                                  <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                                    <table className="w-full text-xs">
+                                      <thead className="bg-slate-100 text-slate-700">
+                                        <tr>
+                                          {sc.columns.map((col, ci) => (
+                                            <th key={ci} className="px-2 py-1.5 text-left font-bold whitespace-nowrap">{col || `Col ${ci + 1}`}</th>
+                                          ))}
+                                          <th className="w-8" />
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-slate-100">
+                                        {sc.rows.map((row, ri) => (
+                                          <tr key={ri}>
+                                            {sc.columns.map((_, ci) => (
+                                              <td key={ci} className="p-1 min-w-[74px]">
+                                                <input
+                                                  type="text"
+                                                  value={row[ci] ?? ""}
+                                                  onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    const nextRows = sc.rows.map((r, rIdx) => rIdx === ri ? sc.columns.map((__, cIdx) => cIdx === ci ? val : (r[cIdx] ?? "")) : r);
+                                                    updateSc({ rows: nextRows });
+                                                  }}
+                                                  placeholder="লিখুন"
+                                                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-xs font-semibold outline-none focus:border-[#11422C]"
+                                                />
+                                              </td>
+                                            ))}
+                                            <td className="p-1 text-center">
+                                              {sc.rows.length > 1 && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => updateSc({ rows: sc.rows.filter((_, idx) => idx !== ri) })}
+                                                  className="w-6 h-6 rounded bg-rose-50 text-rose-600 text-[11px] font-bold cursor-pointer"
+                                                  title="রো মুছুন"
+                                                >
+                                                  ✕
+                                                </button>
+                                              )}
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </div>
+
+                                {/* Measurement Note Editor */}
+                                <div>
+                                  <label className="text-[11px] font-bold text-slate-600 block mb-1">★ মাপ নেওয়ার পদ্ধতি (নিচের ব্যানার)</label>
+                                  <textarea
+                                    rows="2"
+                                    value={sc.note}
+                                    onChange={(e) => updateSc({ note: e.target.value })}
+                                    placeholder="মাপ নেওয়ার পদ্ধতি লিখুন..."
+                                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-[#11422C]"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* CASE 2: UPLOAD FILE TAB */}
+                          {sizeChartActiveTab === "upload" && (
+                            <div className="space-y-4">
+                              <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+                                <h4 className="text-xs sm:text-sm font-black text-slate-900">📤 রেডি সাইজ চার্ট ছবি আপলোড করুন</h4>
+                                <p className="text-[11px] text-slate-500 font-semibold">
+                                  আপনার তৈরি করা রেডিমেড সাইজ চার্টের ছবি সরাসরি ডিভাইস থেকে আপলোড করুন অথবা ছবির লিংক দিন।
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => sizeChartReadyFileRef.current?.click()}
+                                    className="flex-1 min-w-[180px] py-3 px-4 rounded-xl bg-[#7a1c2b] text-white text-xs font-black shadow-sm cursor-pointer hover:opacity-95"
+                                  >
+                                    📁 ডিভাইস থেকে সাইজ চার্ট ছবি আপলোড
+                                  </button>
+                                  {sc.uploadedChartUrl && (
+                                    <button
+                                      type="button"
+                                      onClick={() => updateSc({ uploadedChartUrl: "" })}
+                                      className="px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold cursor-pointer"
+                                    >
+                                      ছবি সরান
+                                    </button>
+                                  )}
+                                </div>
+                                <div>
+                                  <label className="text-[11px] font-bold text-slate-600 block mb-1">অথবা সরাসরি ছবির URL দিন</label>
+                                  <input
+                                    type="url"
+                                    value={sc.uploadedChartUrl.startsWith("data:") ? "" : sc.uploadedChartUrl}
+                                    onChange={(e) => updateSc({ mode: "upload", uploadedChartUrl: e.target.value })}
+                                    placeholder="https://example.com/size-chart.jpg"
+                                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-[#7a1c2b]"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="text-[11px] font-bold text-slate-600 block mb-1">চার্ট টাইটেল (ঐচ্ছিক)</label>
+                                  <input
+                                    type="text"
+                                    value={sc.title}
+                                    onChange={(e) => updateSc({ mode: "upload", title: e.target.value })}
+                                    placeholder="যেমন: মেন্স শার্ট সাইজ চার্ট"
+                                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-[#7a1c2b]"
+                                  />
+                                </div>
+                              </div>
+
+                              <SizeChartDesignCard
+                                sizeChart={{ ...sc, mode: "upload" }}
+                                fallbackProductImage={productForm.images?.[0] || ""}
+                              />
+                            </div>
+                          )}
+
+                          {/* CASE 3: ADD NEW TAB */}
+                          {sizeChartActiveTab === "add_new" && (
+                            <div className="space-y-4">
+                              {/* 1. Create New Category Tab */}
+                              <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+                                <h4 className="text-xs sm:text-sm font-black text-slate-900">🏷️ নতুন সাইজ চার্ট Tab / Category তৈরি করুন</h4>
+                                <p className="text-[11px] text-slate-500 font-semibold">
+                                  Mens, Ladies, Kids Boy, Kids Girls ছাড়াও নতুন যেকোনো Tab (যেমন: Panjabi, Saree, Shoes, Jewellery) যুক্ত করুন।
+                                </p>
+                                <div className="flex gap-2">
+                                  <input
+                                    type="text"
+                                    value={sizeChartNewCatInput}
+                                    onChange={(e) => setSizeChartNewCatInput(e.target.value)}
+                                    placeholder="নতুন Tab-এর নাম লিখুন (যেমন: Panjabi)"
+                                    className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold outline-none focus:border-[#f97316]"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const label = sizeChartNewCatInput.trim();
+                                      if (!label) return notify("নতুন Tab-এর নাম লিখুন!");
+                                      const newTab = { id: "cat_" + Date.now(), label };
+                                      saveSizeChartLibraryToConfig({
+                                        customTabs: [...customTabs, newTab],
+                                        customTemplates
+                                      });
+                                      setSizeChartNewCatInput("");
+                                      setSizeChartNewTplCat(newTab.id);
+                                      setSizeChartActiveTab(newTab.id);
+                                      const list = getCategoryTemplates(newTab.id);
+                                      if (list[0]) applyTemplateToChart(list[0], newTab.id);
+                                      notify(`"${label}" নতুন Tab হিসেবে যুক্ত হয়েছে! ✅`);
+                                    }}
+                                    className="px-4 py-2.5 rounded-xl bg-[#f97316] text-white text-xs font-black shrink-0 cursor-pointer"
+                                  >
+                                    + তৈরি করুন
+                                  </button>
+                                </div>
+                                {customTabs.length > 0 && (
+                                  <div className="flex flex-wrap gap-1.5 pt-1">
+                                    {customTabs.map(ct => (
+                                      <span key={ct.id} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950">
+                                        <span>{ct.label}</span>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            saveSizeChartLibraryToConfig({
+                                              customTabs: customTabs.filter(x => x.id !== ct.id),
+                                              customTemplates: customTemplates.filter(t => t.categoryKey !== ct.id)
+                                            });
+                                            notify(`"${ct.label}" Tab মুছে ফেলা হয়েছে`);
+                                          }}
+                                          className="text-rose-600 font-black cursor-pointer"
+                                          title="মুছুন"
+                                        >
+                                          ✕
+                                        </button>
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* 2. Create New Size Chart Template inside a Category */}
+                              <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+                                <h4 className="text-xs sm:text-sm font-black text-slate-900">📋 নতুন Size Chart তৈরি করে Dropdown-এ যুক্ত করুন</h4>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                  <div>
+                                    <label className="text-[11px] font-bold text-slate-600 block mb-1">কোন Tab / Category-তে রাখবেন?</label>
+                                    <select
+                                      value={sizeChartNewTplCat}
+                                      onChange={(e) => setSizeChartNewTplCat(e.target.value)}
+                                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold outline-none focus:border-[#11422C]"
+                                    >
+                                      {allCategories.map(c => (
+                                        <option key={c.id} value={c.id}>{c.label}</option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                  <div>
+                                    <label className="text-[11px] font-bold text-slate-600 block mb-1">নতুন সাইজ চার্টের নাম (Dropdown-এ দেখাবে)</label>
+                                    <input
+                                      type="text"
+                                      value={sizeChartNewTplName}
+                                      onChange={(e) => setSizeChartNewTplName(e.target.value)}
+                                      placeholder="যেমন: Three Piece / Panjabi"
+                                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold outline-none focus:border-[#11422C]"
+                                    />
+                                  </div>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const tplName = sizeChartNewTplName.trim();
+                                      if (!tplName) return notify("নতুন সাইজ চার্টের নাম লিখুন!");
+                                      const targetCatLabel = allCategories.find(c => c.id === sizeChartNewTplCat)?.label || "";
+                                      const newTpl = {
+                                        id: "tpl_" + Date.now(),
+                                        categoryKey: sizeChartNewTplCat,
+                                        label: tplName,
+                                        title: `${targetCatLabel} ${tplName} সাইজ চার্ট`.trim(),
+                                        tableTitle: "সাইজ চার্ট (ইঞ্চি)",
+                                        themeColor: sc.themeColor || "forest_gold",
+                                        columns: [...sc.columns],
+                                        rows: sc.rows.map(r => [...r]),
+                                        note: sc.note
+                                      };
+                                      saveSizeChartLibraryToConfig({
+                                        customTabs,
+                                        customTemplates: [...customTemplates, newTpl]
+                                      });
+                                      setSizeChartNewTplName("");
+                                      setSizeChartActiveTab(sizeChartNewTplCat);
+                                      applyTemplateToChart(newTpl, sizeChartNewTplCat);
+                                      notify(`"${tplName}" Dropdown-এ যুক্ত হয়েছে! এখন কনটেন্ট এডিট করতে পারবেন। ✅`);
+                                    }}
+                                    className="flex-1 py-2.5 px-3 rounded-xl bg-[#11422C] text-white text-xs font-black cursor-pointer"
+                                  >
+                                    ✓ তৈরি করুন ও এডিটরে খুলুন
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Bottom Done Button inside Size Chart Editor */}
+                          <button
+                            type="button"
+                            onClick={() => setProductFormSubEditor(null)}
+                            className="w-full py-3 rounded-full bg-[#11422C] text-white text-xs sm:text-sm font-black shadow-md cursor-pointer"
+                          >
+                            ✓ সম্পন্ন ও Add Product পেজে ফিরুন
+                          </button>
+                        </div>
+                      );
+                    })()}
+
                     {/* SUB-EDITOR: SPECIAL PRICE PERIODS */}
                     {productFormSubEditor === "special_period" && (
                       <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-4">
@@ -47283,6 +47900,55 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             </button>
                           </div>
 
+                          {/* ADD SIZE CHART SECTION (RIGHT AFTER VARIANTS) */}
+                          {(() => {
+                            const scSummary = normalizeProductSizeChart(productForm.sizeChart);
+                            const scEnabled = scSummary.enabled === true;
+                            const scStatusText = scSummary.mode === "upload"
+                              ? (scSummary.uploadedChartUrl ? "Upload File (Ready Image)" : "Upload File")
+                              : (scSummary.title || "Ready Template");
+                            return (
+                              <div style={apCardStyle} className="shrink-0 w-full overflow-hidden">
+                                <div
+                                  onClick={() => {
+                                    setSizeChartActiveTab(scSummary.mode === "upload" ? "upload" : (scSummary.categoryKey || "mens"));
+                                    setProductFormSubEditor("size_chart");
+                                  }}
+                                  className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 transition cursor-pointer"
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                    <input
+                                      type="checkbox"
+                                      checked={scEnabled}
+                                      onClick={(e) => e.stopPropagation()}
+                                      onChange={(e) => {
+                                        const nextOn = e.target.checked;
+                                        setProductForm(prev => ({
+                                          ...prev,
+                                          sizeChart: { ...normalizeProductSizeChart(prev.sizeChart), enabled: nextOn }
+                                        }));
+                                      }}
+                                      title="প্রোডাক্ট পেজে সাইজ চার্ট দেখাতে টিক দিন"
+                                      className="w-4.5 h-4.5 accent-[#11422C] rounded cursor-pointer shrink-0"
+                                    />
+                                    <div className="min-w-0">
+                                      <span style={apLabelStyle} className="block leading-snug">
+                                        Add Size Chart
+                                      </span>
+                                      <span className={`text-[11px] font-semibold block truncate ${scEnabled ? "text-emerald-700" : "text-slate-500"}`}>
+                                        {scEnabled ? `প্রদর্শিত ✓ • ${scStatusText}` : "টিক দিলে প্রোডাক্ট পেজে দেখাবে"}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <span className="text-sm font-medium shrink-0 flex items-center gap-1 whitespace-nowrap" style={{ color: ap.subTextColor }}>
+                                    <span>{scEnabled ? "Edit" : "সেট করুন"}</span>
+                                    <span className="font-bold text-base shrink-0">›</span>
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })()}
+
                           {/* BLOCK 4: PRICE + STOCK + AVAILABILITY + SPECIAL PRICE + PERIODS */}
                           <div style={apCardStyle} className="shrink-0 w-full overflow-hidden divide-y divide-slate-100">
                             {/* 8. Price(BDT) * */}
@@ -47796,7 +48462,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       specialPriceStart: (hasFinalVars ? varSummary.specialPriceStart : productForm.specialPriceStart) || "",
                       specialPriceEnd: (hasFinalVars ? varSummary.specialPriceEnd : productForm.specialPriceEnd) || "",
                       enabledForPos: productForm.enabledForPos !== false,
-                      enabledForWeb: productForm.enabledForWeb !== false
+                      enabledForWeb: productForm.enabledForWeb !== false,
+                      sizeChart: serializeSizeChartForCloud(productForm.sizeChart)
                     };
 
                     if (editingProduct) {

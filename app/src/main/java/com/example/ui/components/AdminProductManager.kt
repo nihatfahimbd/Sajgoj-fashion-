@@ -867,6 +867,7 @@ fun ProductFormDialog(
   categories: List<Category>,
   storeConfig: com.example.data.model.StoreConfig = com.example.data.model.StoreConfig(),
   onUpdateAddProductConfig: ((com.example.data.model.AddProductPageConfig) -> Unit)? = null,
+  onUpdateStoreConfig: ((com.example.data.model.StoreConfig) -> Unit)? = null,
   onDismiss: () -> Unit,
   onSave: (Product) -> Unit
 ) {
@@ -875,6 +876,7 @@ fun ProductFormDialog(
     categories = categories,
     storeConfig = storeConfig,
     onUpdateAddProductConfig = onUpdateAddProductConfig,
+    onUpdateStoreConfig = onUpdateStoreConfig,
     onDismiss = onDismiss,
     onSave = onSave
   )
