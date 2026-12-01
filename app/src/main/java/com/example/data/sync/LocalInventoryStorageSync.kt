@@ -255,6 +255,24 @@ class LocalInventoryStorageSync(
               videoUrl = o.optString("videoUrl", ""),
               videoThumbUrl = o.optString("videoThumbUrl", ""),
               additionalImages = jsonArrayToStrings(o.optJSONArray("additionalImages")),
+              brand = o.optString("brand", "No Brand"),
+              attributes = jsonObjectToStringMap(o.optJSONObject("attributes")),
+              isAvailable = o.optBoolean("isAvailable", true),
+              isDraft = o.optBoolean("isDraft", false),
+              specialPriceEnabled = o.optBoolean("specialPriceEnabled", o.optInt("offerPrice", 0) > 0),
+              specialPriceStart = o.optString("specialPriceStart", ""),
+              specialPriceEnd = o.optString("specialPriceEnd", ""),
+              shippingWeightKg = o.optString("shippingWeightKg", ""),
+              shippingDimensions = o.optString("shippingDimensions", ""),
+              shippingDangerousGoods = o.optString("shippingDangerousGoods", "None"),
+              shippingExpressChandpur = o.optBoolean("shippingExpressChandpur", true),
+              shippingNote = o.optString("shippingNote", ""),
+              warrantyType = o.optString("warrantyType", "No Warranty"),
+              warrantyPeriod = o.optString("warrantyPeriod", ""),
+              warrantyPolicy = o.optString("warrantyPolicy", ""),
+              highlights = jsonArrayToStrings(o.optJSONArray("highlights")),
+              enabledForWeb = o.optBoolean("enabledForWeb", true),
+              enabledForPos = o.optBoolean("enabledForPos", true),
               variations = jsonArrayToVariations(o.optJSONArray("variations")),
               variantImages = jsonObjectToStringMap(o.optJSONObject("variantImages")),
               variantOrder = jsonArrayToStrings(o.optJSONArray("variantOrder")).ifEmpty { listOf("Size", "Color Family") },
@@ -431,6 +449,24 @@ class LocalInventoryStorageSync(
         put("videoUrl", p.videoUrl)
         put("videoThumbUrl", p.videoThumbUrl)
         put("additionalImages", JSONArray(p.additionalImages))
+        put("brand", p.brand)
+        put("attributes", stringMapToJsonObject(p.attributes))
+        put("isAvailable", p.isAvailable)
+        put("isDraft", p.isDraft)
+        put("specialPriceEnabled", p.specialPriceEnabled)
+        put("specialPriceStart", p.specialPriceStart)
+        put("specialPriceEnd", p.specialPriceEnd)
+        put("shippingWeightKg", p.shippingWeightKg)
+        put("shippingDimensions", p.shippingDimensions)
+        put("shippingDangerousGoods", p.shippingDangerousGoods)
+        put("shippingExpressChandpur", p.shippingExpressChandpur)
+        put("shippingNote", p.shippingNote)
+        put("warrantyType", p.warrantyType)
+        put("warrantyPeriod", p.warrantyPeriod)
+        put("warrantyPolicy", p.warrantyPolicy)
+        put("highlights", JSONArray(p.highlights))
+        put("enabledForWeb", p.enabledForWeb)
+        put("enabledForPos", p.enabledForPos)
         put("variations", variationsToJsonArray(p.variations))
         put("variantImages", stringMapToJsonObject(p.variantImages))
         put("variantOrder", JSONArray(p.variantOrder))

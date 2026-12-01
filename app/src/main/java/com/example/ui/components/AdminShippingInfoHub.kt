@@ -309,13 +309,18 @@ fun AdminShippingInfoHub(
             modifier = Modifier.fillMaxWidth()
           )
 
+          var chandpurFeeText by remember {
+            mutableStateOf(if (shippingCfg.chandpurStandardFee > 0) shippingCfg.chandpurStandardFee.toString() else "")
+          }
           OutlinedTextField(
-            value = shippingCfg.chandpurStandardFee.toString(),
+            value = chandpurFeeText,
             onValueChange = { raw ->
-              val v = raw.filter(Char::isDigit).toIntOrNull() ?: 0
-              shippingCfg = shippingCfg.copy(chandpurStandardFee = v)
+              val digits = raw.filter(Char::isDigit).let { d -> if (d.length > 1) d.trimStart('0').ifEmpty { "0" } else d }
+              chandpurFeeText = digits
+              shippingCfg = shippingCfg.copy(chandpurStandardFee = digits.toIntOrNull() ?: 0)
             },
             label = { Text("চাঁদপুর Standard ডেলিভারি চার্জ (৳)", fontSize = 11.5.sp) },
+            placeholder = { Text("60") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
@@ -614,8 +619,8 @@ private fun ShippingOptionFormDialog(
   var title by remember { mutableStateOf(initial?.title ?: "") }
   var subtitle by remember { mutableStateOf(initial?.subtitle ?: "") }
   var badge by remember { mutableStateOf(initial?.badge ?: "") }
-  var feeStr by remember { mutableStateOf((initial?.fee ?: 100).toString()) }
-  var freeAboveStr by remember { mutableStateOf((initial?.freeAbove ?: 0).toString()) }
+  var feeStr by remember { mutableStateOf(initial?.fee?.takeIf { it > 0 }?.toString() ?: "") }
+  var freeAboveStr by remember { mutableStateOf(initial?.freeAbove?.takeIf { it > 0 }?.toString() ?: "") }
   var estimatedDays by remember { mutableStateOf(initial?.estimatedDays ?: "২-৪ কার্যদিবস") }
   var deliveryType by remember { mutableStateOf(initial?.deliveryType ?: "Standard") }
   var districtRule by remember { mutableStateOf(initial?.districtRule ?: "ALL") }

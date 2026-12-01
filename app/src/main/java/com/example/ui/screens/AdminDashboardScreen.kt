@@ -865,6 +865,13 @@ fun AdminDashboardScreen(
       product = editingProduct,
       categories = categories,
       storeConfig = storeConfig,
+      onUpdateAddProductConfig = { nextAp ->
+        val nextCfg = storeConfig.copy(
+          pageConfig = storeConfig.pageConfig.copy(addProductPage = nextAp)
+        )
+        onUpdateStoreConfig(nextCfg)
+        onShowToast("AI বিবরণ ও কনটেন্ট সেটিংস সংরক্ষিত হয়েছে!")
+      },
       onDismiss = {
         showProductDialog = false
         editingProduct = null

@@ -82,6 +82,35 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <!-- Firebase AI Logic Web SDK Bridge (No extra API key needed; uses linked Firebase project) -->
+  <script type="module">
+    window.__sajgojCallFirebaseAiVision = async function(firebaseCfg, parts) {
+      const [{ initializeApp, getApps }, { getAI, getGenerativeModel, GoogleAIBackend }] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/11.10.0/firebase-ai.js")
+      ]);
+      const aiAppName = "sajgoj_ai_web";
+      const existing = getApps().find(a => a.name === aiAppName);
+      const aiApp = existing || initializeApp(firebaseCfg, aiAppName);
+      const ai = getAI(aiApp, { backend: new GoogleAIBackend() });
+      const models = ["gemini-2.5-flash", "gemini-3.8-flash", "gemini-2.0-flash"];
+      let lastErr = null;
+      for (const mName of models) {
+        try {
+          const model = getGenerativeModel(ai, {
+            model: mName,
+            generationConfig: { temperature: 0.78, maxOutputTokens: 1024 }
+          });
+          const result = await model.generateContent(parts);
+          const txt = result?.response?.text?.()?.trim() || "";
+          if (txt) return txt;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("Firebase AI Logic থেকে উত্তর পাওয়া যায়নি।");
+    };
+  </script>
 
   <style>
     :root {

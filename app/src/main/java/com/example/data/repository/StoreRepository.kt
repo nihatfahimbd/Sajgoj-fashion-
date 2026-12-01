@@ -3122,7 +3122,7 @@ class StoreRepository(private val context: Context) {
     val next = _homeSections.value.map { sec ->
       when (sec.id) {
         "hot_sale" -> {
-          val updatedIds = if (product.isHotSale) {
+          val updatedIds = if (!product.isDraft && product.isHotSale) {
             if (sec.productIds.contains(product.id)) sec.productIds else listOf(product.id) + sec.productIds
           } else {
             sec.productIds.filterNot { it == product.id }
@@ -3130,7 +3130,7 @@ class StoreRepository(private val context: Context) {
           sec.copy(productIds = updatedIds)
         }
         "best_deals" -> {
-          val updatedIds = if (product.isBestDeal) {
+          val updatedIds = if (!product.isDraft && product.isBestDeal) {
             if (sec.productIds.contains(product.id)) sec.productIds else listOf(product.id) + sec.productIds
           } else {
             sec.productIds.filterNot { it == product.id }
@@ -3138,7 +3138,7 @@ class StoreRepository(private val context: Context) {
           sec.copy(productIds = updatedIds)
         }
         "b2g1_offers" -> {
-          val updatedIds = if (product.isB2G1) {
+          val updatedIds = if (!product.isDraft && product.isB2G1) {
             if (sec.productIds.contains(product.id)) sec.productIds else listOf(product.id) + sec.productIds
           } else {
             sec.productIds.filterNot { it == product.id }

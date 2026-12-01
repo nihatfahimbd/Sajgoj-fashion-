@@ -39,7 +39,7 @@ private val DETAIL_SECTION_LABELS = mapOf(
   "price" to "মূল্য ও স্টক (Price & Stock)",
   "offers" to "স্পেশাল অফার (B2G1 Banner)",
   "description" to "পণ্যের বিবরণ ব্লক (Description)",
-  "specs_table" to "স্পেসিফিকেশন ও স্টক টেবিল (Table)",
+  "specs_table" to "Product Attributes টেবিল (Table)",
   "variants" to "কালার, সাইজ ও বয়স (Variants)",
   "quantity" to "পরিমাণ ও স্টক (Quantity)",
   "actions" to "বাটন ও QR (Actions & Cart)",
@@ -220,7 +220,7 @@ fun DetailPageConfigControls(
 
       DetailConfigGroup.RENAME -> {
         PageRenameInputRow("Description Heading", dp.descTitle) { onUpdate(dp.copy(descTitle = it)) }
-        PageRenameInputRow("Specs Table Title", dp.specsTableTitle) { onUpdate(dp.copy(specsTableTitle = it)) }
+        PageRenameInputRow("Product Attributes Title", dp.specsTableTitle) { onUpdate(dp.copy(specsTableTitle = it)) }
         PageRenameInputRow("In-Stock Label", dp.stockInLabel) { onUpdate(dp.copy(stockInLabel = it)) }
         PageRenameInputRow("Out-of-Stock Label", dp.stockOutLabel) { onUpdate(dp.copy(stockOutLabel = it)) }
         PageRenameInputRow("Color Picker Heading", dp.colorLabel) { onUpdate(dp.copy(colorLabel = it)) }

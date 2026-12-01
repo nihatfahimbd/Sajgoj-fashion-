@@ -129,6 +129,7 @@ fun SellerCenterProductFormDialog(
   product: Product?,
   categories: List<Category>,
   storeConfig: StoreConfig = StoreConfig(),
+  onUpdateAddProductConfig: ((AddProductPageConfig) -> Unit)? = null,
   onDismiss: () -> Unit,
   onSave: (Product) -> Unit
 ) {
@@ -207,13 +208,10 @@ fun SellerCenterProductFormDialog(
 
   // 8-11. Price, Stock, Availability, Special Price & Periods
   var priceStr by remember(product) {
-    mutableStateOf(
-      if (product != null) {
-        (if (product.regularPrice > product.price) product.regularPrice else product.price).toString()
-      } else ""
-    )
+    val baseP = if (product != null) (if (product.regularPrice > product.price) product.regularPrice else product.price) else 0
+    mutableStateOf(if (baseP > 0) baseP.toString() else "")
   }
-  var stockStr by remember(product) { mutableStateOf(product?.stock?.toString() ?: "") }
+  var stockStr by remember(product) { mutableStateOf(if (product != null && product.stock > 0) product.stock.toString() else "") }
   var isAvailable by remember(product) { mutableStateOf(product?.isAvailable ?: true) }
 
   val initialOfferStr = remember(product) {
@@ -258,10 +256,16 @@ fun SellerCenterProductFormDialog(
   var warrantyPeriod by remember(product) { mutableStateOf(product?.warrantyPeriod ?: "") }
   var warrantyPolicy by remember(product) { mutableStateOf(product?.warrantyPolicy ?: "") }
 
-  // 14. Description
+  // 14. Description & Customizable AI Content
   var description by remember(product) { mutableStateOf(product?.description ?: "") }
   var isGeneratingAiDesc by remember { mutableStateOf(false) }
   var aiDescError by remember { mutableStateOf<String?>(null) }
+  var showAiContentCustomize by remember { mutableStateOf(false) }
+  var aiSectionTitleDraft by remember(ap.aiSectionTitle) { mutableStateOf(ap.aiSectionTitle.ifBlank { "কেন কিনবেন আমাদের থেকে?" }) }
+  var aiTrustPointsDraft by remember(ap.aiTrustPoints) { mutableStateOf(ap.aiTrustPoints) }
+  var aiToneDraft by remember(ap.aiToneStyle) { mutableStateOf(ap.aiToneStyle.ifBlank { "আকর্ষণীয় ও প্রফেশনাল" }) }
+  var aiClosingCtaDraft by remember(ap.aiClosingCta) { mutableStateOf(ap.aiClosingCta) }
+  var aiExtraPromptDraft by remember(ap.aiExtraPrompt) { mutableStateOf(ap.aiExtraPrompt) }
 
   // 15. Highlights
   var highlights by remember(product) { mutableStateOf(product?.highlights ?: emptyList()) }
@@ -825,11 +829,12 @@ fun SellerCenterProductFormDialog(
             )
             SellerRowDivider()
             // 6. Attributes
+            val visibleAttrCount = attributes.count { (k, v) -> k.isNotBlank() && !k.startsWith("__") && v.isNotBlank() }
             SellerNavRow(
               label = ap.attributesLabel,
               required = false,
-              value = if (attributes.isEmpty()) "Set" else "${attributes.size} set",
-              valueColor = if (attributes.isEmpty()) subCol else accentCol,
+              value = if (visibleAttrCount == 0) "Set" else "$visibleAttrCount set",
+              valueColor = if (visibleAttrCount == 0) subCol else accentCol,
               labelColor = labelCol,
               ap = ap,
               onClick = { activeSubEditor = SellerSubEditor.ATTRIBUTES }
@@ -948,7 +953,7 @@ fun SellerCenterProductFormDialog(
                 required = true,
                 helperWarning = if (stockStr.isBlank()) "This field is required" else null,
                 value = stockStr,
-                placeholder = "0",
+                placeholder = "Input",
                 onValueChange = {
                   stockStr = it.filter { ch -> ch.isDigit() }
                   validationError = null
@@ -1435,28 +1440,48 @@ fun SellerCenterProductFormDialog(
     }
 
     SellerSubEditor.ATTRIBUTES -> {
-      SellerSubModal(title = "Product Attributes", onDismiss = { activeSubEditor = SellerSubEditor.NONE }) {
-        var fabric by remember { mutableStateOf(attributes["Material"] ?: "") }
-        var pattern by remember { mutableStateOf(attributes["Pattern"] ?: "") }
-        var origin by remember { mutableStateOf(attributes["Origin"] ?: "Bangladesh") }
-        var gender by remember { mutableStateOf(attributes["Gender"] ?: "") }
-        var customKey by remember { mutableStateOf("") }
-        var customVal by remember { mutableStateOf("") }
-        var extraMap by remember {
-          mutableStateOf(
-            attributes.filterKeys {
-              it !in listOf(
-                "Material",
-                "Pattern",
-                "Origin",
-                "Gender",
-                com.example.data.model.ProductDiscountHelper.ATTR_DISCOUNT_MODE,
-                com.example.data.model.ProductDiscountHelper.ATTR_DISCOUNT_PERCENT
-              )
-            }
-          )
+      var fabric by remember { mutableStateOf(attributes["Material"] ?: "") }
+      var pattern by remember { mutableStateOf(attributes["Pattern"] ?: "") }
+      var origin by remember { mutableStateOf(attributes["Origin"] ?: "") }
+      var gender by remember { mutableStateOf(attributes["Gender"] ?: "") }
+      var customKey by remember { mutableStateOf("") }
+      var customVal by remember { mutableStateOf("") }
+      var extraMap by remember {
+        mutableStateOf(
+          attributes.filterKeys {
+            it !in listOf(
+              "Material",
+              "Pattern",
+              "Origin",
+              "Gender",
+              com.example.data.model.ProductDiscountHelper.ATTR_DISCOUNT_MODE,
+              com.example.data.model.ProductDiscountHelper.ATTR_DISCOUNT_PERCENT
+            )
+          }
+        )
+      }
+      fun commitAttributesAndClose() {
+        val combined = buildMap {
+          if (fabric.isNotBlank()) put("Material", fabric.trim())
+          if (pattern.isNotBlank()) put("Pattern", pattern.trim())
+          if (origin.isNotBlank()) put("Origin", origin.trim())
+          if (gender.isNotBlank()) put("Gender", gender.trim())
+          attributes[com.example.data.model.ProductDiscountHelper.ATTR_DISCOUNT_MODE]?.let {
+            put(com.example.data.model.ProductDiscountHelper.ATTR_DISCOUNT_MODE, it)
+          }
+          attributes[com.example.data.model.ProductDiscountHelper.ATTR_DISCOUNT_PERCENT]?.let {
+            put(com.example.data.model.ProductDiscountHelper.ATTR_DISCOUNT_PERCENT, it)
+          }
+          putAll(extraMap)
+          if (customKey.isNotBlank() && customVal.isNotBlank()) {
+            put(customKey.trim(), customVal.trim())
+          }
         }
+        attributes = combined
+        activeSubEditor = SellerSubEditor.NONE
+      }
 
+      SellerSubModal(title = "Product Attributes", onDismiss = { commitAttributesAndClose() }) {
         OutlinedTextField(
           value = fabric,
           onValueChange = { fabric = it },
@@ -1536,23 +1561,7 @@ fun SellerCenterProductFormDialog(
         }
 
         Button(
-          onClick = {
-            val combined = buildMap {
-              if (fabric.isNotBlank()) put("Material", fabric.trim())
-              if (pattern.isNotBlank()) put("Pattern", pattern.trim())
-              if (origin.isNotBlank()) put("Origin", origin.trim())
-              if (gender.isNotBlank()) put("Gender", gender.trim())
-              attributes[com.example.data.model.ProductDiscountHelper.ATTR_DISCOUNT_MODE]?.let {
-                put(com.example.data.model.ProductDiscountHelper.ATTR_DISCOUNT_MODE, it)
-              }
-              attributes[com.example.data.model.ProductDiscountHelper.ATTR_DISCOUNT_PERCENT]?.let {
-                put(com.example.data.model.ProductDiscountHelper.ATTR_DISCOUNT_PERCENT, it)
-              }
-              putAll(extraMap)
-            }
-            attributes = combined
-            activeSubEditor = SellerSubEditor.NONE
-          },
+          onClick = { commitAttributesAndClose() },
           colors = ButtonDefaults.buttonColors(containerColor = SellerOrange, contentColor = Color.White),
           shape = RoundedCornerShape(12.dp),
           modifier = Modifier.fillMaxWidth().height(46.dp)
@@ -1592,7 +1601,7 @@ fun SellerCenterProductFormDialog(
           if (summary.minRegularPrice > 0) {
             priceStr = summary.minRegularPrice.toString()
           }
-          stockStr = summary.totalStock.toString()
+          stockStr = if (summary.totalStock > 0) summary.totalStock.toString() else ""
           if (summary.specialPriceEnabled && summary.minOfferPrice > 0) {
             specialPriceEnabled = true
             offerPriceStr = summary.minOfferPrice.toString()
@@ -1787,47 +1796,222 @@ fun SellerCenterProductFormDialog(
 
     SellerSubEditor.DESCRIPTION -> {
       SellerSubModal(title = "পণ্যের বিস্তারিত বিবরণ *", onDismiss = { activeSubEditor = SellerSubEditor.NONE }) {
+        val hasPrimaryImg = imageList.isNotEmpty()
         if (ap.enableAiHelper) {
-          OutlinedButton(
-            onClick = {
-              if (name.isBlank()) {
-                aiDescError = "আগে প্রোডাক্টের নাম লিখুন।"
-                return@OutlinedButton
-              }
-              aiDescError = null
-              isGeneratingAiDesc = true
-              formScope.launch {
-                val eff = if (hasValidOffer) offerParsed else regularParsed
-                val res = SajgojAiService.generateProductDescription(
-                  productName = name.trim(),
-                  category = category.trim(),
-                  price = eff,
-                  colors = colors,
-                  sizes = sizes,
-                  ageGroups = ageGroups
-                )
-                isGeneratingAiDesc = false
-                res.onSuccess { generated -> description = generated }
-                  .onFailure { err -> aiDescError = err.localizedMessage ?: "AI বিবরণ তৈরি করতে পারেনি।" }
-              }
-            },
-            enabled = !isGeneratingAiDesc,
-            border = BorderStroke(1.dp, AdminV2CyanDeep),
+          Surface(
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth().height(44.dp).testTag("product_form_ai_desc_button")
+            color = Color(0xFFF0FDFA),
+            border = BorderStroke(1.dp, AdminV2CyanDeep.copy(alpha = 0.25f)),
+            modifier = Modifier.fillMaxWidth()
           ) {
-            if (isGeneratingAiDesc) {
-              CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp), color = AdminV2CyanDeep)
-              Spacer(modifier = Modifier.width(6.dp))
-              Text("তৈরি হচ্ছে...", color = AdminV2CyanDeep, fontWeight = FontWeight.Bold)
-            } else {
-              Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = AdminV2CyanDeep, modifier = Modifier.size(16.dp))
-              Spacer(modifier = Modifier.width(6.dp))
-              Text("✨ AI দিয়ে বাংলা বিবরণ লিখুন", color = AdminV2CyanDeep, fontWeight = FontWeight.Bold)
+            Column(
+              modifier = Modifier.padding(10.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Text(
+                  text = if (hasPrimaryImg) "🖼️ ছবি দেখে Gemini AI বিবরণ লিখবে" else "✨ Gemini AI কপিরাইটার",
+                  fontSize = 11.5.sp,
+                  fontWeight = FontWeight.Bold,
+                  color = AdminV2CyanDeep,
+                  modifier = Modifier.weight(1f)
+                )
+                Text(
+                  text = if (showAiContentCustomize) "▲ বন্ধ করুন" else "⚙️ কনটেন্ট কাস্টমাইজ",
+                  fontSize = 11.sp,
+                  fontWeight = FontWeight.Bold,
+                  color = SellerOrangeDeep,
+                  modifier = Modifier
+                    .clickable { showAiContentCustomize = !showAiContentCustomize }
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                )
+              }
+
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+              ) {
+                Button(
+                  onClick = {
+                    val primaryImgSrc = imageList.firstOrNull()
+                    if (name.isBlank() && primaryImgSrc.isNullOrBlank()) {
+                      aiDescError = "আগে প্রোডাক্টের ছবি বা নাম দিন।"
+                      return@Button
+                    }
+                    aiDescError = null
+                    isGeneratingAiDesc = true
+                    formScope.launch {
+                      val eff = if (hasValidOffer) offerParsed else regularParsed
+                      val bitmap = SajgojAiService.loadProductBitmapForAi(context, primaryImgSrc)
+                      val res = SajgojAiService.generateProductDescription(
+                        productName = name.trim(),
+                        category = category.trim(),
+                        price = if (regularParsed > 0) regularParsed else eff,
+                        colors = colors,
+                        sizes = sizes,
+                        ageGroups = ageGroups,
+                        productImage = bitmap,
+                        brand = brand.trim(),
+                        offerPrice = if (hasValidOffer) offerParsed else 0,
+                        highlights = highlights,
+                        aiSectionTitle = aiSectionTitleDraft,
+                        aiTrustPoints = aiTrustPointsDraft,
+                        aiToneStyle = aiToneDraft,
+                        aiClosingCta = aiClosingCtaDraft,
+                        aiExtraPrompt = aiExtraPromptDraft
+                      )
+                      isGeneratingAiDesc = false
+                      res.onSuccess { generated -> description = generated }
+                        .onFailure { err -> aiDescError = err.localizedMessage ?: "AI বিবরণ তৈরি করতে পারেনি।" }
+                    }
+                  },
+                  enabled = !isGeneratingAiDesc,
+                  colors = ButtonDefaults.buttonColors(containerColor = AdminV2CyanDeep, contentColor = Color.White),
+                  shape = RoundedCornerShape(10.dp),
+                  contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                  modifier = Modifier.weight(1.3f).height(42.dp).testTag("product_form_ai_desc_button")
+                ) {
+                  if (isGeneratingAiDesc) {
+                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(15.dp), color = Color.White)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("ছবি বিশ্লেষণ...", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                  } else {
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                      text = if (hasPrimaryImg) "ছবি দেখে AI লিখুন" else "Gemini AI লিখুন",
+                      fontSize = 11.5.sp,
+                      fontWeight = FontWeight.Bold,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis
+                    )
+                  }
+                }
+
+                OutlinedButton(
+                  onClick = {
+                    val pLabel = name.trim().ifBlank { "এই প্রিমিয়াম পণ্যটি" }
+                    val secTitle = aiSectionTitleDraft.trim().ifBlank { "কেন কিনবেন আমাদের থেকে?" }
+                    val bullets = aiTrustPointsDraft.lines()
+                      .map { it.trim().removePrefix("•").removePrefix("✔").trim() }
+                      .filter { it.isNotBlank() }
+                      .joinToString("\n") { "✔ $it" }
+                    val variantNote = buildList {
+                      if (colors.isNotEmpty()) add("কালার: ${colors.joinToString(", ")}")
+                      if (sizes.isNotEmpty()) add("সাইজ: ${sizes.joinToString(", ")}")
+                    }.joinToString(" • ")
+                    description = buildString {
+                      appendLine("✨ মনকাড়া ডিজাইন ও প্রিমিয়াম ফিনিশিংয়ে তৈরি \"$pLabel\" এখন সাশ্রয়ী মূল্যে!")
+                      appendLine("দৈনন্দিন ব্যবহার কিংবা উৎসব-দাওয়াত—সবক্ষেত্রেই আপনার স্টাইলে যোগ করবে আভিজাত্যের ছোঁয়া।${if (variantNote.isNotBlank()) " ($variantNote)" else ""}")
+                      appendLine()
+                      appendLine("✨ $secTitle")
+                      appendLine(bullets)
+                      if (aiClosingCtaDraft.isNotBlank()) {
+                        appendLine()
+                        append(aiClosingCtaDraft.trim())
+                      }
+                    }.trim()
+                  },
+                  border = BorderStroke(1.dp, SellerOrange),
+                  shape = RoundedCornerShape(10.dp),
+                  contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                  modifier = Modifier.weight(0.9f).height(42.dp)
+                ) {
+                  Text("📋 টেমপ্লেট", color = SellerOrangeDeep, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+              }
+
+              if (showAiContentCustomize) {
+                HorizontalDivider(color = AdminV2CyanDeep.copy(alpha = 0.2f))
+                Text(
+                  text = "নিজের মতো হেডলাইন, পয়েন্ট ও AI স্টাইল পরিবর্তন করুন:",
+                  fontSize = 11.sp,
+                  fontWeight = FontWeight.Bold,
+                  color = SellerLabelInk
+                )
+                OutlinedTextField(
+                  value = aiSectionTitleDraft,
+                  onValueChange = { aiSectionTitleDraft = it },
+                  label = { Text("সেকশন টাইটেল (যেমন: কেন কিনবেন আমাদের থেকে?)") },
+                  singleLine = true,
+                  shape = RoundedCornerShape(10.dp),
+                  modifier = Modifier.fillMaxWidth()
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                  listOf("আকর্ষণীয় ও প্রফেশনাল", "লাক্সারি ও আভিজাত্যপূর্ণ", "সহজ ও আন্তরিক", "সংক্ষিপ্ত ও স্মার্ট").forEach { tone ->
+                    val sel = aiToneDraft == tone
+                    Surface(
+                      shape = RoundedCornerShape(50),
+                      color = if (sel) AdminV2CyanDeep else Color.White,
+                      border = BorderStroke(1.dp, AdminV2CyanDeep.copy(alpha = 0.4f)),
+                      modifier = Modifier.clickable { aiToneDraft = tone }
+                    ) {
+                      Text(
+                        text = tone,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (sel) Color.White else AdminV2CyanDeep,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                      )
+                    }
+                  }
+                }
+                OutlinedTextField(
+                  value = aiTrustPointsDraft,
+                  onValueChange = { aiTrustPointsDraft = it },
+                  label = { Text("কেন কিনবেন পয়েন্টসমূহ (প্রতি লাইনে ১টি)") },
+                  minLines = 3,
+                  shape = RoundedCornerShape(10.dp),
+                  modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                  value = aiClosingCtaDraft,
+                  onValueChange = { aiClosingCtaDraft = it },
+                  label = { Text("শেষের অফার / CTA লাইন") },
+                  singleLine = true,
+                  shape = RoundedCornerShape(10.dp),
+                  modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                  value = aiExtraPromptDraft,
+                  onValueChange = { aiExtraPromptDraft = it },
+                  label = { Text("AI-এর জন্য বাড়তি নির্দেশনা (অপশনাল)") },
+                  placeholder = { Text("যেমন: গিফট বক্স ও এক্সপ্রেস ডেলিভারির কথা বলো") },
+                  singleLine = true,
+                  shape = RoundedCornerShape(10.dp),
+                  modifier = Modifier.fillMaxWidth()
+                )
+                if (onUpdateAddProductConfig != null) {
+                  Button(
+                    onClick = {
+                      onUpdateAddProductConfig(
+                        ap.copy(
+                          aiSectionTitle = aiSectionTitleDraft.ifBlank { "কেন কিনবেন আমাদের থেকে?" },
+                          aiTrustPoints = aiTrustPointsDraft,
+                          aiToneStyle = aiToneDraft,
+                          aiClosingCta = aiClosingCtaDraft,
+                          aiExtraPrompt = aiExtraPromptDraft
+                        )
+                      )
+                      showAiContentCustomize = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SellerOrange, contentColor = Color.White),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth().height(40.dp)
+                  ) {
+                    Text("💾 স্থায়ীভাবে সেভ করুন (সব প্রোডাক্টে থাকবে)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                  }
+                }
+              }
+
+              if (aiDescError != null) {
+                Text(aiDescError!!, color = SellerReqRed, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+              }
             }
-          }
-          if (aiDescError != null) {
-            Text(aiDescError!!, color = SellerReqRed, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
           }
         }
         OutlinedTextField(
@@ -1835,7 +2019,7 @@ fun SellerCenterProductFormDialog(
           onValueChange = { description = it },
           label = { Text("পণ্যের বিস্তারিত বিবরণ (বাংলায়) *") },
           placeholder = { Text("পণ্যের ফেব্রিক, সাইজ, ডিজাইন ও যত্নের নির্দেশনা বাংলায় লিখুন...") },
-          minLines = 5,
+          minLines = 6,
           shape = RoundedCornerShape(12.dp),
           modifier = Modifier.fillMaxWidth()
         )

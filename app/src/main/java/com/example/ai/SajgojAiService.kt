@@ -1,6 +1,10 @@
 package com.example.ai
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Base64
 import android.util.Log
 import com.example.data.model.Order
 import com.example.data.model.Product
@@ -11,8 +15,13 @@ import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 
 private const val TAG = "SajgojAiService"
 private const val GEMINI_MODEL = "gemini-3.8-flash"
@@ -120,29 +129,136 @@ object SajgojAiService {
     }
   }
 
+  suspend fun loadProductBitmapForAi(
+    context: Context,
+    imageSource: String?,
+    maxDimPx: Int = 1024
+  ): Bitmap? = withContext(Dispatchers.IO) {
+    val src = imageSource?.trim().orEmpty()
+    if (src.isBlank()) return@withContext null
+    try {
+      val rawBytes: ByteArray? = when {
+        src.startsWith("data:image/", ignoreCase = true) -> {
+          val comma = src.indexOf(',')
+          if (comma > 0) Base64.decode(src.substring(comma + 1), Base64.DEFAULT) else null
+        }
+        src.startsWith("http://", ignoreCase = true) || src.startsWith("https://", ignoreCase = true) -> {
+          val conn = (URL(src).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8000
+            readTimeout = 10000
+            setRequestProperty("User-Agent", "Mozilla/5.0")
+          }
+          try {
+            if (conn.responseCode in 200..299) {
+              conn.inputStream.use { it.readBytes() }
+            } else null
+          } finally {
+            conn.disconnect()
+          }
+        }
+        src.startsWith("content://", ignoreCase = true) -> {
+          context.contentResolver.openInputStream(Uri.parse(src))?.use { it.readBytes() }
+        }
+        src.startsWith("file://", ignoreCase = true) -> {
+          val path = Uri.parse(src).path
+          if (!path.isNullOrBlank()) File(path).takeIf { it.exists() }?.readBytes() else null
+        }
+        src.startsWith("/") -> {
+          File(src).takeIf { it.exists() }?.readBytes()
+        }
+        else -> null
+      }
+      if (rawBytes == null || rawBytes.isEmpty()) return@withContext null
+
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, bounds)
+      var sampleSize = 1
+      val largest = maxOf(bounds.outWidth, bounds.outHeight)
+      if (largest > maxDimPx) {
+        while ((largest / sampleSize) > maxDimPx) {
+          sampleSize *= 2
+        }
+      }
+      val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+      BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, decodeOpts)
+    } catch (e: Exception) {
+      Log.w(TAG, "loadProductBitmapForAi skipped image: ${e.message}")
+      null
+    }
+  }
+
   suspend fun generateProductDescription(
     productName: String,
     category: String,
     price: Int,
     colors: List<String>,
     sizes: List<String>,
-    ageGroups: List<String>
+    ageGroups: List<String>,
+    productImage: Bitmap? = null,
+    brand: String = "",
+    offerPrice: Int = 0,
+    highlights: List<String> = emptyList(),
+    aiSectionTitle: String = "কেন কিনবেন আমাদের থেকে?",
+    aiTrustPoints: String = "১০০% অরিজিনাল ও প্রিমিয়াম কোয়ালিটি নিশ্চিত\nছবির সাথে হুবহু মিল ও নিখুঁত ফিনিশিং\nসারা বাংলাদেশে দ্রুত ও নিরাপদ হোম ডেলিভারি\nক্যাশ অন ডেলিভারি (COD) ও সহজ এক্সচেঞ্জ সুবিধা",
+    aiToneStyle: String = "আকর্ষণীয় ও প্রফেশনাল",
+    aiClosingCta: String = "স্টক সীমিত — পছন্দ হলে দেরি না করে এখনই অর্ডার কনফার্ম করুন!",
+    aiExtraPrompt: String = ""
   ): Result<String> {
     return try {
+      val cleanTitle = aiSectionTitle.trim().ifBlank { "কেন কিনবেন আমাদের থেকে?" }
+      val cleanTrust = aiTrustPoints.trim().ifBlank {
+        "১০০% অরিজিনাল ও প্রিমিয়াম কোয়ালিটি নিশ্চিত\nছবির সাথে হুবহু মিল ও নিখুঁত ফিনিশিং\nসারা বাংলাদেশে দ্রুত ও নিরাপদ হোম ডেলিভারি"
+      }
       val prompt = buildString {
-        appendLine("You are an expert e-commerce copywriter for SAJGOJ FASHION in Bangladesh.")
-        appendLine("Write an engaging, high-converting Bengali product description (3-4 concise sentences + 3 bullet highlights).")
-        appendLine("Product Name: $productName")
-        appendLine("Category: $category")
-        if (price > 0) appendLine("Price: $price BDT")
-        if (colors.isNotEmpty()) appendLine("Available Colors: ${colors.joinToString(", ")}")
-        if (sizes.isNotEmpty()) appendLine("Sizes: ${sizes.joinToString(", ")}")
-        if (ageGroups.isNotEmpty()) appendLine("Kids Age Groups: ${ageGroups.joinToString(", ")}")
-        appendLine("Do not invent fake brand claims. Output only the clean Bengali description text.")
+        appendLine("You are an elite Bangladeshi e-commerce conversion copywriter for SAJGOJ FASHION.")
+        appendLine("Write a deeply persuasive, attractive, trustworthy Bengali product description that excites customers to order immediately.")
+        appendLine("Writing Tone/Style: ${aiToneStyle.ifBlank { "আকর্ষণীয় ও প্রফেশনাল" }}")
+        appendLine()
+        appendLine("PRODUCT DETAILS:")
+        if (productName.isNotBlank()) {
+          appendLine("- Product Name: $productName")
+        } else {
+          appendLine("- Product Name: Infer accurately from the attached product photo")
+        }
+        if (category.isNotBlank()) appendLine("- Category: $category")
+        if (brand.isNotBlank() && brand != "No Brand") appendLine("- Brand: $brand")
+        if (price > 0) appendLine("- Regular Price: ৳$price")
+        if (offerPrice in 1 until price) appendLine("- Special Offer Price: ৳$offerPrice")
+        if (colors.isNotEmpty()) appendLine("- Available Colors: ${colors.joinToString(", ")}")
+        if (sizes.isNotEmpty()) appendLine("- Sizes: ${sizes.joinToString(", ")}")
+        if (ageGroups.isNotEmpty()) appendLine("- Kids Age Groups: ${ageGroups.joinToString(", ")}")
+        if (highlights.isNotEmpty()) appendLine("- Key Highlights: ${highlights.joinToString("; ")}")
+        if (productImage != null) {
+          appendLine("- IMAGE ATTACHED: Carefully analyze the photo! Describe real visual details you actually see (colors, fabric/material/stone/pearl finish, design motif, craftsmanship, and ideal occasion/pairing). Do NOT invent false specifications.")
+        }
+        appendLine()
+        appendLine("STRICT BENGALI OUTPUT FORMAT (Clean plain text with tasteful emojis, NO markdown # or ** bold syntax):")
+        appendLine("1. Catchy 1-line Emotional Hook / Tagline tailored specifically to this exact product.")
+        appendLine("2. Engaging 3-4 line Product Story & Visual Details paragraph describing its look, feel, quality, and ideal occasions (যেমন: বিয়ে, পার্টি, ঈদ, দাওয়াত বা প্রতিদিনের স্টাইলিং)।")
+        appendLine("3. Blank line, then exact section headline:")
+        appendLine("✨ $cleanTitle")
+        appendLine("Under this headline, write 4-5 crisp, high-converting bullet points (using ✔ or •) blending THIS product's strengths with these brand promises:")
+        appendLine(cleanTrust)
+        if (aiClosingCta.isNotBlank()) {
+          appendLine("4. Blank line, then end with an encouraging Call-To-Action line inspired by: \"$aiClosingCta\"")
+        }
+        if (aiExtraPrompt.isNotBlank()) {
+          appendLine("5. Special Admin Instructions: $aiExtraPrompt")
+        }
+        appendLine("Output ONLY the final ready-to-publish Bengali description text.")
       }
 
       val response = withTimeout(AI_TIMEOUT_MS) {
-        copywriterModel.generateContent(prompt)
+        if (productImage != null) {
+          copywriterModel.generateContent(
+            content {
+              image(productImage)
+              text(prompt)
+            }
+          )
+        } else {
+          copywriterModel.generateContent(prompt)
+        }
       }
       val text = response.text?.trim().orEmpty()
       if (text.isBlank()) {

@@ -78,7 +78,7 @@ data class DetailPageConfig(
   val tableBold: Boolean = false,
   val tableItalic: Boolean = false,
   val descTitle: String = "বিবরণ",
-  val specsTableTitle: String = "পণ্যের স্পেসিফিকেশন ও স্টক টেবিল",
+  val specsTableTitle: String = "Product Attributes",
   val stockInLabel: String = "স্টক আছে",
   val stockOutLabel: String = "এই ভ্যারিয়েশনটি স্টক আউট",
   val colorLabel: String = "কালার নির্বাচন করুন (Color Family):",
@@ -157,7 +157,12 @@ data class AddProductPageConfig(
   ),
   val hiddenBlocks: List<String> = emptyList(),
   val enableAiHelper: Boolean = true,
-  val showChannelsStrip: Boolean = true
+  val showChannelsStrip: Boolean = true,
+  val aiSectionTitle: String = "কেন কিনবেন আমাদের থেকে?",
+  val aiTrustPoints: String = "১০০% অরিজিনাল ও প্রিমিয়াম কোয়ালিটি নিশ্চিত\nছবির সাথে হুবহু মিল ও নিখুঁত ফিনিশিং\nসারা বাংলাদেশে দ্রুত ও নিরাপদ হোম ডেলিভারি\nক্যাশ অন ডেলিভারি (COD) ও সহজ এক্সচেঞ্জ সুবিধা",
+  val aiToneStyle: String = "আকর্ষণীয় ও প্রফেশনাল",
+  val aiClosingCta: String = "স্টক সীমিত — পছন্দ হলে দেরি না করে এখনই অর্ডার কনফার্ম করুন!",
+  val aiExtraPrompt: String = ""
 )
 
 data class MasterPageConfig(
@@ -442,6 +447,11 @@ object PageConfigJson {
       put("hiddenBlocks", JSONArray(a.hiddenBlocks))
       put("enableAiHelper", a.enableAiHelper)
       put("showChannelsStrip", a.showChannelsStrip)
+      put("aiSectionTitle", a.aiSectionTitle)
+      put("aiTrustPoints", a.aiTrustPoints)
+      put("aiToneStyle", a.aiToneStyle)
+      put("aiClosingCta", a.aiClosingCta)
+      put("aiExtraPrompt", a.aiExtraPrompt)
     }
 
     val m = pc.master
@@ -750,7 +760,12 @@ object PageConfigJson {
         blockOrder = mergedBlocks,
         hiddenBlocks = parseStringList(aObj.optJSONArray("hiddenBlocks"), defA.hiddenBlocks),
         enableAiHelper = aObj.optBoolean("enableAiHelper", defA.enableAiHelper),
-        showChannelsStrip = aObj.optBoolean("showChannelsStrip", defA.showChannelsStrip)
+        showChannelsStrip = aObj.optBoolean("showChannelsStrip", defA.showChannelsStrip),
+        aiSectionTitle = aObj.optString("aiSectionTitle", defA.aiSectionTitle).ifBlank { defA.aiSectionTitle },
+        aiTrustPoints = aObj.optString("aiTrustPoints", defA.aiTrustPoints).ifBlank { defA.aiTrustPoints },
+        aiToneStyle = aObj.optString("aiToneStyle", defA.aiToneStyle).ifBlank { defA.aiToneStyle },
+        aiClosingCta = aObj.optString("aiClosingCta", defA.aiClosingCta),
+        aiExtraPrompt = aObj.optString("aiExtraPrompt", defA.aiExtraPrompt)
       )
     } else defA
 

@@ -220,6 +220,15 @@ fun SellerVariantsFlowDialog(
     )
   }
   var variations by remember { mutableStateOf(initialVariations) }
+  var priceInputs by remember {
+    mutableStateOf(initialVariations.associate { it.id to if (it.price > 0) it.price.toString() else "" })
+  }
+  var specialPriceInputs by remember {
+    mutableStateOf(initialVariations.associate { it.id to if (it.specialPrice > 0) it.specialPrice.toString() else "" })
+  }
+  var stockInputs by remember {
+    mutableStateOf(initialVariations.associate { it.id to if (it.stock > 0) it.stock.toString() else "" })
+  }
   var inDetailsScreen by remember { mutableStateOf(startInDetails && initialVariations.isNotEmpty()) }
   var showSpecialSettings by remember { mutableStateOf(startWithSpecialSettings) }
   var activePickerType by remember { mutableStateOf<String?>(null) }
@@ -419,7 +428,7 @@ fun SellerVariantsFlowDialog(
           ) {
             Button(
               onClick = {
-                variations = buildCartesianVariations(
+                val nextVars = buildCartesianVariations(
                   sizes = sizes,
                   colors = colors,
                   ageGroups = ageGroups,
@@ -431,6 +440,16 @@ fun SellerVariantsFlowDialog(
                   defaultSpecialEnd = defaultSpecialEnd,
                   skuPrefix = initialSku.ifBlank { "SAJ" }
                 )
+                variations = nextVars
+                priceInputs = nextVars.associate { v ->
+                  v.id to (priceInputs[v.id] ?: if (v.price > 0) v.price.toString() else "")
+                }
+                specialPriceInputs = nextVars.associate { v ->
+                  v.id to (specialPriceInputs[v.id] ?: if (v.specialPrice > 0) v.specialPrice.toString() else "")
+                }
+                stockInputs = nextVars.associate { v ->
+                  v.id to (stockInputs[v.id] ?: if (v.stock > 0) v.stock.toString() else "")
+                }
                 inDetailsScreen = true
               },
               enabled = hasAnyOption,
@@ -603,10 +622,12 @@ fun SellerVariantsFlowDialog(
                       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Price", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
                         DarazBdtBox(
-                          value = if (v.price > 0) v.price.toString() else "",
-                          placeholder = "199",
+                          value = priceInputs[v.id] ?: (if (v.price > 0) v.price.toString() else ""),
+                          placeholder = "Input",
                           onValueChange = { txt ->
-                            val parsed = txt.filter { it.isDigit() }.toIntOrNull() ?: 0
+                            val cleaned = sanitizeVariantDigits(txt)
+                            priceInputs = priceInputs + (v.id to cleaned)
+                            val parsed = cleaned.toIntOrNull() ?: 0
                             variations = variations.toMutableList().also { it[idx] = v.copy(price = parsed) }
                           },
                           testTag = "var_price_$idx"
@@ -615,10 +636,12 @@ fun SellerVariantsFlowDialog(
                       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Stock", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
                         DarazStockBox(
-                          value = v.stock.toString(),
-                          placeholder = "10",
+                          value = stockInputs[v.id] ?: (if (v.stock > 0) v.stock.toString() else ""),
+                          placeholder = "Input",
                           onValueChange = { txt ->
-                            val parsed = txt.filter { it.isDigit() }.toIntOrNull() ?: 0
+                            val cleaned = sanitizeVariantDigits(txt)
+                            stockInputs = stockInputs + (v.id to cleaned)
+                            val parsed = cleaned.toIntOrNull() ?: 0
                             variations = variations.toMutableList().also { it[idx] = v.copy(stock = parsed) }
                           },
                           testTag = "var_stock_$idx"
@@ -633,10 +656,12 @@ fun SellerVariantsFlowDialog(
                       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Price", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
                         DarazBdtBox(
-                          value = if (v.price > 0) v.price.toString() else "",
-                          placeholder = "50",
+                          value = priceInputs[v.id] ?: (if (v.price > 0) v.price.toString() else ""),
+                          placeholder = "Input",
                           onValueChange = { txt ->
-                            val parsed = txt.filter { it.isDigit() }.toIntOrNull() ?: 0
+                            val cleaned = sanitizeVariantDigits(txt)
+                            priceInputs = priceInputs + (v.id to cleaned)
+                            val parsed = cleaned.toIntOrNull() ?: 0
                             variations = variations.toMutableList().also { it[idx] = v.copy(price = parsed) }
                           },
                           testTag = "var_price_$idx"
@@ -645,10 +670,12 @@ fun SellerVariantsFlowDialog(
                       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Special Price", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
                         DarazBdtBox(
-                          value = if (v.specialPrice > 0) v.specialPrice.toString() else "",
-                          placeholder = if (v.price > 0) v.price.toString() else "Offer",
+                          value = specialPriceInputs[v.id] ?: (if (v.specialPrice > 0) v.specialPrice.toString() else ""),
+                          placeholder = if (v.price > 0) v.price.toString() else "Input",
                           onValueChange = { txt ->
-                            val parsed = txt.filter { it.isDigit() }.toIntOrNull() ?: 0
+                            val cleaned = sanitizeVariantDigits(txt)
+                            specialPriceInputs = specialPriceInputs + (v.id to cleaned)
+                            val parsed = cleaned.toIntOrNull() ?: 0
                             variations = variations.toMutableList().also {
                               val today = LocalDate.now().toString()
                               val weekLater = LocalDate.now().plusDays(7).toString()
@@ -701,10 +728,12 @@ fun SellerVariantsFlowDialog(
                     ) {
                       Text("Stock", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
                       DarazStockBox(
-                        value = v.stock.toString(),
-                        placeholder = "50",
+                        value = stockInputs[v.id] ?: (if (v.stock > 0) v.stock.toString() else ""),
+                        placeholder = "Input",
                         onValueChange = { txt ->
-                          val parsed = txt.filter { it.isDigit() }.toIntOrNull() ?: 0
+                          val cleaned = sanitizeVariantDigits(txt)
+                          stockInputs = stockInputs + (v.id to cleaned)
+                          val parsed = cleaned.toIntOrNull() ?: 0
                           variations = variations.toMutableList().also { it[idx] = v.copy(stock = parsed) }
                         },
                         testTag = "var_stock_$idx"
@@ -873,7 +902,7 @@ fun SellerVariantsFlowDialog(
               val p = bulkPrice.toIntOrNull()
               val s = bulkStock.toIntOrNull()
               val sp = bulkSpecial.toIntOrNull()
-              variations = variations.map { v ->
+              val nextVars = variations.map { v ->
                 if (!v.enabled) v
                 else v.copy(
                   price = p ?: v.price,
@@ -882,6 +911,16 @@ fun SellerVariantsFlowDialog(
                   specialPriceStart = if (sp != null && sp > 0) bulkStart else v.specialPriceStart,
                   specialPriceEnd = if (sp != null && sp > 0) bulkEnd else v.specialPriceEnd
                 )
+              }
+              variations = nextVars
+              if (p != null) {
+                priceInputs = nextVars.associate { v -> v.id to if (v.price > 0) v.price.toString() else "" }
+              }
+              if (s != null) {
+                stockInputs = nextVars.associate { v -> v.id to if (v.stock > 0) v.stock.toString() else "" }
+              }
+              if (sp != null) {
+                specialPriceInputs = nextVars.associate { v -> v.id to if (v.specialPrice > 0) v.specialPrice.toString() else "" }
               }
               showBulkEditModal = false
             },
@@ -1219,6 +1258,12 @@ private fun SellerVariantOptionsPickerDialog(
       }
     }
   }
+}
+
+private fun sanitizeVariantDigits(raw: String): String {
+  val digits = raw.filter { it.isDigit() }
+  if (digits.isEmpty()) return ""
+  return if (digits.length > 1) digits.trimStart('0').ifEmpty { "0" } else digits
 }
 
 @Composable

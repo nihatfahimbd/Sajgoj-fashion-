@@ -82,6 +82,35 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <!-- Firebase AI Logic Web SDK Bridge (No extra API key needed; uses linked Firebase project) -->
+  <script type="module">
+    window.__sajgojCallFirebaseAiVision = async function(firebaseCfg, parts) {
+      const [{ initializeApp, getApps }, { getAI, getGenerativeModel, GoogleAIBackend }] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/11.10.0/firebase-ai.js")
+      ]);
+      const aiAppName = "sajgoj_ai_web";
+      const existing = getApps().find(a => a.name === aiAppName);
+      const aiApp = existing || initializeApp(firebaseCfg, aiAppName);
+      const ai = getAI(aiApp, { backend: new GoogleAIBackend() });
+      const models = ["gemini-2.5-flash", "gemini-3.8-flash", "gemini-2.0-flash"];
+      let lastErr = null;
+      for (const mName of models) {
+        try {
+          const model = getGenerativeModel(ai, {
+            model: mName,
+            generationConfig: { temperature: 0.78, maxOutputTokens: 1024 }
+          });
+          const result = await model.generateContent(parts);
+          const txt = result?.response?.text?.()?.trim() || "";
+          if (txt) return txt;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("Firebase AI Logic থেকে উত্তর পাওয়া যায়নি।");
+    };
+  </script>
 
   <style>
     :root {
@@ -1217,10 +1246,20 @@
           })) : [],
           variantImages: (p.variantImages && typeof p.variantImages === "object" && !Array.isArray(p.variantImages)) ? p.variantImages : {},
           variantOrder: Array.isArray(p.variantOrder) && p.variantOrder.length > 0 ? p.variantOrder : ["Size", "Color Family"],
-          variantImageType: String(p.variantImageType || "Color Family")
+          variantImageType: String(p.variantImageType || "Color Family"),
+          attributes: (p.attributes && typeof p.attributes === "object" && !Array.isArray(p.attributes)) ? p.attributes : {},
+          isDraft: p.isDraft === true || p.isDraft === "true" || String(p.status || "").toLowerCase() === "draft"
         };
       });
     };
+
+    const isStorefrontLiveProduct = (p) => Boolean(
+      p &&
+      p.isDraft !== true &&
+      p.isDraft !== "true" &&
+      String(p.status || "").toLowerCase() !== "draft" &&
+      p.enabledForWeb !== false
+    );
 
     const PRESET_SIZE_OPTIONS = [
       "3-4yrs", "4-5 yrs", "5-6yrs", "6-7yrs",
@@ -1320,9 +1359,12 @@
       const cArr = colors.length > 0 ? colors : [""];
       const aArr = ageGroups.length > 0 ? ageGroups : [""];
       if (sizes.length === 0 && colors.length === 0 && ageGroups.length === 0) return [];
-      const defPrice = Math.max(0, Number(defaults.price) || 0);
-      const defStock = Math.max(0, Number(defaults.stock) || 0);
-      const defSp = (Number(defaults.specialPrice) > 0 && Number(defaults.specialPrice) < defPrice) ? Number(defaults.specialPrice) : 0;
+      const defPriceNum = Math.max(0, Number(defaults.price) || 0);
+      const defPrice = defPriceNum > 0 ? defPriceNum : "";
+      const rawStock = defaults.stock;
+      const defStock = (rawStock !== "" && rawStock !== undefined && rawStock !== null && Number(rawStock) > 0) ? Math.max(0, Number(rawStock) || 0) : "";
+      const defSpNum = Number(defaults.specialPrice) || 0;
+      const defSp = (defPriceNum > 0 && defSpNum > 0 && defSpNum < defPriceNum) ? defSpNum : "";
       const defStart = String(defaults.specialPriceStart || "");
       const defEnd = String(defaults.specialPriceEnd || "");
       const skuPrefix = String(defaults.skuPrefix || "SAJ").trim();
@@ -2128,7 +2170,7 @@
           tableBold: false,
           tableItalic: false,
           descTitle: "বিবরণ",
-          specsTableTitle: "পণ্যের স্পেসিফিকেশন ও স্টক টেবিল",
+          specsTableTitle: "Product Attributes",
           stockInLabel: "স্টক আছে",
           stockOutLabel: "এই ভ্যারিয়েশনটি স্টক আউট",
           colorLabel: "কালার নির্বাচন করুন (Color Family):",
@@ -2202,7 +2244,12 @@
           blockOrder: ["media_identity", "details_specs", "variants_pricing", "shipping_warranty", "description_highlights"],
           hiddenBlocks: [],
           enableAiHelper: true,
-          showChannelsStrip: true
+          showChannelsStrip: true,
+          aiSectionTitle: "কেন কিনবেন আমাদের থেকে?",
+          aiTrustPoints: "১০০% অরিজিনাল ও প্রিমিয়াম কোয়ালিটি নিশ্চিত\nছবির সাথে হুবহু মিল ও নিখুঁত ফিনিশিং\nসারা বাংলাদেশে দ্রুত ও নিরাপদ হোম ডেলিভারি\nক্যাশ অন ডেলিভারি (COD) ও সহজ এক্সচেঞ্জ সুবিধা",
+          aiToneStyle: "আকর্ষণীয় ও প্রফেশনাল",
+          aiClosingCta: "স্টক সীমিত — পছন্দ হলে দেরি না করে এখনই অর্ডার কনফার্ম করুন!",
+          aiExtraPrompt: ""
         },
         master: {
           globalFontFamily: "Hind Siliguri",
@@ -5184,7 +5231,7 @@
         });
         const uniqueSearchTokens = Array.from(new Set(expandedTokens));
 
-        const activeProds = (products || []).filter(p => p && !p.isDraft && p.enabledForWeb !== false);
+        const activeProds = (products || []).filter(isStorefrontLiveProduct);
         const answeredQas = (productQuestions || []).filter(qa => qa && qa.isVisible !== false && String(qa.answer || "").trim());
 
         const scoredProds = uniqueSearchTokens.length > 0
@@ -8151,7 +8198,7 @@
               const expandedFileTokens = fileTokens.flatMap(t => expandSearchAliases(t));
 
               const scores = {};
-              const activeWebProducts = products.filter(p => p.enabledForWeb !== false);
+              const activeWebProducts = products.filter(isStorefrontLiveProduct);
               activeWebProducts.forEach(p => {
                 let score = 0;
                 const haystack = `${p.name || ""} ${p.category || ""} ${p.description || ""} ${p.sku || ""} ${(p.colors || []).join(" ")}`.toLowerCase();
@@ -14725,9 +14772,13 @@
       const updateReturnItemQty = (idx, maxQty, deltaOrVal) => {
         setReturnItemsSelection(prev => {
           const current = prev[idx] || { selected: true, returnQty: 1, condition: "ভালো (বিক্রিযোগ্য)", restock: true };
+          const curNum = Math.max(1, Number(current.returnQty) || 1);
+          if (deltaOrVal === "") {
+            return { ...prev, [idx]: { ...current, returnQty: "" } };
+          }
           let newQty = typeof deltaOrVal === "number" && (deltaOrVal === 1 || deltaOrVal === -1)
-            ? current.returnQty + deltaOrVal
-            : Number(deltaOrVal);
+            ? curNum + deltaOrVal
+            : Number(String(deltaOrVal).replace(/^0+(?=\d)/, ""));
           if (isNaN(newQty) || newQty < 1) newQty = 1;
           if (newQty > maxQty) newQty = maxQty;
           return {
@@ -19700,7 +19751,7 @@
           price: "১. মূল্য ও রেটিং (Price & Rating)",
           offers: "২. অফার ব্যানার (BOGO / B2G1)",
           description: "৩. পণ্যের বিবরণ বক্স (Description)",
-          specs_table: "৪. স্পেসিফিকেশন ও স্টক টেবিল (Specs Table)",
+          specs_table: "৪. প্রোডাক্ট অ্যাট্রিবিউটস টেবিল (Product Attributes)",
           variants: "৫. কালার ও সাইজ সিলেকশন (Variants)",
           quantity: "৬. পরিমাণ কাউন্টার (Quantity)",
           actions: "৭. উইশলিস্ট, সাইজ গাইড, QR ও Cart বাটন",
@@ -20049,7 +20100,7 @@
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {[
                         ["descTitle", "বিবরণ শিরোনাম"],
-                        ["specsTableTitle", "স্পেসিফিকেশন টেবিল শিরোনাম"],
+                        ["specsTableTitle", "Product Attributes টেবিল শিরোনাম"],
                         ["stockInLabel", "স্টক আছে টেক্সট"],
                         ["stockOutLabel", "স্টক আউট টেক্সট"],
                         ["colorLabel", "কালার লেবেল"],
@@ -20222,12 +20273,12 @@
                             );
                           }
                           if (secKey === "specs_table" && ms.showSpecsTableOnDetails !== false) {
-                            const specRows = [
-                              ["ব্র্যান্ড", previewProd.brand || "Sajgoj Fashion"],
-                              ["মোট স্টক", `${previewProd.stock || 15} টি`],
-                              ["কালার", (previewProd.colors || ["Purple", "Orange"]).join(", ")],
-                              ["সাইজ", (previewProd.sizes || ["M", "L"]).join(", ")]
-                            ];
+                            const specRows = Object.entries(previewProd.attributes || {}).filter(
+                              ([k, v]) => k && !String(k).startsWith("__") && String(v ?? "").trim() !== ""
+                            );
+                            const previewAttrTitle = (!dp.specsTableTitle || dp.specsTableTitle === "পণ্যের স্পেসিফিকেশন ও স্টক টেবিল")
+                              ? "Product Attributes"
+                              : dp.specsTableTitle;
                             return (
                               <div
                                 key={secKey}
@@ -20238,7 +20289,7 @@
                                 }}
                               >
                                 <div className="px-3 py-1.5 text-xs font-extrabold" style={{ backgroundColor: dp.tableHeaderBg, color: dp.tableHeaderText }}>
-                                  {dp.specsTableTitle}
+                                  📋 {previewAttrTitle}
                                 </div>
                                 <table className="w-full text-left" style={detailTableStyle}>
                                   <tbody>
@@ -20252,7 +20303,7 @@
                                         }}
                                       >
                                         <td className="px-3 py-1.5 font-bold w-1/3" style={{ borderRight: `${dp.borderWidthPx}px solid ${dp.tableBorderColor}` }}>{k}</td>
-                                        <td className="px-3 py-1.5">{v}</td>
+                                        <td className="px-3 py-1.5">{String(v)}</td>
                                       </tr>
                                     ))}
                                   </tbody>
@@ -20534,7 +20585,71 @@
 
                   {pageConfigGroup === "layout_order" && (
                     <div className="space-y-2.5">
-                      <p className="text-xs text-amber-200/80 font-semibold">Add Product পেইজের ব্লকগুলোর পজিশন (↑ / ↓) ও দৃশ্যমানতা নিয়ন্ত্রণ করুন:</p>
+                      <label className="flex items-center justify-between p-3 rounded-2xl bg-black/45 border border-white/10 cursor-pointer">
+                        <div>
+                          <span className="text-xs font-bold text-white block">✨ ছবি দেখে Gemini AI বিবরণ বাটন</span>
+                          <span className="text-[11px] text-amber-200/80">Add Product পেইজের বিবরণ বক্সে AI সহায়তা চালু রাখুন</span>
+                        </div>
+                        <input type="checkbox" checked={ap.enableAiHelper !== false} onChange={(e) => updatePageConfigSection("addProductPage", { enableAiHelper: e.target.checked })} className="w-4 h-4 accent-amber-400" />
+                      </label>
+
+                      <div className="bg-black/45 p-3.5 rounded-2xl border border-amber-500/30 space-y-2.5">
+                        <p className="text-xs font-extrabold text-amber-300">✨ AI বিবরণ ও "কেন কিনবেন" কনটেন্ট কাস্টমাইজ</p>
+                        <div>
+                          <label className="text-[11px] font-bold text-amber-100 block mb-1">সেকশন টাইটেল</label>
+                          <input
+                            type="text"
+                            value={ap.aiSectionTitle ?? "কেন কিনবেন আমাদের থেকে?"}
+                            onChange={(e) => updatePageConfigSection("addProductPage", { aiSectionTitle: e.target.value })}
+                            placeholder="কেন কিনবেন আমাদের থেকে?"
+                            className="w-full bg-black/65 border border-white/20 text-white rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-amber-400"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-amber-100 block mb-1">কেন কিনবেন পয়েন্টসমূহ (প্রতি লাইনে একটি)</label>
+                          <textarea
+                            rows="3"
+                            value={ap.aiTrustPoints ?? ""}
+                            onChange={(e) => updatePageConfigSection("addProductPage", { aiTrustPoints: e.target.value })}
+                            className="w-full bg-black/65 border border-white/20 text-white rounded-xl p-2.5 text-xs outline-none focus:border-amber-400"
+                          />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label className="text-[11px] font-bold text-amber-100 block mb-1">লেখার স্টাইল / টোন</label>
+                            <select
+                              value={ap.aiToneStyle || "আকর্ষণীয় ও প্রফেশনাল"}
+                              onChange={(e) => updatePageConfigSection("addProductPage", { aiToneStyle: e.target.value })}
+                              className="w-full bg-black/70 border border-white/20 text-white rounded-xl px-2.5 py-1.5 text-xs outline-none"
+                            >
+                              {["আকর্ষণীয় ও প্রফেশনাল", "লাক্সারি ও আভিজাত্যপূর্ণ", "সহজ ও আন্তরিক", "সংক্ষিপ্ত ও স্মার্ট"].map(t => (
+                                <option key={t} value={t}>{t}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-amber-100 block mb-1">শেষের CTA / অফার লাইন</label>
+                            <input
+                              type="text"
+                              value={ap.aiClosingCta ?? ""}
+                              onChange={(e) => updatePageConfigSection("addProductPage", { aiClosingCta: e.target.value })}
+                              className="w-full bg-black/65 border border-white/20 text-white rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-amber-400"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-amber-100 block mb-1">AI-এর জন্য বাড়তি নির্দেশনা (অপশনাল)</label>
+                          <input
+                            type="text"
+                            value={ap.aiExtraPrompt ?? ""}
+                            onChange={(e) => updatePageConfigSection("addProductPage", { aiExtraPrompt: e.target.value })}
+                            placeholder="যেমন: চাঁদপুরে এক্সপ্রেস ডেলিভারির কথা উল্লেখ করো"
+                            className="w-full bg-black/65 border border-white/20 text-white rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-amber-400"
+                          />
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-amber-200/80 font-semibold pt-1">Add Product পেইজের ব্লকগুলোর পজিশন (↑ / ↓) ও দৃশ্যমানতা নিয়ন্ত্রণ করুন:</p>
                       {(ap.blockOrder || []).map((blkKey, idx, arr) => {
                         const isHidden = (ap.hiddenBlocks || []).includes(blkKey);
                         return (
@@ -20939,6 +21054,263 @@
       const [imageUrlInput, setImageUrlInput] = useState("");
       const [isFetchingUrl, setIsFetchingUrl] = useState(false);
       const [imgLoadStatus, setImgLoadStatus] = useState("idle"); // idle, loaded, error
+      const [isGeneratingAiDesc, setIsGeneratingAiDesc] = useState(false);
+      const [aiDescError, setAiDescError] = useState("");
+      const [showAiContentCustomize, setShowAiContentCustomize] = useState(false);
+      const [adminGeminiKey, setAdminGeminiKey] = useState(() => {
+        try { return localStorage.getItem("sajgoj_admin_gemini_key") || ""; } catch { return ""; }
+      });
+
+      const applySmartDescriptionTemplate = (apCfg) => {
+        const pName = (productForm.name || "").trim() || "এই প্রিমিয়াম পণ্যটি";
+        const cat = (productForm.category || "").trim();
+        const whyTitle = (apCfg?.aiSectionTitle || "কেন কিনবেন আমাদের থেকে?").trim() || "কেন কিনবেন আমাদের থেকে?";
+        const trustRaw = (apCfg?.aiTrustPoints || "১০০% অরিজিনাল ও প্রিমিয়াম কোয়ালিটি নিশ্চিত\nছবির সাথে হুবহু মিল ও নিখুঁত ফিনিশিং\nসারা বাংলাদেশে দ্রুত ও নিরাপদ হোম ডেলিভারি\nক্যাশ অন ডেলিভারি (COD) ও সহজ এক্সচেঞ্জ সুবিধা");
+        const bullets = trustRaw
+          .split(/\r?\n/)
+          .map(s => s.replace(/^[•✔✓\-\s]+/, "").trim())
+          .filter(Boolean)
+          .map(s => `✔ ${s}`)
+          .join("\n");
+        const variantParts = [];
+        if (productForm.colors?.length) variantParts.push(`কালার: ${productForm.colors.join(", ")}`);
+        if (productForm.sizes?.length) variantParts.push(`সাইজ: ${productForm.sizes.join(", ")}`);
+        const variantNote = variantParts.length ? ` (${variantParts.join(" • ")})` : "";
+        const cta = (apCfg?.aiClosingCta || "স্টক সীমিত — পছন্দ হলে দেরি না করে এখনই অর্ডার কনফার্ম করুন!").trim();
+
+        const generated = [
+          `✨ মনকাড়া ডিজাইন ও প্রিমিয়াম ফিনিশিংয়ে তৈরি "${pName}" এখন সাশ্রয়ী মূল্যে!`,
+          `${cat ? `${cat} ক্যাটাগরির ` : ""}এই অসাধারণ পণ্যটি প্রতিদিনের ব্যবহার কিংবা উৎসব-দাওয়াত—সবক্ষেত্রেই আপনার স্টাইলে যোগ করবে আভিজাত্যের ছোঁয়া।${variantNote}`,
+          "",
+          `✨ ${whyTitle}`,
+          bullets,
+          cta ? `\n${cta}` : ""
+        ].filter(Boolean).join("\n");
+
+        setProductForm(prev => ({ ...prev, description: generated }));
+        setAiDescError("");
+      };
+
+      const generateWebAiDescription = async (apCfg) => {
+        const primaryImg = (productForm.images || [])[0] || "";
+        const pName = (productForm.name || "").trim();
+        if (!pName && !primaryImg) {
+          setAiDescError("আগে প্রোডাক্টের ছবি বা নাম দিন।");
+          return;
+        }
+        setAiDescError("");
+        setIsGeneratingAiDesc(true);
+        const savedKey = (adminGeminiKey || "").trim();
+        try {
+          if (savedKey) localStorage.setItem("sajgoj_admin_gemini_key", savedKey);
+        } catch {}
+
+        const aiSettings = {
+          aiSectionTitle: apCfg?.aiSectionTitle || "কেন কিনবেন আমাদের থেকে?",
+          aiTrustPoints: apCfg?.aiTrustPoints || "১০০% অরিজিনাল ও প্রিমিয়াম কোয়ালিটি নিশ্চিত\nছবির সাথে হুবহু মিল ও নিখুঁত ফিনিশিং\nসারা বাংলাদেশে দ্রুত ও নিরাপদ হোম ডেলিভারি\nক্যাশ অন ডেলিভারি (COD) ও সহজ এক্সচেঞ্জ সুবিধা",
+          aiToneStyle: apCfg?.aiToneStyle || "আকর্ষণীয় ও প্রফেশনাল",
+          aiClosingCta: apCfg?.aiClosingCta || "স্টক সীমিত — পছন্দ হলে দেরি না করে এখনই অর্ডার কনফার্ম করুন!",
+          aiExtraPrompt: apCfg?.aiExtraPrompt || ""
+        };
+
+        const payload = {
+          productName: pName,
+          category: productForm.category || "",
+          brand: productForm.brand || "",
+          price: Number(productForm.price || 0),
+          offerPrice: productForm.specialPriceEnabled ? Number(productForm.offerPrice || 0) : 0,
+          colors: productForm.colors || [],
+          sizes: productForm.sizes || [],
+          ageGroups: productForm.ageGroups || [],
+          imageBase64: primaryImg.startsWith("data:image/") ? primaryImg : "",
+          imageUrl: primaryImg.startsWith("http") ? primaryImg : "",
+          geminiApiKey: savedKey,
+          aiSettings
+        };
+
+        // Helper: resolve primary product image into inlineData for Gemini Vision
+        const resolveInlineImage = async () => {
+          if (payload.imageBase64) {
+            const cIdx = payload.imageBase64.indexOf(",");
+            if (cIdx > 0) {
+              const mime = payload.imageBase64.slice(5, cIdx).split(";")[0] || "image/jpeg";
+              const b64 = payload.imageBase64.slice(cIdx + 1).trim();
+              if (b64.length > 20) return { mimeType: mime, data: b64 };
+            }
+          }
+          if (payload.imageUrl) {
+            try {
+              const bridgeRes = await fetch("/api/ai-describe", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ fetchImageOnly: true, imageUrl: payload.imageUrl })
+              });
+              const bType = bridgeRes.headers.get("content-type") || "";
+              if (bridgeRes.ok && bType.includes("application/json")) {
+                const bJson = await bridgeRes.json();
+                if (bJson?.ok && bJson?.base64) {
+                  return { mimeType: bJson.mimeType || "image/jpeg", data: bJson.base64 };
+                }
+              }
+            } catch (_) {}
+            try {
+              const directImg = await fetch(payload.imageUrl);
+              if (directImg.ok) {
+                const blob = await directImg.blob();
+                if (blob.type.startsWith("image/") && blob.size <= 8_000_000) {
+                  const dataUrl = await new Promise((resolve) => {
+                    const fr = new FileReader();
+                    fr.onload = () => resolve(typeof fr.result === "string" ? fr.result : "");
+                    fr.onerror = () => resolve("");
+                    fr.readAsDataURL(blob);
+                  });
+                  const idx = dataUrl.indexOf(",");
+                  if (idx > 0) return { mimeType: blob.type, data: dataUrl.slice(idx + 1) };
+                }
+              }
+            } catch (_) {}
+          }
+          return null;
+        };
+
+        try {
+          // 1. If admin entered an optional personal key, try /api/ai-describe first
+          if (savedKey) {
+            try {
+              const res = await fetch("/api/ai-describe", {
+                method: "POST",
+                headers: { "content-type": "application/json", "x-gemini-key": savedKey },
+                body: JSON.stringify(payload)
+              });
+              const ctype = res.headers.get("content-type") || "";
+              if (res.ok && ctype.includes("application/json")) {
+                const data = await res.json();
+                if (data?.description) {
+                  setProductForm(prev => ({ ...prev, description: data.description }));
+                  notify(data.usedImage ? "✨ ছবি দেখে Gemini AI বিবরণ তৈরি করেছে!" : "✨ Gemini AI বিবরণ তৈরি করেছে!");
+                  return;
+                }
+              }
+            } catch (_) {}
+          }
+
+          // 2. Primary Zero-Key Path: Firebase AI Logic Web SDK (uses linked Firebase project automatically)
+          const inlineImg = await resolveInlineImage();
+          const promptText = [
+            "You are an elite Bangladeshi e-commerce conversion copywriter for SAJGOJ FASHION.",
+            "Write a deeply persuasive, attractive, trustworthy Bengali product description that excites customers to buy immediately.",
+            `Writing Tone/Style: ${aiSettings.aiToneStyle}`,
+            "",
+            "PRODUCT DETAILS:",
+            pName ? `- Product Name: ${pName}` : "- Product Name: Infer accurately from the attached product photo",
+            payload.category ? `- Category: ${payload.category}` : "",
+            payload.brand && payload.brand !== "No Brand" ? `- Brand: ${payload.brand}` : "",
+            payload.price > 0 ? `- Regular Price: ৳${payload.price}` : "",
+            payload.offerPrice > 0 && payload.offerPrice < payload.price ? `- Special Offer Price: ৳${payload.offerPrice}` : "",
+            payload.colors.length ? `- Colors: ${payload.colors.join(", ")}` : "",
+            payload.sizes.length ? `- Sizes: ${payload.sizes.join(", ")}` : "",
+            payload.ageGroups.length ? `- Age Groups: ${payload.ageGroups.join(", ")}` : "",
+            inlineImg ? "- IMAGE ATTACHED: Inspect the product photo carefully! Describe exact visible colors, fabric/material/stonework/embroidery, finishing, beauty, and ideal occasions (যেমন: বিয়ে, দাওয়াত, উৎসব বা দৈনন্দিন ব্যবহার) in natural Bengali. Do NOT invent false details." : "",
+            "",
+            "STRICT BENGALI OUTPUT STRUCTURE (Clean plain text with tasteful emojis, NO markdown # or ** syntax):",
+            "1. Catchy 1-line Emotional Hook / Tagline tailored specifically to this exact product.",
+            "2. Engaging 3-4 line Product Story & Visual Details paragraph.",
+            "3. Blank line, then exact section headline:",
+            `✨ ${aiSettings.aiSectionTitle}`,
+            "Under this headline, write 4-5 crisp, persuasive bullet points (using ✔ or •) combining THIS product's standout advantages with:",
+            aiSettings.aiTrustPoints,
+            aiSettings.aiClosingCta ? `4. Blank line, then inspiring Call-To-Action line inspired by: "${aiSettings.aiClosingCta}"` : "",
+            aiSettings.aiExtraPrompt ? `5. Special Admin Instructions: ${aiSettings.aiExtraPrompt}` : "",
+            "Output ONLY the final ready-to-publish Bengali product description text."
+          ].filter(Boolean).join("\n");
+
+          const parts = inlineImg ? [{ inlineData: inlineImg }, promptText] : [promptText];
+
+          let firebaseErr = null;
+          try {
+            let fn = window.__sajgojCallFirebaseAiVision;
+            if (typeof fn !== "function") {
+              const [{ initializeApp, getApps }, { getAI, getGenerativeModel, GoogleAIBackend }] = await Promise.all([
+                import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
+                import("https://www.gstatic.com/firebasejs/11.10.0/firebase-ai.js")
+              ]);
+              fn = async (cfg, reqParts) => {
+                const existing = getApps().find(a => a.name === "sajgoj_ai_web");
+                const aiApp = existing || initializeApp(cfg, "sajgoj_ai_web");
+                const ai = getAI(aiApp, { backend: new GoogleAIBackend() });
+                for (const mName of ["gemini-2.5-flash", "gemini-3.8-flash", "gemini-2.0-flash"]) {
+                  try {
+                    const model = getGenerativeModel(ai, { model: mName, generationConfig: { temperature: 0.78, maxOutputTokens: 1024 } });
+                    const r = await model.generateContent(reqParts);
+                    const t = r?.response?.text?.()?.trim() || "";
+                    if (t) return t;
+                  } catch (_) {}
+                }
+                return "";
+              };
+            }
+            const outText = await fn(firebaseConfig, parts);
+            if (outText) {
+              setProductForm(prev => ({ ...prev, description: outText }));
+              notify(inlineImg ? "✨ ছবি দেখে Gemini AI বিবরণ তৈরি করেছে!" : "✨ Gemini AI বিবরণ তৈরি করেছে!");
+              return;
+            }
+          } catch (fbErr) {
+            firebaseErr = fbErr;
+          }
+
+          // 3. Fallback to Cloudflare Worker /api/ai-describe (uses server env.GEMINI_API_KEY if configured)
+          try {
+            const wRes = await fetch("/api/ai-describe", {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+                ...(savedKey ? { "x-gemini-key": savedKey } : {})
+              },
+              body: JSON.stringify(payload)
+            });
+            const wType = wRes.headers.get("content-type") || "";
+            if (wRes.ok && wType.includes("application/json")) {
+              const wJson = await wRes.json();
+              if (wJson?.description) {
+                setProductForm(prev => ({ ...prev, description: wJson.description }));
+                notify(wJson.usedImage ? "✨ ছবি দেখে Gemini AI বিবরণ তৈরি করেছে!" : "✨ Gemini AI বিবরণ তৈরি করেছে!");
+                return;
+              }
+            }
+          } catch (_) {}
+
+          // 4. Direct Gemini API fallback if admin entered optional key in static preview
+          if (savedKey) {
+            const directParts = inlineImg
+              ? [{ inline_data: { mime_type: inlineImg.mimeType, data: inlineImg.data } }, { text: promptText }]
+              : [{ text: promptText }];
+            const directRes = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(savedKey)}`,
+              {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ contents: [{ role: "user", parts: directParts }], generationConfig: { temperature: 0.78, maxOutputTokens: 1024 } })
+              }
+            );
+            const directJson = await directRes.json().catch(() => ({}));
+            if (directRes.ok) {
+              const out = (directJson?.candidates?.[0]?.content?.parts || []).map(p => p?.text || "").join("\n").trim();
+              if (out) {
+                setProductForm(prev => ({ ...prev, description: out }));
+                notify(inlineImg ? "✨ ছবি দেখে Gemini AI বিবরণ তৈরি করেছে!" : "✨ Gemini AI বিবরণ তৈরি করেছে!");
+                return;
+              }
+            }
+          }
+
+          throw firebaseErr || new Error("Gemini AI থেকে উত্তর পাওয়া যায়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।");
+        } catch (err) {
+          setAiDescError(err?.message || "AI বিবরণ তৈরিতে সমস্যা হয়েছে।");
+        } finally {
+          setIsGeneratingAiDesc(false);
+        }
+      };
 
       // Category Hierarchy (Parent, Main, Sub), Image Upload & QR Code States
       const [selectedSubCat, setSelectedSubCat] = useState("All");
@@ -21386,11 +21758,11 @@
           subtitle: combo.subtitle || "",
           description: combo.description || "",
           productIds: combo.productIds ? [...combo.productIds] : [],
-          comboPrice: combo.comboPrice || 0,
+          comboPrice: (combo.comboPrice && Number(combo.comboPrice) > 0) ? combo.comboPrice : "",
           badge: combo.badge || "সেরা অফার 🔥",
           image: combo.image || "",
           active: combo.active !== undefined ? combo.active : true,
-          stock: combo.stock !== undefined ? combo.stock : 5
+          stock: (combo.stock !== undefined && combo.stock !== null && Number(combo.stock) > 0) ? combo.stock : ""
         });
         setComboProductSearch("");
         setComboCategoryFilter("All");
@@ -24221,7 +24593,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
         const expandedTerms = q ? expandSearchAliases(q) : [];
 
         const list = products.filter(p => {
-          if (p.enabledForWeb === false || p.isDraft === true) return false;
+          if (!isStorefrontLiveProduct(p)) return false;
 
           let matchesSearch = true;
           if (q) {
@@ -24266,7 +24638,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
         }
         return list;
       }, [products, storeSearch, selectedCat, selectedSubCat, categories, imageSearchResult]);
-      const bogoProductsCount = products.filter(p => p.bogo).length;
+      const bogoProductsCount = products.filter(p => isStorefrontLiveProduct(p) && p.bogo).length;
 
       const totalRevenue = orders.reduce((sum, o) => sum + o.total, 0);
       const lowStockProducts = products.filter(p => p.stock <= 5);
@@ -26027,7 +26399,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           className={`w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold flex items-center justify-between cursor-pointer ${selectedCat === "All" ? "red-black-tab-active" : "hover:bg-red-50 text-[#000000]"}`}
                         >
                           <span className="flex items-center gap-2"><span>🌟</span><span>সকল পণ্য (All)</span></span>
-                          <span className="text-[10px] opacity-80">{products.filter(p => p.enabledForWeb !== false).length}</span>
+                          <span className="text-[10px] opacity-80">{products.filter(isStorefrontLiveProduct).length}</span>
                         </button>
                         {bogoProductsCount > 0 && (
                           <button
@@ -26062,7 +26434,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               <span>{cat.icon || "✨"}</span>
                               <span className="truncate">{cat.name}</span>
                             </span>
-                            <span className="text-[10px] opacity-75 shrink-0">{products.filter(p => p.category === cat.name && p.enabledForWeb !== false).length}</span>
+                            <span className="text-[10px] opacity-75 shrink-0">{products.filter(p => isStorefrontLiveProduct(p) && p.category === cat.name).length}</span>
                           </button>
                         ))}
                       </div>
@@ -26549,7 +26921,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             className={`w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold flex items-center justify-between cursor-pointer ${selectedCat === "All" ? "red-black-tab-active" : "hover:bg-red-50 text-[#000000]"}`}
                           >
                             <span className="flex items-center gap-2"><span>🌟</span><span>সকল পণ্য (All)</span></span>
-                            <span className="text-[10px] opacity-80">{products.filter(p => p.enabledForWeb !== false).length}</span>
+                            <span className="text-[10px] opacity-80">{products.filter(isStorefrontLiveProduct).length}</span>
                           </button>
                           {bogoProductsCount > 0 && (
                             <button
@@ -26584,7 +26956,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 <span>{cat.icon || "✨"}</span>
                                 <span className="truncate">{cat.name}</span>
                               </span>
-                              <span className="text-[10px] opacity-75 shrink-0">{products.filter(p => p.category === cat.name && p.enabledForWeb !== false).length}</span>
+                              <span className="text-[10px] opacity-75 shrink-0">{products.filter(p => isStorefrontLiveProduct(p) && p.category === cat.name).length}</span>
                             </button>
                           ))}
                         </div>
@@ -26907,7 +27279,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                 {(() => {
                   const isFilteredStoreView = isFilteredOuter;
-                  const webProducts = products.filter(p => p.enabledForWeb !== false);
+                  const webProducts = products.filter(isStorefrontLiveProduct);
 
                   const renderCompactProductCard = (p, extraClass = "") => {
                     const isWishlisted = wishlist.some(item => item.id === p.id);
@@ -31324,7 +31696,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   setProductForm({
                                     ...createEmptySellerProductForm(p.category || "শাড়ি"),
                                     ...p,
-                                    price: (p.regularPrice && Number(p.regularPrice) > Number(p.price)) ? p.regularPrice : p.price,
+                                    price: (p.regularPrice && Number(p.regularPrice) > Number(p.price)) ? p.regularPrice : (Number(p.price) > 0 ? p.price : ""),
+                                    stock: (p.stock !== undefined && p.stock !== null && Number(p.stock) > 0) ? p.stock : "",
                                     offerPrice: computedOffer,
                                     specialPriceEnabled: typeof p.specialPriceEnabled === "boolean" ? p.specialPriceEnabled : Boolean(computedOffer),
                                     specialPriceMode: (p.attributes && p.attributes.__discountMode === "percent") ? "percent" : "amount",
@@ -31338,7 +31711,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                     colors: (p.colors || []).map(cleanVariation).filter(Boolean),
                                     sizes: (p.sizes || []).map(cleanVariation).filter(Boolean),
                                     ageGroups: Array.isArray(p.ageGroups) ? p.ageGroups : [],
-                                    variations: Array.isArray(p.variations) ? p.variations : [],
+                                    variations: Array.isArray(p.variations) ? p.variations.map(v => ({
+                                      ...v,
+                                      price: Number(v?.price) > 0 ? v.price : "",
+                                      specialPrice: Number(v?.specialPrice) > 0 ? v.specialPrice : "",
+                                      stock: Number(v?.stock) > 0 ? v.stock : ""
+                                    })) : [],
                                     variantImages: (p.variantImages && typeof p.variantImages === "object" && !Array.isArray(p.variantImages)) ? p.variantImages : {},
                                     variantOrder: Array.isArray(p.variantOrder) && p.variantOrder.length > 0 ? p.variantOrder : ["Size", "Color Family"],
                                     variantImageType: p.variantImageType || "Color Family",
@@ -34318,7 +34696,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             <input
                               type="number"
                               min="0"
-                              value={tier.minSpend !== undefined && tier.minSpend !== null ? tier.minSpend : ''}
+                              value={tier.minSpend !== undefined && tier.minSpend !== null && Number(tier.minSpend) !== 0 ? tier.minSpend : ''}
                               onChange={(e) => {
                                 const val = e.target.value.replace(/^0+(?=\d)/, '');
                                 setLoyalty(prev => ({
@@ -34327,7 +34705,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 }));
                               }}
                               className="w-full bg-black/50 border border-red-900/45 text-white placeholder-slate-400 rounded-xl px-3 py-2 text-xs font-bold font-mono outline-none focus:border-red-500"
-                              placeholder="0"
+                              placeholder="এমাউন্ট"
                             />
                             <span className="text-[9px] text-slate-400 mt-0.5 block">
                               {idx === 0 ? "সাধারণ এন্ট্রি (০ ৳)" : `ন্যূনতম ${tier.minSpend || 0} ৳ খরচ`}
@@ -34342,7 +34720,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               type="number"
                               min="0"
                               max="100"
-                              value={tier.discountPercent !== undefined && tier.discountPercent !== null ? tier.discountPercent : ''}
+                              value={tier.discountPercent !== undefined && tier.discountPercent !== null && Number(tier.discountPercent) !== 0 ? tier.discountPercent : ''}
                               onChange={(e) => {
                                 const val = e.target.value.replace(/^0+(?=\d)/, '');
                                 setLoyalty(prev => ({
@@ -34351,7 +34729,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 }));
                               }}
                               className="w-full bg-black/50 border border-red-900/45 text-white placeholder-slate-400 rounded-xl px-3 py-2 text-xs font-bold font-mono outline-none focus:border-red-500"
-                              placeholder="0"
+                              placeholder="ছাড় %"
                             />
                             <span className="text-[9px] text-emerald-300 font-semibold mt-0.5 block">
                               {tier.discountPercent > 0 ? `অর্ডারে ${tier.discountPercent}% ফ্ল্যাট ছাড়` : "কোনো অতিরিক্ত ছাড় নেই"}
@@ -37779,8 +38157,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           title: "",
                           subtitle: "",
                           badge: "",
-                          fee: 100,
-                          freeAbove: 0,
+                          fee: "",
+                          freeAbove: "",
                           estimatedDays: "২-৩ কার্যদিবস",
                           deliveryType: "Standard",
                           districtRule: "ALL",
@@ -37888,7 +38266,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           <div className="flex items-center gap-2 shrink-0">
                             <button
                               type="button"
-                              onClick={() => setShippingOptionDraft({ ...opt, isNew: false })}
+                              onClick={() => setShippingOptionDraft({
+                                ...opt,
+                                fee: (opt.fee !== undefined && opt.fee !== null && Number(opt.fee) > 0) ? opt.fee : "",
+                                freeAbove: (opt.freeAbove !== undefined && opt.freeAbove !== null && Number(opt.freeAbove) > 0) ? opt.freeAbove : "",
+                                isNew: false
+                              })}
                               className="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer"
                             >
                               ✏️ Edit
@@ -37937,8 +38320,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         <label className="font-bold text-slate-300 block mb-1">চাঁদপুর Standard চার্জ (৳)</label>
                         <input
                           type="number"
-                          value={sCfg.chandpurStandardFee ?? 60}
-                          onChange={(e) => updateShippingInfoConfig({ chandpurStandardFee: e.target.value === "" ? 0 : Number(e.target.value) })}
+                          value={sCfg.chandpurStandardFee !== undefined && sCfg.chandpurStandardFee !== null && sCfg.chandpurStandardFee !== "" ? sCfg.chandpurStandardFee : ""}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/^0+(?=\d)/, "");
+                            updateShippingInfoConfig({ chandpurStandardFee: raw === "" ? "" : Math.max(0, Number(raw)) });
+                          }}
+                          placeholder="60"
                           className="w-full bg-black/50 border border-slate-600 rounded-xl px-3.5 py-2 text-white outline-none focus:border-sky-400"
                         />
                       </div>
@@ -37975,7 +38362,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                     <button
                       type="button"
-                      onClick={() => updateShippingInfoConfig(sCfg, "Shipping info ও কালার সেটিংস সেভ ও সিঙ্ক হয়েছে! ✅")}
+                      onClick={() => updateShippingInfoConfig({ ...sCfg, chandpurStandardFee: Math.max(0, Number(sCfg.chandpurStandardFee) || 0) }, "Shipping info ও কালার সেটিংস সেভ ও সিঙ্ক হয়েছে! ✅")}
                       className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow cursor-pointer"
                     >
                       💾 পরিবর্তন সেভ ও লাইভ সিঙ্ক করুন
@@ -38025,8 +38412,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               <label className="font-bold text-slate-300 block mb-1">ডেলিভারি ফি (৳)</label>
                               <input
                                 type="number"
-                                value={shippingOptionDraft.fee}
-                                onChange={(e) => setShippingOptionDraft({ ...shippingOptionDraft, fee: Number(e.target.value) || 0 })}
+                                value={shippingOptionDraft.fee !== undefined && shippingOptionDraft.fee !== null ? shippingOptionDraft.fee : ""}
+                                onChange={(e) => {
+                                  const raw = e.target.value.replace(/^0+(?=\d)/, "");
+                                  setShippingOptionDraft({ ...shippingOptionDraft, fee: raw === "" ? "" : Math.max(0, Number(raw)) });
+                                }}
+                                placeholder="যেমন: 100"
                                 className="w-full bg-black/60 border border-slate-600 rounded-xl px-3.5 py-2 text-white"
                               />
                             </div>
@@ -38034,8 +38425,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               <label className="font-bold text-slate-300 block mb-1">ফ্রি ডেলিভারি থ্রেশহোল্ড (৳)</label>
                               <input
                                 type="number"
-                                value={shippingOptionDraft.freeAbove}
-                                onChange={(e) => setShippingOptionDraft({ ...shippingOptionDraft, freeAbove: Number(e.target.value) || 0 })}
+                                value={shippingOptionDraft.freeAbove !== undefined && shippingOptionDraft.freeAbove !== null ? shippingOptionDraft.freeAbove : ""}
+                                onChange={(e) => {
+                                  const raw = e.target.value.replace(/^0+(?=\d)/, "");
+                                  setShippingOptionDraft({ ...shippingOptionDraft, freeAbove: raw === "" ? "" : Math.max(0, Number(raw)) });
+                                }}
+                                placeholder="যেমন: 2000"
                                 className="w-full bg-black/60 border border-slate-600 rounded-xl px-3.5 py-2 text-white"
                               />
                             </div>
@@ -38112,7 +38507,11 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 notify("অনুগ্রহ করে টাইটেল লিখুন!");
                                 return;
                               }
-                              const cleanItem = { ...shippingOptionDraft };
+                              const cleanItem = {
+                                ...shippingOptionDraft,
+                                fee: Math.max(0, Number(shippingOptionDraft.fee) || 0),
+                                freeAbove: Math.max(0, Number(shippingOptionDraft.freeAbove) || 0)
+                              };
                               delete cleanItem.isNew;
                               const nextOpts = opts.some(o => o.id === cleanItem.id)
                                 ? opts.map(o => o.id === cleanItem.id ? cleanItem : o)
@@ -41034,6 +41433,9 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                               max={maxQty}
                                               value={sel.returnQty}
                                               onChange={(e) => updateReturnItemQty(idx, maxQty, e.target.value)}
+                                              onBlur={() => {
+                                                if (sel.returnQty === "" || Number(sel.returnQty) < 1) updateReturnItemQty(idx, maxQty, 1);
+                                              }}
                                               className="w-12 text-center text-xs font-bold bg-transparent text-white outline-none py-1"
                                             />
                                             <button
@@ -41840,20 +42242,24 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               type="number"
                               min="1"
                               max="90"
-                              value={config.returnPolicyDays || 7}
+                              value={config.returnPolicyDays !== undefined && config.returnPolicyDays !== null ? config.returnPolicyDays : ""}
                               onChange={(e) => {
-                                const val = Math.max(1, Number(e.target.value) || 1);
-                                setConfig(prev => ({ ...prev, returnPolicyDays: val }));
+                                const raw = e.target.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+                                setConfig(prev => ({ ...prev, returnPolicyDays: raw === "" ? "" : Math.min(90, Number(raw)) }));
                               }}
+                              placeholder="7"
                               className="w-24 bg-black/60 border border-red-900/50 text-white rounded-xl px-3 py-2 text-xs font-black text-center outline-none focus:border-red-500"
                             />
                             <span className="text-xs font-bold text-slate-200">দিন</span>
                             <button
                               type="button"
                               onClick={() => {
-                                setStored("config", config);
-                                syncDocToCloud("config", "store", config);
-                                notify(`✅ রিটার্ন ও এক্সচেঞ্জ মেয়াদ ${config.returnPolicyDays || 7} দিনে সফলভাবে সংরক্ষিত হয়েছে!`);
+                                const normalizedDays = Math.max(1, Number(config.returnPolicyDays) || 7);
+                                const safeCfg = { ...config, returnPolicyDays: normalizedDays };
+                                setConfig(safeCfg);
+                                setStored("config", safeCfg);
+                                syncDocToCloud("config", "store", safeCfg);
+                                notify(`✅ রিটার্ন ও এক্সচেঞ্জ মেয়াদ ${normalizedDays} দিনে সফলভাবে সংরক্ষিত হয়েছে!`);
                               }}
                               className="bg-gradient-to-r from-[#dc2626] to-[#991b1b] text-white px-5 py-2 rounded-xl text-xs font-bold hover:brightness-110 transition shadow-xs active:scale-95"
                             >
@@ -42534,7 +42940,14 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         min="1"
                         max="200"
                         value={barcodeStickerCount}
-                        onChange={(e) => setBarcodeStickerCount(Math.max(1, Math.min(200, parseInt(e.target.value) || 1)))}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+                          setBarcodeStickerCount(raw === "" ? "" : Math.min(200, Number(raw)));
+                        }}
+                        onBlur={() => {
+                          if (barcodeStickerCount === "" || Number(barcodeStickerCount) < 1) setBarcodeStickerCount(1);
+                        }}
+                        placeholder="12"
                         className="w-16 bg-black/50 border border-red-900/45 rounded-lg px-2 py-1 text-xs font-mono font-bold text-white text-center outline-none focus:border-red-500"
                       />
                     </div>
@@ -42545,7 +42958,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     <button
                       type="button"
                       disabled={isGeneratingBarcodePdf}
-                      onClick={() => downloadProductBarcodePdf(productBarcodeModal, barcodeStickerCount, "sheet")}
+                      onClick={() => downloadProductBarcodePdf(productBarcodeModal, Math.max(1, Number(barcodeStickerCount) || 1), "sheet")}
                       className="py-2.5 px-3 bg-gradient-to-r from-[#dc2626] to-[#991b1b] hover:brightness-110 text-white rounded-2xl text-xs sm:text-sm font-black shadow-md transition flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 cursor-pointer"
                       title="A4 পেপারের জন্য ১২টি/২৪টি গ্রিড সম্বলিত রেডি-টু-প্রিন্ট PDF ডাউনলোড করুন"
                     >
@@ -42557,7 +42970,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       ) : (
                         <>
                           <span>📥</span>
-                          <span>A4 স্টিকার শিট PDF ({barcodeStickerCount})</span>
+                          <span>A4 স্টিকার শিট PDF ({Math.max(1, Number(barcodeStickerCount) || 1)})</span>
                         </>
                       )}
                     </button>
@@ -42565,7 +42978,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     <button
                       type="button"
                       disabled={isGeneratingBarcodePdf}
-                      onClick={() => downloadProductBarcodePdf(productBarcodeModal, barcodeStickerCount, "thermal")}
+                      onClick={() => downloadProductBarcodePdf(productBarcodeModal, Math.max(1, Number(barcodeStickerCount) || 1), "thermal")}
                       className="py-2.5 px-3 bg-gradient-to-r from-amber-600 to-orange-600 hover:brightness-110 text-white rounded-2xl text-xs sm:text-sm font-black shadow-md transition flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 cursor-pointer"
                       title="থার্মাল বারকোড প্রিন্টারের জন্য ৬০x৪০ মিমি স্ট্যান্ডার্ড স্টিকার PDF ডাউনলোড করুন"
                     >
@@ -42576,7 +42989,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                   <button
                     type="button"
-                    onClick={() => printBarcodeLabelsWindow(productBarcodeModal, barcodeStickerCount)}
+                    onClick={() => printBarcodeLabelsWindow(productBarcodeModal, Math.max(1, Number(barcodeStickerCount) || 1))}
                     className="w-full py-2 bg-black/50 hover:bg-red-950/50 text-rose-200 border border-red-900/45 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-2xs active:scale-95 cursor-pointer"
                   >
                     <span>🖨️</span>
@@ -42710,7 +43123,14 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         type="number"
                         min="1"
                         value={stockInOutQty}
-                        onChange={(e) => setStockInOutQty(Math.max(1, Number(e.target.value) || 1))}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+                          setStockInOutQty(raw === "" ? "" : Number(raw));
+                        }}
+                        onBlur={() => {
+                          if (stockInOutQty === "" || Number(stockInOutQty) < 1) setStockInOutQty(1);
+                        }}
+                        placeholder="1"
                         className="w-full bg-black/50 border border-red-900/45 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-red-500"
                       />
                     </div>
@@ -42732,7 +43152,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       const prodId = stockInOutSelectedProductId || products[0]?.id;
                       const prod = products.find(p => p.id === prodId);
                       if (prod) {
-                        executeStockInOut(prod, stockInOutType, stockInOutQty);
+                        executeStockInOut(prod, stockInOutType, Math.max(1, Number(stockInOutQty) || 1));
                       }
                     }}
                     className={`w-full py-2.5 rounded-xl text-xs font-black shadow-md text-white transition active:scale-95 flex items-center justify-center gap-1.5 ${
@@ -42741,7 +43161,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   >
                     <span>{stockInOutType === "in" ? "📥" : "📤"}</span>
                     <span>
-                      {stockInOutType === "in" ? `স্টক ইন কনফার্ম করুন (+${stockInOutQty}টি)` : `স্টক আউট কনফার্ম করুন (-${stockInOutQty}টি)`}
+                      {stockInOutType === "in" ? `স্টক ইন কনফার্ম করুন (+${Math.max(1, Number(stockInOutQty) || 1)}টি)` : `স্টক আউট কনফার্ম করুন (-${Math.max(1, Number(stockInOutQty) || 1)}টি)`}
                     </span>
                   </button>
                 </div>
@@ -44032,18 +44452,13 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       }
 
                       if (secKey === "specs_table" && ms.showSpecsTableOnDetails !== false) {
-                        const attrEntries = Object.entries(viewProduct.attributes || {});
-                        const baseRows = [
-                          ["ক্যাটাগরি", viewProduct.subCategory ? `${viewProduct.category} › ${viewProduct.subCategory}` : (viewProduct.category || "সাধারণ")],
-                          ...(viewProduct.brand ? [["ব্র্যান্ড", viewProduct.brand]] : []),
-                          ["মোট স্টক", `${liveStock} টি`],
-                          ...(viewProduct.warrantyType && viewProduct.warrantyType !== "No Warranty"
-                            ? [["ওয়ারেন্টি", `${viewProduct.warrantyType}${viewProduct.warrantyPeriod ? ` (${viewProduct.warrantyPeriod})` : ""}`]]
-                            : []),
-                          ...(viewProduct.shippingWeightKg ? [["ওজন / শিপিং", `${viewProduct.shippingWeightKg} kg`]] : []),
-                          ...attrEntries
-                        ];
-                        const varsRows = Array.isArray(viewProduct.variations) ? viewProduct.variations.filter(v => v.enabled !== false) : [];
+                        const attrEntries = Object.entries(viewProduct.attributes || {}).filter(
+                          ([k, v]) => k && !String(k).startsWith("__") && String(v ?? "").trim() !== ""
+                        );
+                        if (attrEntries.length === 0) return null;
+                        const resolvedAttrTitle = (!dp.specsTableTitle || dp.specsTableTitle === "পণ্যের স্পেসিফিকেশন ও স্টক টেবিল")
+                          ? "Product Attributes"
+                          : dp.specsTableTitle;
                         return (
                           <div
                             key="specs_table"
@@ -44055,11 +44470,11 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             }}
                           >
                             <div className="px-3.5 py-2 font-extrabold text-xs" style={{ backgroundColor: dp.tableHeaderBg, color: dp.tableHeaderText }}>
-                              📊 {dp.specsTableTitle}
+                              📋 {resolvedAttrTitle}
                             </div>
                             <table className="w-full text-left" style={dTableTypoStyle}>
                               <tbody>
-                                {baseRows.map(([k, v], rIdx) => (
+                                {attrEntries.map(([k, v], rIdx) => (
                                   <tr
                                     key={k}
                                     style={{
@@ -44074,39 +44489,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 ))}
                               </tbody>
                             </table>
-                            {varsRows.length > 0 && (
-                              <div style={{ borderTop: `${dBorderW} solid ${dp.tableBorderColor}` }}>
-                                <table className="w-full text-left" style={dTableTypoStyle}>
-                                  <thead>
-                                    <tr style={{ backgroundColor: dp.tableAltRowBg, color: ms.highContrastMode ? "#000000" : dp.tableTextColor }}>
-                                      <th className="px-3 py-1.5 font-bold" style={{ borderRight: `${dBorderW} solid ${dp.tableBorderColor}` }}>ভ্যারিয়েশন</th>
-                                      <th className="px-3 py-1.5 font-bold" style={{ borderRight: `${dBorderW} solid ${dp.tableBorderColor}` }}>মূল্য</th>
-                                      <th className="px-3 py-1.5 font-bold text-right">স্টক</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {varsRows.slice(0, 6).map((vr, vi) => (
-                                      <tr
-                                        key={vr.id || vi}
-                                        style={{
-                                          backgroundColor: vi % 2 === 1 ? dp.tableAltRowBg : dp.tableBgColor,
-                                          color: ms.highContrastMode ? "#000000" : dp.tableTextColor,
-                                          borderTop: `${dBorderW} solid ${dp.tableBorderColor}`
-                                        }}
-                                      >
-                                        <td className="px-3 py-1.5 font-semibold" style={{ borderRight: `${dBorderW} solid ${dp.tableBorderColor}` }}>
-                                          {[vr.color, vr.size, vr.ageGroup].filter(Boolean).join(" • ") || "Default"}
-                                        </td>
-                                        <td className="px-3 py-1.5 font-bold" style={{ borderRight: `${dBorderW} solid ${dp.tableBorderColor}` }}>
-                                          {Number(vr.specialPrice || vr.price || 0).toLocaleString()} {curSym}
-                                        </td>
-                                        <td className="px-3 py-1.5 font-bold text-right">{vr.stock || 0} টি</td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            )}
                           </div>
                         );
                       }
@@ -45134,7 +45516,19 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   <button
                     type="button"
                     onClick={() => {
-                      if (productFormSubEditor === "variant_details") {
+                      if (productFormSubEditor === "attributes") {
+                        const k = productSubTempKey.trim();
+                        const v = productSubTempVal.trim();
+                        if (k && v) {
+                          setProductForm(prev => ({
+                            ...prev,
+                            attributes: { ...(prev.attributes || {}), [k]: v }
+                          }));
+                          setProductSubTempKey("");
+                          setProductSubTempVal("");
+                        }
+                        setProductFormSubEditor(null);
+                      } else if (productFormSubEditor === "variant_details") {
                         setProductFormSubEditor("variants");
                       } else if (productFormSubEditor) {
                         setProductFormSubEditor(null);
@@ -45386,29 +45780,55 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             + এট্রিবিউট যুক্ত করুন
                           </button>
 
-                          {Object.keys(productForm.attributes || {}).length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 pt-2">
-                              {Object.entries(productForm.attributes || {}).map(([k, v]) => (
-                                <span key={k} className="inline-flex items-center gap-1.5 bg-orange-50 border border-orange-200 text-slate-800 px-2.5 py-1 rounded-full text-xs font-semibold">
-                                  <span>{k}: {v}</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setProductForm(prev => {
-                                        const next = { ...(prev.attributes || {}) };
-                                        delete next[k];
-                                        return { ...prev, attributes: next };
-                                      });
-                                    }}
-                                    className="text-red-600 font-bold"
-                                  >
-                                    ✕
-                                  </button>
-                                </span>
-                              ))}
-                            </div>
-                          )}
+                          {(() => {
+                            const visibleAttrEntries = Object.entries(productForm.attributes || {}).filter(
+                              ([k, v]) => k && !String(k).startsWith("__") && String(v ?? "").trim() !== ""
+                            );
+                            if (visibleAttrEntries.length === 0) return null;
+                            return (
+                              <div className="flex flex-wrap gap-1.5 pt-2">
+                                {visibleAttrEntries.map(([k, v]) => (
+                                  <span key={k} className="inline-flex items-center gap-1.5 bg-orange-50 border border-orange-200 text-slate-800 px-2.5 py-1 rounded-full text-xs font-semibold">
+                                    <span>{k}: {v}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setProductForm(prev => {
+                                          const next = { ...(prev.attributes || {}) };
+                                          delete next[k];
+                                          return { ...prev, attributes: next };
+                                        });
+                                      }}
+                                      className="text-red-600 font-bold"
+                                    >
+                                      ✕
+                                    </button>
+                                  </span>
+                                ))}
+                              </div>
+                            );
+                          })()}
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const k = productSubTempKey.trim();
+                            const v = productSubTempVal.trim();
+                            if (k && v) {
+                              setProductForm(prev => ({
+                                ...prev,
+                                attributes: { ...(prev.attributes || {}), [k]: v }
+                              }));
+                              setProductSubTempKey("");
+                              setProductSubTempVal("");
+                            }
+                            setProductFormSubEditor(null);
+                          }}
+                          className="w-full bg-[#f97316] text-white py-2.5 rounded-xl text-xs font-extrabold shadow-sm cursor-pointer"
+                        >
+                          ✅ Save Attributes / সেভ করুন
+                        </button>
                       </div>
                     )}
 
@@ -45903,10 +46323,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   <span className="text-xs font-bold" style={{ color: ap.tableTextColor || ap.labelTextColor }}>Price (BDT) <span className="text-red-500">*</span></span>
                                   <input
                                     type="number"
-                                    value={v.price || ""}
+                                    value={v.price !== undefined && v.price !== null && v.price !== "" && Number(v.price) !== 0 ? v.price : ""}
                                     onChange={(e) => {
-                                      const raw = e.target.value.replace(/^0+(?=\d)/, "");
-                                      updateVarField(v.id, { price: raw === "" ? 0 : Math.max(0, Number(raw)) });
+                                      const raw = e.target.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+                                      updateVarField(v.id, { price: raw === "" ? "" : Math.max(0, Number(raw)) });
                                     }}
                                     placeholder="Input"
                                     style={apInputStyle}
@@ -45921,10 +46341,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                       <span className="text-xs font-bold" style={{ color: ap.tableTextColor || ap.labelTextColor }}>Special Price (BDT)</span>
                                       <input
                                         type="number"
-                                        value={v.specialPrice || ""}
+                                        value={v.specialPrice !== undefined && v.specialPrice !== null && v.specialPrice !== "" && Number(v.specialPrice) !== 0 ? v.specialPrice : ""}
                                         onChange={(e) => {
-                                          const raw = e.target.value.replace(/^0+(?=\d)/, "");
-                                          updateVarField(v.id, { specialPrice: raw === "" ? 0 : Math.max(0, Number(raw)) });
+                                          const raw = e.target.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+                                          updateVarField(v.id, { specialPrice: raw === "" ? "" : Math.max(0, Number(raw)) });
                                         }}
                                         placeholder="Input"
                                         style={{ ...apInputStyle, color: ap.accentColor }}
@@ -45962,10 +46382,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                     type="number"
                                     value={v.stock !== undefined && v.stock !== null ? v.stock : ""}
                                     onChange={(e) => {
-                                      const raw = e.target.value.replace(/^0+(?=\d)/, "");
-                                      updateVarField(v.id, { stock: raw === "" ? 0 : Math.max(0, Number(raw)) });
+                                      const raw = e.target.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+                                      updateVarField(v.id, { stock: raw === "" ? "" : Math.max(0, Number(raw)) });
                                     }}
-                                    placeholder="0"
+                                    placeholder="Input"
                                     style={apInputStyle}
                                     className="w-28 text-right rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none"
                                   />
@@ -46210,33 +46630,185 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </div>
                     )}
 
-                    {/* SUB-EDITOR: DESCRIPTION (বাংলায়) */}
+                    {/* SUB-EDITOR: DESCRIPTION (বাংলায় + ছবি দেখে Gemini AI) */}
                     {productFormSubEditor === "description" && (
-                      <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <label className="text-xs font-extrabold text-slate-800">পণ্যের বিস্তারিত বিবরণ (বাংলায় লিখুন) *</label>
+                      <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label className="text-xs font-extrabold text-slate-800">পণ্যের বিস্তারিত বিবরণ (বাংলায়) *</label>
                           <button
                             type="button"
-                            onClick={() => {
-                              const pName = productForm.name || "এই পণ্যটি";
-                              const sample = `${pName} তৈরি করা হয়েছে প্রিমিয়াম ও আরামদায়ক উপাদানে।\n• শতভাগ অরিজিনাল কোয়ালিটি নিশ্চিত\n• প্রতিদিনের ব্যবহার এবং উৎসব—উভয় ক্ষেত্রেই মানানসই\n• সারাদেশে দ্রুত ডেলিভারি ও ক্যাশ অন ডেলিভারি সুবিধা রয়েছে।`;
-                              setProductForm(prev => ({ ...prev, description: prev.description ? `${prev.description}\n\n${sample}` : sample }));
-                            }}
-                            className="text-[11px] font-bold bg-orange-50 text-[#ea580c] border border-orange-200 px-2.5 py-1 rounded-full cursor-pointer shrink-0"
+                            onClick={() => setShowAiContentCustomize(prev => !prev)}
+                            className="text-[11px] font-bold text-[#ea580c] bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-full cursor-pointer"
                           >
-                            ✨ বাংলা টেমপ্লেট বসান
+                            {showAiContentCustomize ? "▲ সেটিংস বন্ধ করুন" : "⚙️ কনটেন্ট কাস্টমাইজ"}
                           </button>
                         </div>
+
+                        {ap.enableAiHelper !== false && (
+                          <div className="rounded-2xl border border-teal-200 bg-teal-50/70 p-3 space-y-2.5">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <span className="text-[11px] font-extrabold text-teal-900">
+                                {(productForm.images || []).length > 0
+                                  ? "🖼️ ১ম ছবি দেখে Gemini AI কাস্টমার-আকর্ষণীয় বিবরণ লিখবে"
+                                  : "✨ Gemini AI স্মার্ট প্রোডাক্ট কপিরাইটার"}
+                              </span>
+                              <span className="text-[10px] font-bold text-teal-700 bg-white px-2 py-0.5 rounded-full border border-teal-200">
+                                {ap.aiToneStyle || "আকর্ষণীয় ও প্রফেশনাল"}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <button
+                                type="button"
+                                disabled={isGeneratingAiDesc}
+                                onClick={() => generateWebAiDescription(ap)}
+                                className="flex-1 bg-teal-700 hover:bg-teal-800 text-white px-3 py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 shadow-xs"
+                              >
+                                {isGeneratingAiDesc ? (
+                                  <>
+                                    <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                    <span>ছবি বিশ্লেষণ করে লিখছে...</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span>✨</span>
+                                    <span>{(productForm.images || []).length > 0 ? "ছবি দেখে Gemini AI দিয়ে লিখুন" : "Gemini AI দিয়ে বিবরণ লিখুন"}</span>
+                                  </>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => applySmartDescriptionTemplate(ap)}
+                                className="sm:w-auto bg-white hover:bg-orange-50 text-[#ea580c] border border-orange-300 px-3 py-2.5 rounded-xl text-xs font-bold cursor-pointer shrink-0"
+                              >
+                                📋 স্মার্ট টেমপ্লেট
+                              </button>
+                            </div>
+
+                            {aiDescError && (
+                              <p className="text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl px-2.5 py-2 leading-snug">
+                                {aiDescError}
+                              </p>
+                            )}
+
+                            {showAiContentCustomize && (
+                              <div className="pt-2.5 border-t border-teal-200/80 space-y-2.5">
+                                <p className="text-[11px] font-extrabold text-slate-800">
+                                  নিজের মতো টাইটেল, পয়েন্ট, টোন ও ফ্রি Gemini Key পরিবর্তন করুন:
+                                </p>
+                                <div>
+                                  <label className="text-[11px] font-bold text-slate-700 block mb-1">সেকশন টাইটেল</label>
+                                  <input
+                                    type="text"
+                                    value={ap.aiSectionTitle ?? "কেন কিনবেন আমাদের থেকে?"}
+                                    onChange={(e) => updatePageConfigSection("addProductPage", { aiSectionTitle: e.target.value })}
+                                    placeholder="কেন কিনবেন আমাদের থেকে?"
+                                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-teal-600"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="text-[11px] font-bold text-slate-700 block mb-1">লেখার স্টাইল / টোন</label>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {["আকর্ষণীয় ও প্রফেশনাল", "লাক্সারি ও আভিজাত্যপূর্ণ", "সহজ ও আন্তরিক", "সংক্ষিপ্ত ও স্মার্ট"].map(tone => {
+                                      const active = (ap.aiToneStyle || "আকর্ষণীয় ও প্রফেশনাল") === tone;
+                                      return (
+                                        <button
+                                          key={tone}
+                                          type="button"
+                                          onClick={() => updatePageConfigSection("addProductPage", { aiToneStyle: tone })}
+                                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                                            active ? "bg-teal-700 text-white border-teal-700" : "bg-white text-teal-800 border-teal-200"
+                                          }`}
+                                        >
+                                          {tone}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                                <div>
+                                  <label className="text-[11px] font-bold text-slate-700 block mb-1">কেন কিনবেন পয়েন্টসমূহ (প্রতি লাইনে ১টি)</label>
+                                  <textarea
+                                    rows="3"
+                                    value={ap.aiTrustPoints ?? ""}
+                                    onChange={(e) => updatePageConfigSection("addProductPage", { aiTrustPoints: e.target.value })}
+                                    className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 outline-none focus:border-teal-600"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="text-[11px] font-bold text-slate-700 block mb-1">শেষের অফার / CTA লাইন</label>
+                                  <input
+                                    type="text"
+                                    value={ap.aiClosingCta ?? ""}
+                                    onChange={(e) => updatePageConfigSection("addProductPage", { aiClosingCta: e.target.value })}
+                                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-teal-600"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="text-[11px] font-bold text-slate-700 block mb-1">AI-এর জন্য বাড়তি নির্দেশনা (অপশনাল)</label>
+                                  <input
+                                    type="text"
+                                    value={ap.aiExtraPrompt ?? ""}
+                                    onChange={(e) => updatePageConfigSection("addProductPage", { aiExtraPrompt: e.target.value })}
+                                    placeholder="যেমন: চাঁদপুরে ২৪ ঘন্টায় এক্সপ্রেস ডেলিভারির কথা বলো"
+                                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-teal-600"
+                                  />
+                                </div>
+                                <div className="bg-emerald-50 rounded-xl border border-emerald-200 p-2.5 space-y-1.5">
+                                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <label className="text-[11px] font-bold text-emerald-900">✅ Gemini AI অটো-কানেক্টেড (আলাদা Key লাগবে না)</label>
+                                    <span className="text-[10px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">Firebase AI</span>
+                                  </div>
+                                  <input
+                                    type="password"
+                                    value={adminGeminiKey}
+                                    onChange={(e) => {
+                                      const v = e.target.value;
+                                      setAdminGeminiKey(v);
+                                      try { localStorage.setItem("sajgoj_admin_gemini_key", v.trim()); } catch {}
+                                    }}
+                                    placeholder="ঐচ্ছিক: চাইলে নিজস্ব কাস্টম Gemini Key এখানে দিতে পারেন"
+                                    className="w-full bg-white border border-emerald-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-teal-600"
+                                  />
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await syncDocToCloud("config", "store", config);
+                                    setShowAiContentCustomize(false);
+                                    notify("✨ AI কনটেন্ট ও টাইটেল সেটিংস ক্লাউডে সেভ হয়েছে!");
+                                  }}
+                                  className="w-full bg-[#f97316] hover:bg-[#ea580c] text-white py-2 rounded-xl text-xs font-extrabold cursor-pointer"
+                                >
+                                  💾 স্থায়ীভাবে ক্লাউডে সেভ করুন
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
                         <p className="text-[11px] text-slate-500">
-                          গ্রাহকরা ওয়েবসাইটের প্রোডাক্ট পেজে এই বাংলা বিবরণ দেখতে পাবেন।
+                          গ্রাহকরা ওয়েবসাইট ও অ্যাপের প্রোডাক্ট পেজে এই বিবরণ দেখতে পাবেন—চাইলে নিচে সরাসরি এডিটও করতে পারবেন।
                         </p>
                         <textarea
-                          rows="8"
+                          rows="9"
                           value={productForm.description || ""}
                           onChange={(e) => setProductForm(prev => ({ ...prev, description: e.target.value }))}
-                          placeholder="পণ্যের কাপড়, সাইজ ফিটিং, ব্যবহারবিধি ও বৈশিষ্ট্য বাংলায় বিস্তারিত লিখুন..."
-                          className="w-full bg-slate-50 border border-slate-300 rounded-2xl p-3.5 text-sm text-slate-900 outline-none focus:border-[#f97316]"
+                          placeholder="পণ্যের কাপড়, ডিজাইন, সাইজ, ব্যবহারবিধি ও কেন কিনবেন বিস্তারিত লিখুন অথবা উপরের Gemini AI বাটনে চাপ দিন..."
+                          className="w-full bg-slate-50 border border-slate-300 rounded-2xl p-3.5 text-sm text-slate-900 outline-none focus:border-[#f97316] leading-relaxed"
                         />
+                        <div className="flex items-center justify-between text-[11px] text-slate-500">
+                          <span>{(productForm.description || "").length} অক্ষর</span>
+                          {productForm.description && (
+                            <button
+                              type="button"
+                              onClick={() => setProductForm(prev => ({ ...prev, description: "" }))}
+                              className="text-red-600 font-bold cursor-pointer"
+                            >
+                              ✕ পরিষ্কার করুন
+                            </button>
+                          )}
+                        </div>
                       </div>
                     )}
 
@@ -46656,9 +47228,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         <span style={apLabelStyle} className="min-w-0 leading-snug">{ap.attributesLabel || "Attributes"}</span>
                         <span className="text-sm font-medium shrink-0 flex items-center gap-1" style={{ color: ap.subTextColor }}>
                           <span>
-                            {Object.keys(productForm.attributes || {}).length > 0
-                              ? `${Object.keys(productForm.attributes).length} Set`
-                              : "Set"}
+                            {(() => {
+                              const visibleCount = Object.entries(productForm.attributes || {}).filter(
+                                ([k, v]) => k && !String(k).startsWith("__") && String(v ?? "").trim() !== ""
+                              ).length;
+                              return visibleCount > 0 ? `${visibleCount} Set` : "Set";
+                            })()}
                           </span>
                           <span className="font-bold text-base shrink-0">›</span>
                         </span>
@@ -46743,7 +47318,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                       const val = e.target.value.replace(/^0+(?=\d)/, "");
                                       setProductForm(prev => ({ ...prev, price: val === "" ? "" : Number(val) }));
                                     }}
-                                    placeholder="0"
+                                    placeholder="Input"
                                     style={{ ...apInputStyle, backgroundColor: "transparent", border: "none" }}
                                     className="w-28 text-right outline-none"
                                   />
@@ -46784,7 +47359,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                     const val = e.target.value.replace(/^0+(?=\d)/, "");
                                     setProductForm(prev => ({ ...prev, stock: val === "" ? "" : Number(val) }));
                                   }}
-                                  placeholder="0"
+                                  placeholder="Input"
                                   style={{ ...apInputStyle, backgroundColor: "transparent", border: "none" }}
                                   className="w-28 text-right outline-none"
                                 />
@@ -47132,7 +47707,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     if (!productForm.name?.trim()) {
                       return notify("প্রোডাক্টের নাম লিখুন!");
                     }
-                    const finalVars = Array.isArray(productForm.variations) ? productForm.variations : [];
+                    const finalVars = (Array.isArray(productForm.variations) ? productForm.variations : []).map(v => ({
+                      ...v,
+                      price: Math.max(0, Number(v?.price) || 0),
+                      specialPrice: Math.max(0, Number(v?.specialPrice) || 0),
+                      stock: Math.max(0, Number(v?.stock) || 0)
+                    }));
                     const hasFinalVars = finalVars.length > 0;
                     const varSummary = hasFinalVars ? summarizeVariations(finalVars) : null;
                     const resolvedInputRegular = hasFinalVars && varSummary.minRegularPrice > 0
@@ -47165,6 +47745,14 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     const finalColors = (productForm.colors || []).map(cleanVariation).filter(Boolean);
                     const finalSizes = (productForm.sizes || []).map(cleanVariation).filter(Boolean);
                     const nextAttributes = { ...(productForm.attributes || {}) };
+                    const pendingAttrKey = productSubTempKey.trim();
+                    const pendingAttrVal = productSubTempVal.trim();
+                    if (pendingAttrKey && pendingAttrVal) {
+                      nextAttributes[pendingAttrKey] = pendingAttrVal;
+                    }
+                    Object.keys(nextAttributes).forEach(k => {
+                      if (!String(nextAttributes[k] ?? "").trim()) delete nextAttributes[k];
+                    });
                     if (hasValidOffer && modeIsPercent && pctVal > 0) {
                       nextAttributes.__discountMode = "percent";
                       nextAttributes.__discountPercent = String(pctVal);
@@ -47265,6 +47853,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       }
                       notify(saveAsDraft ? "📝 প্রোডাক্টটি খসড়া (Draft) হিসেবে সেভ হয়েছে!" : "নতুন প্রোডাক্ট সফলভাবে পাবলিশ হয়েছে! ✨");
                     }
+                    setProductSubTempKey("");
+                    setProductSubTempVal("");
                     setProductFormSubEditor(null);
                     setIsProductModalOpen(false);
                     setImageUrlInput("");
@@ -48029,7 +48619,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
             <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-2 sm:p-5 animate-fadeIn">
               {(() => {
                 const sec = collectionModalSection;
-                const webProducts = products.filter(p => p.enabledForWeb !== false);
+                const webProducts = products.filter(isStorefrontLiveProduct);
                 const pinnedIds = Array.isArray(sec.productIds) ? sec.productIds : [];
                 const pinned = pinnedIds.map(id => webProducts.find(p => p.id === id)).filter(Boolean);
                 let sectionItems = [...pinned];

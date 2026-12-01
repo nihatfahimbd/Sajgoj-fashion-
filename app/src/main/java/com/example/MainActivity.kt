@@ -213,7 +213,7 @@ class MainActivity : ComponentActivity() {
           if (uri != null) {
             coroutineScope.launch {
               val result = withContext(Dispatchers.IO) {
-                VisualImageSearchHelper.analyzeImageUriForProducts(context, uri, allProducts)
+                VisualImageSearchHelper.analyzeImageUriForProducts(context, uri, allProducts.filter { !it.isDraft && it.enabledForWeb })
               }
               if (result != null) {
                 viewModel.applyImageSearch(uri.toString(), result.first, result.second)
@@ -1010,7 +1010,7 @@ class MainActivity : ComponentActivity() {
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                       ) {
-                        allProducts.take(5).forEach { prod ->
+                        allProducts.filter { !it.isDraft && it.enabledForWeb }.take(5).forEach { prod ->
                           Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = Color(0xFFFFEBEE),

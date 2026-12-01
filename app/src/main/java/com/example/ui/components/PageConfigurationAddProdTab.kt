@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ private enum class AddProdConfigGroup(val label: String) {
   INPUTS_TABLES("Inputs & Tables"),
   TYPOGRAPHY("Typography"),
   RENAME("Rename Labels"),
+  AI_CONTENT("AI Content"),
   ORDER_TOGGLES("Order & Toggles")
 }
 
@@ -173,6 +175,60 @@ fun AddProductPageConfigControls(
         PageRenameInputRow("Highlights Label", ap.highlightsLabel) { onUpdate(ap.copy(highlightsLabel = it)) }
         PageRenameInputRow("Publish Button Label", ap.publishBtnLabel) { onUpdate(ap.copy(publishBtnLabel = it)) }
         PageRenameInputRow("Draft Button Label", ap.draftBtnLabel) { onUpdate(ap.copy(draftBtnLabel = it)) }
+      }
+
+      AddProdConfigGroup.AI_CONTENT -> {
+        PageConfigSwitchRow(
+          title = "Gemini AI Description Helper",
+          subtitle = "ছবি দেখে বাংলায় বিবরণ লেখার বাটন চালু রাখুন",
+          checked = ap.enableAiHelper,
+          onCheckedChange = { onUpdate(ap.copy(enableAiHelper = it)) },
+          testTag = "ap_ai_content_switch"
+        )
+        PageRenameInputRow("সেকশন টাইটেল", ap.aiSectionTitle) { onUpdate(ap.copy(aiSectionTitle = it)) }
+        Text("AI লেখার স্টাইল / টোন:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AdminHubBlackText)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          listOf(
+            "আকর্ষণীয় ও প্রফেশনাল",
+            "লাক্সারি ও আভিজাত্যপূর্ণ",
+            "সহজ ও আন্তরিক",
+            "সংক্ষিপ্ত ও স্মার্ট"
+          ).forEach { tone ->
+            val sel = ap.aiToneStyle == tone
+            Surface(
+              shape = RoundedCornerShape(50),
+              color = if (sel) AdminHubPrimaryRed else AdminHubCreamNested,
+              border = BorderStroke(1.2.dp, AdminHubRedBorder),
+              modifier = Modifier.clickable { onUpdate(ap.copy(aiToneStyle = tone)) }
+            ) {
+              Text(
+                text = tone,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (sel) Color.White else AdminHubBlackText,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+              )
+            }
+          }
+        }
+        OutlinedTextField(
+          value = ap.aiTrustPoints,
+          onValueChange = { onUpdate(ap.copy(aiTrustPoints = it)) },
+          label = { Text("কেন কিনবেন পয়েন্টসমূহ (প্রতি লাইনে একটি)") },
+          minLines = 4,
+          shape = RoundedCornerShape(12.dp),
+          modifier = Modifier.fillMaxWidth()
+        )
+        PageRenameInputRow("শেষের অফার / CTA লাইন", ap.aiClosingCta) { onUpdate(ap.copy(aiClosingCta = it)) }
+        OutlinedTextField(
+          value = ap.aiExtraPrompt,
+          onValueChange = { onUpdate(ap.copy(aiExtraPrompt = it)) },
+          label = { Text("AI-এর জন্য বাড়তি নির্দেশনা (অপশনাল)") },
+          placeholder = { Text("যেমন: চাঁদপুরে ২৪ ঘন্টায় ডেলিভারি উল্লেখ করো") },
+          minLines = 2,
+          shape = RoundedCornerShape(12.dp),
+          modifier = Modifier.fillMaxWidth()
+        )
       }
 
       AddProdConfigGroup.ORDER_TOGGLES -> {

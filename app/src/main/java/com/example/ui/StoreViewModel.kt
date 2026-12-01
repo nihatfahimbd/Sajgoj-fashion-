@@ -382,6 +382,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     val expandedTerms = if (trimmed.isNotEmpty()) VisualImageSearchHelper.expandSearchAliases(trimmed) else emptyList()
 
     val filtered = productList.filter { product ->
+      if (product.isDraft || !product.enabledForWeb) return@filter false
       val matchesSearch = if (trimmed.isEmpty()) {
         true
       } else {

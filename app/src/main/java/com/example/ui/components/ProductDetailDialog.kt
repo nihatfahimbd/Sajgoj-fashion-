@@ -698,24 +698,13 @@ fun ProductDetailDialog(
               }
 
               "specs_table" -> if (masterCfg.showSpecsTableOnDetails) {
-          val specRows = buildList {
-            add("SKU" to product.sku)
-            add("ক্যাটাগরি" to product.category)
-            if (product.brand.isNotBlank() && product.brand != "No Brand") {
-              add("ব্র্যান্ড" to product.brand)
-            }
-            product.attributes.forEach { (k, v) -> if (v.isNotBlank()) add(k to v) }
-            if (product.colors.isNotEmpty()) add("কালার অপশন" to product.colors.joinToString(", "))
-            if (product.sizes.isNotEmpty()) add("সাইজ অপশন" to product.sizes.joinToString(", "))
-            if (product.variations.isNotEmpty()) {
-              val varSummary = product.variations.take(4).joinToString(" | ") { v ->
-                listOf(v.color, v.size).filter { it.isNotBlank() }.joinToString("/") + ": ${v.stock} পিস"
-              }
-              add("ভ্যারিয়েন্ট স্টক" to varSummary)
-            } else {
-              add("মোট স্টক" to "${product.stock} পিস")
-            }
-          }
+          val specRows = product.attributes.entries
+            .filter { (k, v) -> k.isNotBlank() && !k.startsWith("__") && v.isNotBlank() }
+            .map { (k, v) -> k to v }
+          if (specRows.isNotEmpty()) {
+          val resolvedAttrTitle = dp.specsTableTitle
+            .takeIf { it.isNotBlank() && it != "পণ্যের স্পেসিফিকেশন ও স্টক টেবিল" }
+            ?: "Product Attributes"
           Surface(
             shape = RoundedCornerShape(cardRadius),
             color = tblBg,
@@ -733,7 +722,7 @@ fun ProductDetailDialog(
                   .padding(horizontal = 12.dp, vertical = 8.dp)
               ) {
                 Text(
-                  text = dp.specsTableTitle.ifBlank { "পণ্যের স্পেসিফিকেশন ও স্টক টেবিল" },
+                  text = resolvedAttrTitle,
                   fontFamily = dpFont,
                   fontSize = (dp.tableSize + 1).coerceIn(10, 22).sp,
                   fontWeight = FontWeight.Bold,
@@ -772,6 +761,7 @@ fun ProductDetailDialog(
                 }
               }
             }
+          }
           }
               }
 

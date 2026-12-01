@@ -182,6 +182,14 @@ fun DetailPageLivePreview(
               }
 
               "specs_table" -> if (master.showSpecsTableOnDetails) {
+                val previewAttrTitle = dp.specsTableTitle
+                  .takeIf { it.isNotBlank() && it != "পণ্যের স্পেসিফিকেশন ও স্টক টেবিল" }
+                  ?: "Product Attributes"
+                val previewAttrs = listOf(
+                  "Material" to "Premium Cotton",
+                  "Pattern" to "Floral Work",
+                  "Origin" to "Bangladesh"
+                )
                 Surface(
                   shape = RoundedCornerShape((cardRadius.value * 0.7f).dp),
                   color = parseColorHex(dp.tableBgColor, Color.White),
@@ -196,14 +204,14 @@ fun DetailPageLivePreview(
                         .padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
                       Text(
-                        text = dp.specsTableTitle,
+                        text = previewAttrTitle,
                         fontFamily = font,
                         fontSize = (dp.tableSize * 0.85f).sp,
                         fontWeight = FontWeight.Bold,
                         color = parseColorHex(dp.tableHeaderText, Color.White)
                       )
                     }
-                    listOf("ক্যাটাগরি" to "শাড়ি", "স্টক স্ট্যাটাস" to dp.stockInLabel).forEachIndexed { idx, (k, v) ->
+                    previewAttrs.forEachIndexed { idx, (k, v) ->
                       Row(
                         modifier = Modifier
                           .fillMaxWidth()
@@ -214,7 +222,7 @@ fun DetailPageLivePreview(
                         Text(k, fontFamily = font, fontSize = (dp.tableSize * 0.82f).sp, fontWeight = if (dp.tableBold) FontWeight.Bold else FontWeight.Medium, fontStyle = if (dp.tableItalic) FontStyle.Italic else FontStyle.Normal, color = tableText)
                         Text(v, fontFamily = font, fontSize = (dp.tableSize * 0.82f).sp, fontWeight = FontWeight.Bold, color = tableText)
                       }
-                      if (idx == 0) HorizontalDivider(color = parseColorHex(dp.tableBorderColor, Color(0xFFE2D2C0)))
+                      if (idx < previewAttrs.lastIndex) HorizontalDivider(color = parseColorHex(dp.tableBorderColor, Color(0xFFE2D2C0)))
                     }
                   }
                 }
