@@ -114,14 +114,14 @@
 
   <style>
     :root {
-      --primary-color: #ef4444;
-      --primary-hover: #dc2626;
-      --maroon: #ef4444;
-      --gold: #f87171;
-      --gold-dark: #dc2626;
-      --cream: #fff1f2;
-      --cream-light: #fff5f5;
-      --dark: #000000;
+      --primary-color: #8d0d1d;
+      --primary-hover: #730916;
+      --maroon: #8d0d1d;
+      --gold: #d4a574;
+      --gold-dark: #b8956a;
+      --cream: #f8f9fa;
+      --cream-light: #ffffff;
+      --dark: #111827;
     }
     html, body, #root {
       max-width: 100%;
@@ -224,193 +224,185 @@
       }
     }
 
-    /* Safe exact theme helper classes (no wildcard hover collision) */
+    /* Safe exact theme helper classes */
     .theme-primary-bg {
       background-color: var(--primary-color) !important;
-      color: #000000 !important;
+      color: #ffffff !important;
     }
     .theme-primary-text {
-      color: #000000 !important;
+      color: #111827 !important;
     }
     .theme-primary-border {
       border-color: var(--primary-color) !important;
     }
 
     /* ========================================================= */
-    /* LIQUID GLASS IRIDESCENT HERO THEME (SCREENSHOT MATCHED)    */
+    /* UNIFIED PROFESSIONAL STOREFRONT THEME                     */
+    /* Clean #F8F9FA Canvas, Pure #FFFFFF Surfaces, #111827 Ink, */
+    /* #64748B Secondary Ink, Single #8D0D1D Crimson Accent      */
     /* ========================================================= */
     .liquid-glass-canvas {
-      background:
-        radial-gradient(circle at 12% 16%, rgba(165, 180, 252, 0.85) 0%, transparent 45%),
-        radial-gradient(circle at 86% 14%, rgba(165, 243, 252, 0.85) 0%, transparent 46%),
-        radial-gradient(circle at 52% 48%, rgba(245, 208, 254, 0.88) 0%, transparent 55%),
-        radial-gradient(circle at 20% 85%, rgba(251, 207, 232, 0.85) 0%, transparent 48%),
-        radial-gradient(circle at 84% 82%, rgba(186, 230, 253, 0.85) 0%, transparent 48%),
-        linear-gradient(135deg, #c7d2fe 0%, #f5d0fe 38%, #fbcfe8 66%, #bae6fd 100%);
-      background-attachment: fixed;
-      color: #000000;
+      background: #f8f9fa;
+      color: #111827;
     }
 
     .storefront-page-canvas {
-      background: linear-gradient(135deg, var(--sf-page-bg-start, #c7d2fe) 0%, var(--sf-page-bg-mid, #f5d0fe) 50%, var(--sf-page-bg-end, #bae6fd) 100%);
-      background-attachment: fixed;
-      color: #000000;
+      background: linear-gradient(180deg, var(--sf-page-bg-start, #f8f9fa) 0%, var(--sf-page-bg-end, #f1f5f9) 100%);
+      color: #111827;
     }
 
     .storefront-block-card-custom {
-      background: var(--sf-block-bg, rgba(255, 255, 255, 0.72)) !important;
-      border: 1.5px solid var(--sf-block-border, rgba(255, 255, 255, 0.88)) !important;
-      backdrop-filter: blur(18px) saturate(145%);
-      -webkit-backdrop-filter: blur(18px) saturate(145%);
-      box-shadow: 0 14px 36px -12px rgba(15, 41, 74, 0.16);
+      background: var(--sf-block-bg, #ffffff) !important;
+      border: 1px solid var(--sf-block-border, #e5e7eb) !important;
+      box-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.06);
     }
 
     .liquid-glass-nav {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(250, 232, 255, 0.56) 50%, rgba(224, 242, 254, 0.66) 100%);
-      backdrop-filter: blur(22px) saturate(165%);
-      -webkit-backdrop-filter: blur(22px) saturate(165%);
-      border: 1.5px solid rgba(255, 255, 255, 0.88);
-      box-shadow: 0 12px 32px -10px rgba(99, 102, 241, 0.22), inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
-      color: #000000;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid #e5e7eb;
+      box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.07);
+      color: #111827;
     }
 
     .liquid-glass-hero {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(245, 208, 254, 0.45) 48%, rgba(186, 230, 253, 0.58) 100%);
-      backdrop-filter: blur(26px) saturate(175%);
-      -webkit-backdrop-filter: blur(26px) saturate(175%);
-      border: 2px solid rgba(255, 255, 255, 0.9);
-      box-shadow: 0 28px 60px -15px rgba(109, 40, 217, 0.22), inset 0 2px 2px rgba(255, 255, 255, 0.96), inset 0 -2px 6px rgba(165, 243, 252, 0.45);
-      color: #000000;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 4px 18px -6px rgba(15, 23, 42, 0.08);
+      color: #111827;
     }
 
     .liquid-glass-surface {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.72) 0%, rgba(250, 232, 255, 0.52) 55%, rgba(224, 242, 254, 0.65) 100%);
-      backdrop-filter: blur(20px) saturate(160%);
-      -webkit-backdrop-filter: blur(20px) saturate(160%);
-      border: 1.5px solid rgba(255, 255, 255, 0.86);
-      box-shadow: 0 14px 36px -12px rgba(99, 102, 241, 0.16), inset 0 1.5px 1px rgba(255, 255, 255, 0.92);
-      color: #000000;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.05);
+      color: #111827;
     }
 
     .cta-dark-pill {
-      background: linear-gradient(135deg, #0b0f19 0%, #1e293b 100%) !important;
+      background: #8d0d1d !important;
       color: #ffffff !important;
-      border: 1px solid rgba(255, 255, 255, 0.28) !important;
-      box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+      border: 1px solid #730916 !important;
+      box-shadow: 0 4px 12px -4px rgba(141, 13, 29, 0.32) !important;
     }
     .cta-dark-pill:hover {
-      background: #000000 !important;
+      background: #730916 !important;
       color: #ffffff !important;
       transform: translateY(-1px);
     }
 
-    /* ========================================================= */
-    /* HIGH-CONTRAST RED BACKGROUND + BLACK TEXT SYSTEM          */
-    /* Guaranteed >= 6.5:1 WCAG contrast on Tabs, Bottom Cards,  */
-    /* Table Cards, and Photo Cards                              */
-    /* ========================================================= */
+    /* Clean Unified Pill Tabs & Surface Cards */
     .red-black-tab {
-      background: linear-gradient(135deg, #fca5a5 0%, #f87171 100%) !important;
-      color: #000000 !important;
-      border: 1.5px solid rgba(220, 38, 38, 0.65) !important;
-      box-shadow: 0 4px 12px -4px rgba(220, 38, 38, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+      background: #ffffff !important;
+      color: #111827 !important;
+      border: 1px solid #e5e7eb !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
       font-weight: 700 !important;
     }
     .red-black-tab:hover {
-      background: linear-gradient(135deg, #f87171 0%, #ef4444 100%) !important;
-      color: #000000 !important;
-      border-color: #991b1b !important;
+      background: #fdf2f2 !important;
+      color: #8d0d1d !important;
+      border-color: #e8b4ba !important;
+    }
+    .red-black-tab * {
+      color: inherit !important;
     }
     .red-black-tab-active {
-      background: linear-gradient(135deg, #ff5252 0%, #ef4444 100%) !important;
-      color: #000000 !important;
-      border: 2px solid #7f1d1d !important;
-      box-shadow: 0 10px 22px -6px rgba(220, 38, 38, 0.48), inset 0 1.5px 1px rgba(255, 255, 255, 0.65) !important;
-      font-weight: 900 !important;
+      background: #8d0d1d !important;
+      color: #ffffff !important;
+      border: 1px solid #730916 !important;
+      box-shadow: 0 4px 12px -3px rgba(141, 13, 29, 0.34) !important;
+      font-weight: 800 !important;
     }
-    .red-black-tab *,
     .red-black-tab-active * {
-      color: #000000 !important;
+      color: #ffffff !important;
+    }
+    .red-black-tab-active .bg-white\/80,
+    .red-black-tab-active .bg-white\/90,
+    .red-black-tab-active .bg-white\/75,
+    .red-black-tab-active .bg-white {
+      background-color: #ffffff !important;
+      color: #8d0d1d !important;
     }
 
     .red-black-bottom-card {
-      background: linear-gradient(135deg, #f87171 0%, #ef4444 100%) !important;
-      color: #000000 !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.72) !important;
-      box-shadow: 0 14px 30px -8px rgba(220, 38, 38, 0.35), inset 0 1.5px 1px rgba(255, 255, 255, 0.55) !important;
+      background: #ffffff !important;
+      color: #111827 !important;
+      border: 1px solid #e5e7eb !important;
+      box-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.06) !important;
     }
     .red-black-bottom-card h1,
     .red-black-bottom-card h2,
     .red-black-bottom-card h3,
     .red-black-bottom-card h4,
     .red-black-bottom-card h5,
-    .red-black-bottom-card p,
-    .red-black-bottom-card span,
-    .red-black-bottom-card div,
-    .red-black-bottom-card a,
     .red-black-bottom-card label {
-      color: #000000;
+      color: #111827;
+    }
+    .red-black-bottom-card p {
+      color: #64748b;
     }
 
     .red-black-table-card {
-      background: linear-gradient(155deg, #fca5a5 0%, #f87171 100%) !important;
-      color: #000000 !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.78) !important;
-      box-shadow: 0 16px 34px -10px rgba(220, 38, 38, 0.3), inset 0 1.5px 1px rgba(255, 255, 255, 0.6) !important;
+      background: #ffffff !important;
+      color: #111827 !important;
+      border: 1px solid #e5e7eb !important;
+      box-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.06) !important;
     }
     .red-black-table-card h1,
     .red-black-table-card h2,
     .red-black-table-card h3,
     .red-black-table-card h4,
     .red-black-table-card h5,
-    .red-black-table-card p,
-    .red-black-table-card span,
     .red-black-table-card label,
     .red-black-table-card th,
     .red-black-table-card td {
-      color: #000000;
+      color: #111827;
+    }
+    .red-black-table-card p {
+      color: #64748b;
     }
     .red-black-table thead,
     .red-black-table thead tr,
     .red-black-table thead th {
-      background: #ef4444 !important;
-      color: #000000 !important;
-      border-color: #b91c1c !important;
+      background: #f8fafc !important;
+      color: #111827 !important;
+      border-color: #e5e7eb !important;
       font-weight: 800 !important;
     }
     .red-black-table tbody tr {
-      background: #fecaca !important;
-      color: #000000 !important;
-      border-color: rgba(220, 38, 38, 0.35) !important;
+      background: #ffffff !important;
+      color: #111827 !important;
+      border-color: #f1f5f9 !important;
     }
     .red-black-table tbody tr:nth-child(even) {
-      background: #fca5a5 !important;
+      background: #f8fafc !important;
     }
     .red-black-table tbody tr:hover {
-      background: #f87171 !important;
+      background: #fdf2f2 !important;
     }
     .red-black-table tbody td {
-      color: #000000 !important;
+      color: #111827 !important;
     }
 
     .red-black-photo-card {
-      background: linear-gradient(155deg, #ff7b7b 0%, #f87171 58%, #fca5a5 100%) !important;
-      color: #000000 !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.8) !important;
-      box-shadow: 0 14px 32px -8px rgba(220, 38, 38, 0.32), inset 0 1.5px 1px rgba(255, 255, 255, 0.6) !important;
+      background: #ffffff !important;
+      color: #111827 !important;
+      border: 1px solid #e5e7eb !important;
+      box-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.06) !important;
     }
     .red-black-photo-card h1,
     .red-black-photo-card h2,
     .red-black-photo-card h3,
     .red-black-photo-card h4,
     .red-black-photo-card h5,
-    .red-black-photo-card p,
-    .red-black-photo-card span,
-    .red-black-photo-card label,
-    .red-black-photo-card a {
-      color: #000000;
+    .red-black-photo-card label {
+      color: #111827;
     }
-    /* Protect dark CTA buttons & white photo overlay badges inside red cards */
+    .red-black-photo-card p {
+      color: #64748b;
+    }
     .red-black-photo-card .cta-dark-pill,
     .red-black-photo-card .cta-dark-pill *,
     .red-black-bottom-card .cta-dark-pill,
@@ -421,65 +413,40 @@
     .keep-white-text * {
       color: #ffffff !important;
     }
-    /* Crisp white pill/box backdrops behind black card text without overflowing card edges */
     .red-black-photo-card .product-title {
-      background-color: rgba(255, 255, 255, 0.95);
-      color: #000000 !important;
-      padding: 3px 6px;
-      border-radius: 10px;
+      background-color: transparent;
+      color: #111827 !important;
+      padding: 2px 0;
       display: block;
       width: 100%;
-      max-width: 100%;
-      box-sizing: border-box;
-      overflow: hidden;
-      margin: 0;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
       word-break: break-word;
     }
     .red-black-photo-card .product-price {
-      background-color: rgba(255, 255, 255, 0.96);
-      color: #000000 !important;
-      padding: 2px 6px;
-      border-radius: 9999px;
+      background-color: transparent;
+      color: #8d0d1d !important;
+      padding: 0;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      max-width: 100%;
-      min-width: 0;
-      flex-shrink: 1;
-      box-sizing: border-box;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      line-height: 1.2;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
     }
     .red-black-photo-card .category-pill-label {
-      background-color: rgba(255, 255, 255, 0.95);
-      color: #000000 !important;
-      padding: 2px 5px;
+      background-color: #f8fafc;
+      color: #111827 !important;
+      padding: 2px 6px;
       border-radius: 9999px;
       display: block;
       width: 100%;
-      max-width: 100%;
-      box-sizing: border-box;
-      overflow: hidden;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     }
     .product-rating-yellow,
     .red-black-photo-card .product-rating-yellow {
       color: #fde047 !important;
-      background-color: rgba(15, 23, 42, 0.85);
+      background-color: rgba(17, 24, 39, 0.85);
       padding: 1px 5px;
       border-radius: 9999px;
       display: inline-flex;
       align-items: center;
       line-height: 1.15;
-      font-weight: 900;
-      max-width: 100%;
-      box-sizing: border-box;
+      font-weight: 800;
       flex-shrink: 0;
-      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
     }
     .red-black-photo-card input,
     .red-black-table-card input,
@@ -487,48 +454,46 @@
     .red-black-photo-card select,
     .red-black-table-card select,
     .red-black-bottom-card select {
-      background-color: rgba(255, 255, 255, 0.92);
-      color: #000000 !important;
+      background-color: #ffffff;
+      color: #111827 !important;
     }
 
-    /* ========================================================= */
-    /* STOREFRONT NAVY BLUE PILL HEADERS & "আরো দেখুন" BUTTONS   */
-    /* ========================================================= */
+    /* Unified Section Header Titles & Clean Action Buttons */
     .navy-pill-badge {
-      background: linear-gradient(135deg, var(--sf-block-title-bg, #0f294a) 0%, var(--sf-block-title-bg-end, #1e3a8a) 100%) !important;
-      color: var(--sf-block-title-text, #ffffff) !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.42) !important;
-      box-shadow: 0 7px 16px -5px rgba(15, 41, 74, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+      background: var(--sf-block-title-bg, #fdf2f2) !important;
+      color: var(--sf-block-title-text, #111827) !important;
+      border: 1px solid #f2cfd3 !important;
+      box-shadow: none !important;
     }
     .navy-pill-badge,
     .navy-pill-badge * {
-      color: var(--sf-block-title-text, #ffffff) !important;
+      color: var(--sf-block-title-text, #111827) !important;
     }
     .red-pill-badge {
-      background: var(--sf-reels-cap-bg, #dc2626) !important;
+      background: var(--sf-reels-cap-bg, #8d0d1d) !important;
       color: var(--sf-reels-cap-text, #ffffff) !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.35) !important;
-      box-shadow: 0 5px 12px -4px rgba(220, 38, 38, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+      border: 1px solid #730916 !important;
+      box-shadow: none !important;
     }
     .red-pill-badge,
     .red-pill-badge * {
       color: var(--sf-reels-cap-text, #ffffff) !important;
     }
     .navy-pill-action {
-      background: linear-gradient(135deg, var(--sf-seemore-bg, #0f294a) 0%, var(--sf-seemore-bg-end, #1e3a8a) 100%) !important;
-      color: var(--sf-seemore-text, #ffffff) !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.35) !important;
-      box-shadow: 0 5px 12px -4px rgba(15, 41, 74, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
-      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease !important;
+      background: var(--sf-seemore-bg, #ffffff) !important;
+      color: var(--sf-seemore-text, #8d0d1d) !important;
+      border: 1px solid #e5e7eb !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+      transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease !important;
     }
     .navy-pill-action:hover {
-      filter: brightness(1.08);
+      background: #fdf2f2 !important;
+      border-color: #8d0d1d !important;
       transform: translateY(-1px);
-      box-shadow: 0 8px 18px -5px rgba(15, 41, 74, 0.5) !important;
     }
     .navy-pill-action,
     .navy-pill-action * {
-      color: var(--sf-seemore-text, #ffffff) !important;
+      color: var(--sf-seemore-text, #8d0d1d) !important;
     }
 
     /* ========================================================= */
@@ -637,7 +602,7 @@
       display: inline-block;
     }
     .storefront-price-current {
-      color: var(--sf-card-offer-price-color, #f85606) !important;
+      color: var(--sf-card-offer-price-color, #8d0d1d) !important;
       font-size: 16.5px;
       line-height: 1.1;
       font-weight: 900;
@@ -647,7 +612,7 @@
       display: inline-block;
     }
     .storefront-discount-pct {
-      color: var(--sf-card-offer-price-color, #f85606) !important;
+      color: var(--sf-card-offer-price-color, #8d0d1d) !important;
       font-size: 11.5px;
       line-height: 1.15;
       font-weight: 700;
@@ -2434,7 +2399,8 @@
 
     const initialStoreConfig = {
       storeName: "SAJGOJ FASHION",
-      primaryColor: "#ef4444",
+      primaryColor: "#8d0d1d",
+      designThemeVersion: 2,
       logo: "./pwa-512x512.png",
       favicon: "./favicon.ico",
       tagline: "ঐতিহ্যবাহী আভিজাত্য, আধুনিক সাজ",
@@ -2492,61 +2458,61 @@
       },
       design: {
         useCustomPageBg: false,
-        pageBgStart: "#c7d2fe",
-        pageBgMid: "#f5d0fe",
-        pageBgEnd: "#bae6fd",
+        pageBgStart: "#f8f9fa",
+        pageBgMid: "#f8f9fa",
+        pageBgEnd: "#f8f9fa",
         useCustomBlockBg: false,
         blockBgColor: "#ffffff",
-        blockBorderColor: "#ffffff",
-        blockTitleBg: "#0f294a",
-        blockTitleBgEnd: "#1e3a8a",
+        blockBorderColor: "#e5e7eb",
+        blockTitleBg: "#8d0d1d",
+        blockTitleBgEnd: "#730916",
         blockTitleText: "#ffffff",
-        seeMoreBg: "#0f294a",
-        seeMoreBgEnd: "#1e3a8a",
+        seeMoreBg: "#8d0d1d",
+        seeMoreBgEnd: "#730916",
         seeMoreText: "#ffffff",
-        reelsCaptionBg: "#dc2626",
+        reelsCaptionBg: "#8d0d1d",
         reelsCaptionText: "#ffffff",
         reelsCaptionLabel: "পন্যের ভিডিও দেখে অর্ডার করুন",
         cardBodyBg: "#ffffff",
         cardBodyBgEnd: "#ffffff",
-        cardBorderColor: "#e2e8f0",
+        cardBorderColor: "#e5e7eb",
         cardTitleBg: "#ffffff",
         cardTitleBgEnd: "#ffffff",
-        cardTitleText: "#1f2937",
+        cardTitleText: "#111827",
         cardTitleBorder: "#ffffff",
         cardPriceBg: "#ffffff",
         cardPriceBorder: "#ffffff",
         cardRegularPriceColor: "#64748b",
-        cardOfferPriceColor: "#f85606",
+        cardOfferPriceColor: "#8d0d1d",
         cardPriceDiscountStyle: "auto",
-        cardBtnBg: "#fb7185",
-        cardBtnBgEnd: "#e11d48",
+        cardBtnBg: "#8d0d1d",
+        cardBtnBgEnd: "#730916",
         cardBtnText: "#ffffff",
         cardBtnStyle: "pill",
         cardActionLabel: "পন্যটি দেখুন",
         cardWishlistCircleBg: "#ffffff",
-        cardWishlistActiveBg: "#e11d48",
+        cardWishlistActiveBg: "#8d0d1d",
         cardWishlistIcon: "❤️",
         cardWishlistEmptyIcon: "🤍",
         useCustomHeaderColors: false,
-        announcementBg: "#ef4444",
-        announcementTextColor: "#000000",
+        announcementBg: "#8d0d1d",
+        announcementTextColor: "#ffffff",
         headerBg: "#ffffff",
-        headerTextColor: "#000000",
-        searchBg: "#ffffff",
-        searchBorder: "#ffffff",
-        searchTextColor: "#000000",
+        headerTextColor: "#111827",
+        searchBg: "#f8f9fa",
+        searchBorder: "#e5e7eb",
+        searchTextColor: "#111827",
         cartIcon: "bag_outline",
         cartBg: "transparent",
-        cartTextColor: "#000000",
-        cartBadgeBg: "transparent",
-        cartBadgeText: "#000000",
+        cartTextColor: "#111827",
+        cartBadgeBg: "#8d0d1d",
+        cartBadgeText: "#ffffff",
         wishlistIcon: "heart_filled",
         wishlistBg: "transparent",
-        wishlistTextColor: "#dc2626",
-        b2g1Bg: "#f87171",
-        b2g1TextColor: "#000000",
-        b2g1BtnBg: "#0b0f19",
+        wishlistTextColor: "#8d0d1d",
+        b2g1Bg: "#fdf2f2",
+        b2g1TextColor: "#111827",
+        b2g1BtnBg: "#8d0d1d",
         b2g1BtnText: "#ffffff"
       },
       pageConfig: {
@@ -2554,56 +2520,56 @@
           backdropColor: "#000000",
           modalBgColor: "#ffffff",
           headerBgColor: "#ffffff",
-          headerTextColor: "#7a1c2b",
-          skuTextColor: "#b8956a",
-          priceColor: "#7a1c2b",
-          regularPriceColor: "#94a3b8",
+          headerTextColor: "#111827",
+          skuTextColor: "#64748b",
+          priceColor: "#8d0d1d",
+          regularPriceColor: "#64748b",
           stockInColor: "#15803d",
-          stockOutColor: "#dc2626",
-          descBlockBg: "#fffaf5",
-          descBlockBorder: "#f3e2d0",
-          descHeadingColor: "#000000",
-          descTextColor: "#000000",
-          variantBlockBg: "#fffaf5",
-          variantBlockBorder: "#f3e2d0",
-          variantLabelColor: "#1f2937",
+          stockOutColor: "#b91c1c",
+          descBlockBg: "#ffffff",
+          descBlockBorder: "#e5e7eb",
+          descHeadingColor: "#111827",
+          descTextColor: "#111827",
+          variantBlockBg: "#f8f9fa",
+          variantBlockBorder: "#e5e7eb",
+          variantLabelColor: "#111827",
           variantChipBg: "#ffffff",
-          variantChipText: "#374151",
-          variantChipBorder: "#f3e2d0",
-          variantActiveBg: "#7a1c2b",
+          variantChipText: "#111827",
+          variantChipBorder: "#e5e7eb",
+          variantActiveBg: "#8d0d1d",
           variantActiveText: "#ffffff",
-          variantSizeActiveBg: "#d97706",
-          tableHeaderBg: "#0f294a",
+          variantSizeActiveBg: "#8d0d1d",
+          tableHeaderBg: "#111827",
           tableHeaderText: "#ffffff",
           tableBgColor: "#ffffff",
-          tableAltRowBg: "#fffaf5",
-          tableTextColor: "#000000",
-          tableBorderColor: "#e2d2c0",
+          tableAltRowBg: "#f8f9fa",
+          tableTextColor: "#111827",
+          tableBorderColor: "#e5e7eb",
           qtyBlockBg: "#ffffff",
-          qtyBlockBorder: "#f3e2d0",
-          qtyBtnBg: "#f3f4f6",
-          qtyBtnText: "#374151",
-          wishlistBtnBg: "#fffaf5",
-          wishlistBtnText: "#e11d48",
-          wishlistBtnBorder: "#fecdd3",
-          sizeGuideBtnBg: "#fffbeb",
-          sizeGuideBtnText: "#78350f",
-          sizeGuideBtnBorder: "#fcd34d",
-          qrBtnBg: "#fff8f0",
-          qrBtnText: "#7a1c2b",
-          qrBtnBorder: "#d4a574",
-          addToCartBtnBg: "#7a1c2b",
-          addToCartBtnBgEnd: "#5a1220",
+          qtyBlockBorder: "#e5e7eb",
+          qtyBtnBg: "#f8f9fa",
+          qtyBtnText: "#111827",
+          wishlistBtnBg: "#fdf2f2",
+          wishlistBtnText: "#8d0d1d",
+          wishlistBtnBorder: "#f2cfd3",
+          sizeGuideBtnBg: "#fdf2f2",
+          sizeGuideBtnText: "#8d0d1d",
+          sizeGuideBtnBorder: "#f2cfd3",
+          qrBtnBg: "#f8f9fa",
+          qrBtnText: "#111827",
+          qrBtnBorder: "#e5e7eb",
+          addToCartBtnBg: "#8d0d1d",
+          addToCartBtnBgEnd: "#730916",
           addToCartBtnText: "#ffffff",
-          reviewSectionBg: "#fffdfa",
-          reviewSectionBorder: "#f3e2d0",
+          reviewSectionBg: "#f8f9fa",
+          reviewSectionBorder: "#e5e7eb",
           reviewCardBg: "#ffffff",
-          reviewCardBorder: "#f3e2d0",
-          reviewHeadingColor: "#7a1c2b",
-          reviewTextColor: "#1f2937",
-          reviewBtnBg: "#fff8f0",
-          reviewBtnText: "#7a1c2b",
-          reviewBtnBorder: "#7a1c2b",
+          reviewCardBorder: "#e5e7eb",
+          reviewHeadingColor: "#111827",
+          reviewTextColor: "#111827",
+          reviewBtnBg: "#fdf2f2",
+          reviewBtnText: "#8d0d1d",
+          reviewBtnBorder: "#8d0d1d",
           cardRadiusPx: 16,
           buttonRadiusPx: 24,
           borderWidthPx: 1,
@@ -2643,27 +2609,27 @@
           hiddenSections: []
         },
         addProductPage: {
-          pageBgColor: "#f4f6f9",
+          pageBgColor: "#f8f9fa",
           topBarBgColor: "#ffffff",
-          topBarTextColor: "#0f172a",
+          topBarTextColor: "#111827",
           blockBgColor: "#ffffff",
-          blockBorderColor: "#e2e8f0",
-          accentColor: "#f97316",
-          labelTextColor: "#0f172a",
+          blockBorderColor: "#e5e7eb",
+          accentColor: "#8d0d1d",
+          labelTextColor: "#111827",
           subTextColor: "#64748b",
-          inputBgColor: "#f8fafc",
-          inputBorderColor: "#cbd5e1",
-          inputTextColor: "#0f172a",
-          tableHeaderBg: "#0f172a",
+          inputBgColor: "#f8f9fa",
+          inputBorderColor: "#e5e7eb",
+          inputTextColor: "#111827",
+          tableHeaderBg: "#111827",
           tableHeaderText: "#ffffff",
           tableBgColor: "#ffffff",
-          tableTextColor: "#0f172a",
-          tableBorderColor: "#cbd5e1",
-          publishBtnBg: "#f97316",
+          tableTextColor: "#111827",
+          tableBorderColor: "#e5e7eb",
+          publishBtnBg: "#8d0d1d",
           publishBtnText: "#ffffff",
           draftBtnBg: "#ffffff",
-          draftBtnText: "#f97316",
-          draftBtnBorder: "#f97316",
+          draftBtnText: "#8d0d1d",
+          draftBtnBorder: "#8d0d1d",
           fontFamily: "Hind Siliguri",
           apNormalFontV1: true,
           headingSize: 17,
@@ -2749,14 +2715,14 @@
           // 3. Header Login & Search Strip
           loginBtnLabel: "Login / Sign",
           loginBtnMobileLabel: "লগইন",
-          loginBtnBg: "#0b0f19",
-          loginBtnBgEnd: "#1e293b",
+          loginBtnBg: "#8d0d1d",
+          loginBtnBgEnd: "#730916",
           loginBtnText: "#ffffff",
-          loginBtnBorder: "#ffffff",
+          loginBtnBorder: "#8d0d1d",
           loginBtnRadiusPx: 24,
           headerUserBg: "transparent",
           headerUserBorder: "transparent",
-          headerUserTextColor: "#000000",
+          headerUserTextColor: "#111827",
           headerUserFontSizePx: 13,
           headerUserRadiusPx: 8,
           headerLogoutIconStyle: "logout_arrow",
@@ -2765,7 +2731,7 @@
           headerLogoutShowLabel: false,
           headerLogoutBg: "transparent",
           headerLogoutBorder: "transparent",
-          headerLogoutIconColor: "#000000",
+          headerLogoutIconColor: "#111827",
           headerLogoutIconSizePx: 21,
           headerWishlistIconStyle: "heart_filled",
           headerWishlistCustomIcon: "❤️",
@@ -2774,43 +2740,43 @@
           headerWishlistLabel: "পছন্দ",
           headerWishlistBg: "transparent",
           headerWishlistBorder: "transparent",
-          headerWishlistIconColor: "#dc2626",
+          headerWishlistIconColor: "#8d0d1d",
           headerWishlistIconSizePx: 24,
           headerWishlistBadgeBg: "transparent",
-          headerWishlistCountColor: "#000000",
+          headerWishlistCountColor: "#111827",
           headerCartIconStyle: "bag_outline",
           headerCartCustomIcon: "",
           headerCartShowLabel: false,
           headerCartLabel: "কার্ট",
           headerCartBg: "transparent",
           headerCartBorder: "transparent",
-          headerCartIconColor: "#000000",
+          headerCartIconColor: "#111827",
           headerCartIconSizePx: 24,
           headerCartBadgeBg: "transparent",
-          headerCartCountColor: "#000000",
+          headerCartCountColor: "#111827",
           catMenuLabel: "সকল ক্যাটাগরী",
           searchPlaceholder: "খুঁজুন...",
           scanBtnLabel: "স্ক্যান",
           searchBarContainerBg: "transparent",
           searchBarContainerBorder: "transparent",
-          searchCatBtnBg: "#fca5a5",
-          searchCatBtnBgEnd: "#f87171",
-          searchCatBtnText: "#000000",
-          searchCatBtnBorder: "#dc2626",
-          searchHomeBtnBg: "#fca5a5",
-          searchHomeBtnBgEnd: "#f87171",
-          searchHomeBtnText: "#000000",
-          searchHomeBtnBorder: "#dc2626",
+          searchCatBtnBg: "#fdf2f2",
+          searchCatBtnBgEnd: "#fdf2f2",
+          searchCatBtnText: "#8d0d1d",
+          searchCatBtnBorder: "#f2cfd3",
+          searchHomeBtnBg: "#ffffff",
+          searchHomeBtnBgEnd: "#ffffff",
+          searchHomeBtnText: "#111827",
+          searchHomeBtnBorder: "#e5e7eb",
           searchInputBg: "#ffffff",
-          searchInputText: "#000000",
-          searchInputBorder: "#ffffff",
-          searchToolBtnBg: "#fef2f2",
-          searchToolBtnText: "#000000",
-          searchToolBtnBorder: "#fecaca",
-          searchScanBtnBg: "#fca5a5",
-          searchScanBtnBgEnd: "#f87171",
-          searchScanBtnText: "#000000",
-          searchScanBtnBorder: "#dc2626",
+          searchInputText: "#111827",
+          searchInputBorder: "#e5e7eb",
+          searchToolBtnBg: "#f8f9fa",
+          searchToolBtnText: "#111827",
+          searchToolBtnBorder: "#e5e7eb",
+          searchScanBtnBg: "#8d0d1d",
+          searchScanBtnBgEnd: "#730916",
+          searchScanBtnText: "#ffffff",
+          searchScanBtnBorder: "#8d0d1d",
           searchBorderWidthPx: 1,
           searchRadiusPx: 24,
           // 4. Voucher Strip Block
@@ -2822,44 +2788,44 @@
           voucher2Amount: "৳৪৫",
           voucher2Sub: "Free shipping",
           voucherCollectLabel: "Collect All",
-          voucherBlockBg: "#fca5a5",
-          voucherBlockBgEnd: "#f87171",
-          voucherBlockBorder: "#ffffff",
+          voucherBlockBg: "#ffffff",
+          voucherBlockBgEnd: "#fdf2f2",
+          voucherBlockBorder: "#e5e7eb",
           voucherBorderWidthPx: 1,
           voucherRadiusPx: 16,
-          voucherTitleColor: "#000000",
-          voucherMoreColor: "#000000",
-          voucherTagBg: "#0b0f19",
+          voucherTitleColor: "#111827",
+          voucherMoreColor: "#8d0d1d",
+          voucherTagBg: "#8d0d1d",
           voucherTagText: "#ffffff",
-          voucherTagBorder: "#ffffff",
-          voucherInnerBg: "#f97316",
-          voucherInnerBorder: "#ffffff",
-          voucherAmountColor: "#000000",
-          voucherSubColor: "#000000",
-          voucherCtaBg: "#0b0f19",
-          voucherCtaBgEnd: "#1e293b",
+          voucherTagBorder: "#8d0d1d",
+          voucherInnerBg: "#fdf2f2",
+          voucherInnerBorder: "#f2cfd3",
+          voucherAmountColor: "#8d0d1d",
+          voucherSubColor: "#64748b",
+          voucherCtaBg: "#8d0d1d",
+          voucherCtaBgEnd: "#730916",
           voucherCtaText: "#ffffff",
-          voucherCtaBorder: "#ffffff",
+          voucherCtaBorder: "#8d0d1d",
           voucherCtaRadiusPx: 24,
           // 5. Category Slider Block
           allCatTileLabel: "সকল পণ্য",
           allCatTileIcon: "🌟",
           catSliderBlockBg: "#ffffff",
-          catSliderBlockBgEnd: "#e0f2fe",
-          catSliderBlockBorder: "#ffffff",
+          catSliderBlockBgEnd: "#ffffff",
+          catSliderBlockBorder: "#e5e7eb",
           catSliderBlockRadiusPx: 16,
           catSliderBorderWidthPx: 1,
-          catCardBg: "#ff7b7b",
-          catCardBgEnd: "#fca5a5",
-          catCardBorder: "#ffffff",
+          catCardBg: "#ffffff",
+          catCardBgEnd: "#f8f9fa",
+          catCardBorder: "#e5e7eb",
           catCardRadiusPx: 12,
-          catIconBoxBg: "#ffffff",
-          catIconBoxBorder: "#ffffff",
+          catIconBoxBg: "#fdf2f2",
+          catIconBoxBorder: "#f2cfd3",
           catLabelBg: "#ffffff",
-          catTextColor: "#000000",
-          catBadgeBg: "#0b0f19",
+          catTextColor: "#111827",
+          catBadgeBg: "#8d0d1d",
           catBadgeText: "#ffffff",
-          catActiveBorderColor: "#000000",
+          catActiveBorderColor: "#8d0d1d",
           // 6. Product Section Layout Tuning
           blockRadiusPx: 20,
           blockBorderWidthPx: 1,
@@ -2875,23 +2841,23 @@
           trust4Text: "১০০% খাঁটি ও আসল পণ্য",
           footerCopyrightOverride: "",
           footerBg: "#ffffff",
-          footerBgEnd: "#bae6fd",
-          footerBorderColor: "#ffffff",
-          footerBorderWidthPx: 2,
+          footerBgEnd: "#ffffff",
+          footerBorderColor: "#e5e7eb",
+          footerBorderWidthPx: 1,
           footerRadiusPx: 24,
-          footerTextColor: "#000000",
-          footerHeadingColor: "#000000",
-          footerLinkColor: "#7a1c2b",
-          trustCardBg: "#f87171",
-          trustCardBgEnd: "#ef4444",
-          trustCardBorder: "#ffffff",
+          footerTextColor: "#64748b",
+          footerHeadingColor: "#111827",
+          footerLinkColor: "#8d0d1d",
+          trustCardBg: "#f8f9fa",
+          trustCardBgEnd: "#f8f9fa",
+          trustCardBorder: "#e5e7eb",
           trustCardBorderWidthPx: 1,
-          trustCardTextColor: "#000000",
+          trustCardTextColor: "#111827",
           trustCardRadiusPx: 16,
-          copyrightBg: "#f87171",
-          copyrightBgEnd: "#ef4444",
-          copyrightBorder: "#ffffff",
-          copyrightTextColor: "#000000",
+          copyrightBg: "#f8f9fa",
+          copyrightBgEnd: "#f8f9fa",
+          copyrightBorder: "#e5e7eb",
+          copyrightTextColor: "#64748b",
           copyrightRadiusPx: 16,
           // 8. Bottom Navigation Bar
           navHomeLabel: "হোম",
@@ -2903,52 +2869,52 @@
           bottomNavBorderColor: "#e5e7eb",
           bottomNavBorderWidthPx: 1,
           bottomNavRadiusPx: 0,
-          bottomNavActiveColor: "#7a1c2b",
+          bottomNavActiveColor: "#8d0d1d",
           bottomNavActivePillBg: "transparent",
-          bottomNavInactiveColor: "#4b5563",
-          bottomNavBadgeBg: "#7a1c2b",
+          bottomNavInactiveColor: "#64748b",
+          bottomNavBadgeBg: "#8d0d1d",
           bottomNavBadgeText: "#ffffff",
           // 9. Banner Settings & Clean Footer Hub Pages
           bannerOverlayEnabled: true,
           bannerExtras: {},
-          footerPageBg: "#fffaf5",
+          footerPageBg: "#f8f9fa",
           footerPageCardBg: "#ffffff",
-          footerPageBorderColor: "#f3e2d0",
-          footerPageHeadingColor: "#7a1c2b",
-          footerPageTextColor: "#2c1810",
-          footerPageBtnBg: "#7a1c2b",
+          footerPageBorderColor: "#e5e7eb",
+          footerPageHeadingColor: "#111827",
+          footerPageTextColor: "#64748b",
+          footerPageBtnBg: "#8d0d1d",
           footerPageBtnText: "#ffffff",
           footerPageRadiusPx: 20,
           footerPageContents: {}
         },
         profilePage: {
           // 1. Colors & Backgrounds
-          pageBgColor: "#fffaf5",
-          heroBgStart: "#7a1c2b",
-          heroBgEnd: "#1e1b4b",
-          heroBorderColor: "#d4a574",
+          pageBgColor: "#f8f9fa",
+          heroBgStart: "#8d0d1d",
+          heroBgEnd: "#730916",
+          heroBorderColor: "#8d0d1d",
           heroTextColor: "#ffffff",
-          heroSubTextColor: "#ffdcc0",
-          kpiCardBg: "#661828",
-          kpiCardBorder: "#d4a574",
-          kpiLabelColor: "#fde68a",
+          heroSubTextColor: "#fdf2f2",
+          kpiCardBg: "#730916",
+          kpiCardBorder: "#ffffff",
+          kpiLabelColor: "#fdf2f2",
           kpiValueColor: "#ffffff",
           cardBgColor: "#ffffff",
-          cardInnerBgColor: "#fffaf5",
-          cardBorderColor: "#f3e2d0",
-          headingColor: "#7a1c2b",
-          bodyTextColor: "#374151",
-          accentColor: "#d4a574",
+          cardInnerBgColor: "#f8f9fa",
+          cardBorderColor: "#e5e7eb",
+          headingColor: "#111827",
+          bodyTextColor: "#64748b",
+          accentColor: "#8d0d1d",
           // 2. Buttons & Tabs
-          primaryBtnBg: "#7a1c2b",
+          primaryBtnBg: "#8d0d1d",
           primaryBtnText: "#ffffff",
-          secondaryBtnBg: "#fffaf5",
-          secondaryBtnText: "#7a1c2b",
-          secondaryBtnBorder: "#d4a574",
-          tabActiveBg: "#7a1c2b",
+          secondaryBtnBg: "#ffffff",
+          secondaryBtnText: "#8d0d1d",
+          secondaryBtnBorder: "#e5e7eb",
+          tabActiveBg: "#8d0d1d",
           tabActiveText: "#ffffff",
-          tabInactiveBg: "#fffaf5",
-          tabInactiveText: "#4b5563",
+          tabInactiveBg: "#ffffff",
+          tabInactiveText: "#64748b",
           // 3. Borders, Radius & Typography
           cardRadiusPx: 20,
           buttonRadiusPx: 24,
@@ -2963,7 +2929,7 @@
           pageBadgeTitle: "👤 প্রোফাইল ড্যাশবোর্ড",
           backBtnLabel: "← স্টোরে ফিরুন",
           guestTitle: "কাস্টমার প্রোফাইল ড্যাশবোর্ড",
-          guestSubtitle: "লগইন করে আপনার অর্ডার হিস্ট্রি, সেভ করা ডেলিভারি ঠিকানা এবং ভিআইপি লয়্যালটি পয়েন্ট স্ট্যাটাস এক জায়গায় দেখুন।",
+          guestSubtitle: "লগইন করে আপনার অর্ডার হিস্ট্রি, সেভ করা ডেলিভারি ঠিকানা এবং ভিআইপি লয়্যালটি পয়েন্ট এক জায়গায় দেখুন।",
           heroChatBtnLabel: "💬 লাইভ চ্যাট",
           heroSettingsBtnLabel: "⚙️ সেটিংস",
           heroLogoutBtnLabel: "🚪 লগআউট",
@@ -2984,9 +2950,9 @@
           announcementEnabled: false,
           announcementTitle: "✨ বিশেষ মেম্বার নোটিশ",
           announcementText: "সাজগোজ মেম্বারদের জন্য সবসময় দ্রুত ডেলিভারি, ওয়ালেট ক্যাশব্যাক ও সহজ রিটার্ন সুবিধা!",
-          announcementBg: "#fffbeb",
-          announcementTextColor: "#78350f",
-          announcementBorderColor: "#f59e0b",
+          announcementBg: "#fdf2f2",
+          announcementTextColor: "#8d0d1d",
+          announcementBorderColor: "#f2cfd3",
           // 6. Block Visibility, Order & Custom Items
           showHeroBanner: true,
           showKpiStrip: true,
@@ -3018,11 +2984,11 @@
         chandpurStandardFee: 60,
         sectionTitle: "Delivery Type & Shipping Info",
         chandpurExpressNotice: "⚡ Express Delivery শুধুমাত্র চাঁদপুর জেলার জন্য প্রযোজ্য",
-        sectionBgColor: "#f0f9ff",
+        sectionBgColor: "#f8f9fa",
         blockBgColor: "#ffffff",
-        borderColor: "#0284c7",
-        textColor: "#0f172a",
-        buttonBgColor: "#0284c7",
+        borderColor: "#e5e7eb",
+        textColor: "#111827",
+        buttonBgColor: "#8d0d1d",
         buttonTextColor: "#ffffff",
         options: [
           {
@@ -3209,7 +3175,7 @@
       if (legacyEmailSet.has(String(mergedFooter.email || "").trim().toLowerCase())) {
         mergedFooter.email = initialStoreConfig.footer.email;
       }
-      return {
+      const mergedResult = {
         ...initialStoreConfig,
         ...b,
         ...r,
@@ -3238,6 +3204,44 @@
           }))
         }
       };
+
+      // One-time v2 palette unification: upgrade old scattered multi-color defaults once
+      const prevThemeVer = Math.max(Number(b?.designThemeVersion) || 0, Number(r?.designThemeVersion) || 0);
+      if (prevThemeVer < 2) {
+        const legacyHexSet = new Set([
+          "#c7d2fe", "#f5d0fe", "#bae6fd", "#e0f2fe", "#0f294a", "#1e3a8a",
+          "#fb7185", "#e11d48", "#f85606", "#f97316", "#fca5a5", "#f87171",
+          "#ff7b7b", "#ef4444", "#dc2626", "#d97706", "#0284c7", "#f0f9ff",
+          "#1e1b4b", "#fffaf5", "#fff3e4", "#f3e2d0", "#fff8f0", "#fffdfa",
+          "#fffbeb", "#fcd34d", "#fecdd3", "#fecaca", "#fef2f2", "#0b0f19",
+          "#1e293b", "#7a1c2b", "#5a1220", "#661828", "#b8956a", "#d4a574",
+          "#ffdcc0", "#fde68a", "#78350f", "#2c1810", "#e2d2c0", "#f4f6f9"
+        ]);
+        const upgradeObj = (obj, defaults) => {
+          if (!obj || !defaults) return obj;
+          Object.keys(defaults).forEach((k) => {
+            const defVal = defaults[k];
+            const curVal = obj[k];
+            if (typeof defVal === "string" && typeof curVal === "string" && curVal.startsWith("#")) {
+              if (legacyHexSet.has(curVal.trim().toLowerCase())) {
+                obj[k] = defVal;
+              }
+            }
+          });
+          return obj;
+        };
+        if (typeof mergedResult.primaryColor === "string" && legacyHexSet.has(mergedResult.primaryColor.trim().toLowerCase())) {
+          mergedResult.primaryColor = initialStoreConfig.primaryColor;
+        }
+        upgradeObj(mergedResult.design, initialStoreConfig.design);
+        upgradeObj(mergedResult.pageConfig.detailPage, initialStoreConfig.pageConfig.detailPage);
+        upgradeObj(mergedResult.pageConfig.addProductPage, initialStoreConfig.pageConfig.addProductPage);
+        upgradeObj(mergedResult.pageConfig.homePage, initialStoreConfig.pageConfig.homePage);
+        upgradeObj(mergedResult.pageConfig.profilePage, initialStoreConfig.pageConfig.profilePage);
+        upgradeObj(mergedResult.shippingInfo, initialStoreConfig.shippingInfo);
+        mergedResult.designThemeVersion = 2;
+      }
+      return mergedResult;
     };
 
     // =========================================================
@@ -10332,25 +10336,25 @@
               </div>
             )}
 
-            {/* 2x2 BENTO KPI GRID (SOFT PASTEL TINTED CARDS MATCHING REFERENCE) */}
+            {/* 2x2 BENTO KPI GRID (UNIFIED COHESIVE WHITE + CRIMSON PALETTE) */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               {/* Card 1: আজকের বিক্রি */}
               <button
                 type="button"
                 onClick={() => setActiveTab("Finance")}
-                className="text-left bg-[#FDF2F2] border border-[#FCE7E9] rounded-2xl p-4 sm:p-5 transition hover:shadow-md cursor-pointer flex flex-col justify-between gap-2"
+                className="text-left bg-white border border-[#E5E7EB] rounded-2xl p-4 sm:p-5 transition hover:border-[#8D0D1D] hover:shadow-md cursor-pointer flex flex-col justify-between gap-2"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#FDE8EA] text-[#8D0D1D] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#FDF2F2] text-[#8D0D1D] flex items-center justify-center shrink-0">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
                   </div>
-                  <span className="text-xs sm:text-sm font-bold text-[#374151] truncate">আজকের বিক্রি</span>
+                  <span className="text-xs sm:text-sm font-bold text-[#64748B] truncate">আজকের বিক্রি</span>
                 </div>
                 <div>
-                  <p className="text-xl sm:text-2xl font-black text-[#1A1D23] tabular-nums">
+                  <p className="text-xl sm:text-2xl font-black text-[#111827] tabular-nums">
                     ৳{(todayRevenue > 0 ? todayRevenue : totalRevenue).toLocaleString()}
                   </p>
-                  <p className="text-[11px] font-bold text-[#15803D] mt-1 truncate">
+                  <p className="text-[11px] font-bold text-[#8D0D1D] mt-1 truncate">
                     ↑ মোট ৳{totalRevenue.toLocaleString()}
                   </p>
                 </div>
@@ -10360,20 +10364,20 @@
               <button
                 type="button"
                 onClick={() => { setActiveTab("Orders"); setAdminOrderSubTab("all_orders"); }}
-                className="text-left bg-[#EFF6FF] border border-[#DBEAFE] rounded-2xl p-4 sm:p-5 transition hover:shadow-md cursor-pointer flex flex-col justify-between gap-2"
+                className="text-left bg-white border border-[#E5E7EB] rounded-2xl p-4 sm:p-5 transition hover:border-[#8D0D1D] hover:shadow-md cursor-pointer flex flex-col justify-between gap-2"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#DBEAFE] text-[#2563EB] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#FDF2F2] text-[#8D0D1D] flex items-center justify-center shrink-0">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
                   </div>
-                  <span className="text-xs sm:text-sm font-bold text-[#374151] truncate">মোট অর্ডার</span>
+                  <span className="text-xs sm:text-sm font-bold text-[#64748B] truncate">মোট অর্ডার</span>
                 </div>
                 <div>
-                  <p className="text-xl sm:text-2xl font-black text-[#1A1D23] tabular-nums">
+                  <p className="text-xl sm:text-2xl font-black text-[#111827] tabular-nums">
                     {orders.length}
                   </p>
-                  <p className="text-[11px] font-bold text-[#15803D] mt-1 truncate">
-                    ↑ {pendingOrders.length} অপেক্ষমান
+                  <p className="text-[11px] font-bold text-[#8D0D1D] mt-1 truncate">
+                    {pendingOrders.length} অপেক্ষমান
                   </p>
                 </div>
               </button>
@@ -10382,20 +10386,20 @@
               <button
                 type="button"
                 onClick={() => setActiveTab("UserManagement")}
-                className="text-left bg-[#F5F3FF] border border-[#EDE9FE] rounded-2xl p-4 sm:p-5 transition hover:shadow-md cursor-pointer flex flex-col justify-between gap-2"
+                className="text-left bg-white border border-[#E5E7EB] rounded-2xl p-4 sm:p-5 transition hover:border-[#8D0D1D] hover:shadow-md cursor-pointer flex flex-col justify-between gap-2"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#EDE9FE] text-[#7C3AED] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#FDF2F2] text-[#8D0D1D] flex items-center justify-center shrink-0">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                   </div>
-                  <span className="text-xs sm:text-sm font-bold text-[#374151] truncate">মোট গ্রাহক</span>
+                  <span className="text-xs sm:text-sm font-bold text-[#64748B] truncate">মোট গ্রাহক</span>
                 </div>
                 <div>
-                  <p className="text-xl sm:text-2xl font-black text-[#1A1D23] tabular-nums">
+                  <p className="text-xl sm:text-2xl font-black text-[#111827] tabular-nums">
                     {totalCustomersCnt}
                   </p>
-                  <p className="text-[11px] font-bold text-[#15803D] mt-1 truncate">
-                    ↑ নিবন্ধিত সদস্য
+                  <p className="text-[11px] font-bold text-[#64748B] mt-1 truncate">
+                    নিবন্ধিত সদস্য
                   </p>
                 </div>
               </button>
@@ -10404,19 +10408,19 @@
               <button
                 type="button"
                 onClick={() => { setActiveTab("Products"); setAdminProductSubTab("list"); }}
-                className="text-left bg-[#F0F7EB] border border-[#DCFCE7] rounded-2xl p-4 sm:p-5 transition hover:shadow-md cursor-pointer flex flex-col justify-between gap-2"
+                className="text-left bg-white border border-[#E5E7EB] rounded-2xl p-4 sm:p-5 transition hover:border-[#8D0D1D] hover:shadow-md cursor-pointer flex flex-col justify-between gap-2"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#FDF2F2] text-[#8D0D1D] flex items-center justify-center shrink-0">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
                   </div>
-                  <span className="text-xs sm:text-sm font-bold text-[#374151] truncate">লাইভ স্টক</span>
+                  <span className="text-xs sm:text-sm font-bold text-[#64748B] truncate">লাইভ স্টক</span>
                 </div>
                 <div>
-                  <p className="text-xl sm:text-2xl font-black text-[#1A1D23] tabular-nums">
+                  <p className="text-xl sm:text-2xl font-black text-[#111827] tabular-nums">
                     {totalStockPieces}
                   </p>
-                  <p className={`text-[11px] font-bold mt-1 truncate ${lowStockList.length > 0 ? "text-[#B45309]" : "text-[#15803D]"}`}>
+                  <p className={`text-[11px] font-bold mt-1 truncate ${lowStockList.length > 0 ? "text-[#8D0D1D]" : "text-[#64748B]"}`}>
                     {lowStockList.length} আইটেম কম স্টক
                   </p>
                 </div>
@@ -17713,22 +17717,20 @@
           "Playfair Display"
         ];
         const blockPresets = [
-          { label: "ক্রিম + লাল (ডিফল্ট)", bgColor: "#fffaf5", borderColor: "#dc2626", headingColor: "#000000", textColor: "#000000", titlePillBg: "#fff3e4", accentColor: "#dc2626" },
-          { label: "সাদা + নেভি ব্লু", bgColor: "#ffffff", borderColor: "#1e3a8a", headingColor: "#ffffff", textColor: "#0f172a", titlePillBg: "#0f294a", accentColor: "#0f294a" },
-          { label: "সফট রোজ + মেরুন", bgColor: "#fff1f2", borderColor: "#be123c", headingColor: "#ffffff", textColor: "#4c0519", titlePillBg: "#9f1239", accentColor: "#be123c" },
-          { label: "এমেরাল্ড মিন্ট", bgColor: "#ecfdf5", borderColor: "#059669", headingColor: "#ffffff", textColor: "#064e3b", titlePillBg: "#047857", accentColor: "#059669" },
-          { label: "গোল্ডেন ক্রিম", bgColor: "#fefce8", borderColor: "#ca8a04", headingColor: "#000000", textColor: "#1c1917", titlePillBg: "#fde047", accentColor: "#b45309" },
-          { label: "রয়েল ডার্ক", bgColor: "#111827", borderColor: "#dc2626", headingColor: "#ffffff", textColor: "#f8fafc", titlePillBg: "#dc2626", accentColor: "#dc2626" }
+          { label: "রয়েল ক্রিমসন ও সাদা (ডিফল্ট)", bgColor: "#ffffff", borderColor: "#e5e7eb", headingColor: "#ffffff", textColor: "#111827", titlePillBg: "#8d0d1d", accentColor: "#8d0d1d" },
+          { label: "সফট ক্রিমসন টিন্ট", bgColor: "#fdf2f2", borderColor: "#f2cfd3", headingColor: "#ffffff", textColor: "#111827", titlePillBg: "#8d0d1d", accentColor: "#8d0d1d" },
+          { label: "ক্লাসিক চারকোল ও সাদা", bgColor: "#ffffff", borderColor: "#e5e7eb", headingColor: "#ffffff", textColor: "#111827", titlePillBg: "#111827", accentColor: "#8d0d1d" },
+          { label: "রয়েল ডার্ক", bgColor: "#111827", borderColor: "#8d0d1d", headingColor: "#ffffff", textColor: "#f8fafc", titlePillBg: "#8d0d1d", accentColor: "#8d0d1d" }
         ];
         return (
-          <div className="p-4 pt-3 border-t-2 border-[#dc2626] bg-[#fff3e4] text-[#000000] space-y-4 animate-fadeIn">
+          <div className="p-4 pt-3 border-t border-[#E5E7EB] bg-[#F8F9FA] text-[#111827] space-y-4 animate-fadeIn">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h5 className="text-xs sm:text-sm font-black text-[#000000] flex items-center gap-1.5">
+                <h5 className="text-xs sm:text-sm font-black text-[#111827] flex items-center gap-1.5">
                   <span>🎨</span>
                   <span>"{sec.title}" — সম্পূর্ণ ডিজাইন, কালার ও ফন্ট কাস্টোমাইজ</span>
                 </h5>
-                <p className="text-[11px] font-semibold text-[#000000] opacity-80">
+                <p className="text-[11px] font-semibold text-[#64748B]">
                   এই ব্লকের ব্যাকগ্রাউন্ড কালার, ফন্ট, টেক্সট সাইজ, ফন্ট কালার, বর্ডার ও বাটন অ্যাক্সেন্ট পরিবর্তন করুন।
                 </p>
               </div>
@@ -17736,7 +17738,7 @@
                 <button
                   type="button"
                   onClick={() => resetHomeSectionCustomStyle(sec.id)}
-                  className="px-3 py-1 rounded-full text-[11px] font-bold bg-[#fffaf5] border border-[#dc2626] text-[#000000] cursor-pointer"
+                  className="px-3 py-1 rounded-full text-[11px] font-bold bg-white border border-[#E5E7EB] text-[#111827] cursor-pointer"
                 >
                   ↺ রিসেট ডিজাইন
                 </button>
@@ -17747,7 +17749,7 @@
                     notify(`"${sec.title}" এর কাস্টম ডিজাইন সেভ হয়েছে! ✅`);
                   }}
                   data-hub-btn="primary"
-                  className="px-3.5 py-1 rounded-full text-[11px] font-black bg-[#dc2626] text-white cursor-pointer"
+                  className="px-3.5 py-1 rounded-full text-[11px] font-black bg-[#8D0D1D] text-white cursor-pointer"
                 >
                   ✓ সেভ ও লাইভ সিঙ্ক
                 </button>
@@ -17758,18 +17760,18 @@
             <div
               className="keep-custom-preview p-3 transition-all shadow-sm"
               style={{
-                background: cs.bgColor || "#fffaf5",
-                border: `${cs.borderWidthPx ?? 2}px solid ${cs.borderColor || "#dc2626"}`,
+                background: cs.bgColor || "#ffffff",
+                border: `${cs.borderWidthPx ?? 1}px solid ${cs.borderColor || "#e5e7eb"}`,
                 borderRadius: `${cs.borderRadiusPx ?? 16}px`,
                 fontFamily: cs.fontFamily ? getFontStack(cs.fontFamily) : "'Hind Siliguri', sans-serif",
-                color: cs.textColor || "#000000"
+                color: cs.textColor || "#111827"
               }}
             >
               <div className="flex items-center justify-between gap-2">
                 <span
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-black"
                   style={{
-                    background: cs.titlePillBg || "#0f294a",
+                    background: cs.titlePillBg || "#8d0d1d",
                     color: cs.headingColor || "#ffffff",
                     fontSize: `${cs.titleSizePx ?? 15}px`
                   }}
@@ -17779,7 +17781,7 @@
                 </span>
                 <span
                   className="px-3 py-1 rounded-full text-xs font-black text-white"
-                  style={{ background: cs.accentColor || "#dc2626" }}
+                  style={{ background: cs.accentColor || "#8d0d1d" }}
                 >
                   আরো দেখুন ›
                 </span>
@@ -17898,12 +17900,12 @@
 
             {/* Color Pickers Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-              {renderDevColorField("ব্লক ব্যাকগ্রাউন্ড কালার", cs.bgColor || "#fffaf5", (v) => updateHomeSectionCustomStyle(sec.id, { bgColor: v }))}
-              {renderDevColorField("ব্লক বর্ডার কালার", cs.borderColor || "#dc2626", (v) => updateHomeSectionCustomStyle(sec.id, { borderColor: v }))}
+              {renderDevColorField("ব্লক ব্যাকগ্রাউন্ড কালার", cs.bgColor || "#ffffff", (v) => updateHomeSectionCustomStyle(sec.id, { bgColor: v }))}
+              {renderDevColorField("ব্লক বর্ডার কালার", cs.borderColor || "#e5e7eb", (v) => updateHomeSectionCustomStyle(sec.id, { borderColor: v }))}
               {renderDevColorField("হেডিং ফন্ট কালার", cs.headingColor || "#ffffff", (v) => updateHomeSectionCustomStyle(sec.id, { headingColor: v }))}
-              {renderDevColorField("বডি / টেক্সট ফন্ট কালার", cs.textColor || "#000000", (v) => updateHomeSectionCustomStyle(sec.id, { textColor: v }))}
-              {renderDevColorField("টাইটেল পিল ব্যাকগ্রাউন্ড", cs.titlePillBg || "#0f294a", (v) => updateHomeSectionCustomStyle(sec.id, { titlePillBg: v }))}
-              {renderDevColorField("বাটন / অ্যাক্সেন্ট কালার", cs.accentColor || "#dc2626", (v) => updateHomeSectionCustomStyle(sec.id, { accentColor: v }))}
+              {renderDevColorField("বডি / টেক্সট ফন্ট কালার", cs.textColor || "#111827", (v) => updateHomeSectionCustomStyle(sec.id, { textColor: v }))}
+              {renderDevColorField("টাইটেল পিল ব্যাকগ্রাউন্ড", cs.titlePillBg || "#8d0d1d", (v) => updateHomeSectionCustomStyle(sec.id, { titlePillBg: v }))}
+              {renderDevColorField("বাটন / অ্যাক্সেন্ট কালার", cs.accentColor || "#8d0d1d", (v) => updateHomeSectionCustomStyle(sec.id, { accentColor: v }))}
             </div>
           </div>
         );
@@ -18403,98 +18405,60 @@
         const d = { ...initialStoreConfig.design, ...(config?.design || {}) };
         const presets = [
           {
-            name: "ডিফল্ট নেভি + ক্রিম প্রাইস",
-            swatch: ["#0f294a", "#ef4444", "#fff8f0"],
+            name: "রয়েল ক্রিমসন ও ক্লাসিক হোয়াইট (ডিফল্ট)",
+            swatch: ["#8d0d1d", "#111827", "#f8f9fa"],
             patch: { ...initialStoreConfig.design }
           },
           {
-            name: "রয়েল গোল্ড ও মেরুন",
-            swatch: ["#7f1d1d", "#d97706", "#fff8f0"],
+            name: "সফট রোজ ও ক্রিমসন লাক্সারি",
+            swatch: ["#8d0d1d", "#730916", "#fdf2f2"],
             patch: {
+              ...initialStoreConfig.design,
               useCustomPageBg: true,
-              pageBgStart: "#fff1f2",
-              pageBgMid: "#fef3c7",
-              pageBgEnd: "#ffe4e6",
+              pageBgStart: "#fdf2f2",
+              pageBgMid: "#f8f9fa",
+              pageBgEnd: "#ffffff",
               useCustomBlockBg: true,
-              blockBgColor: "#fffaf5",
-              blockBorderColor: "#fde68a",
-              blockTitleBg: "#7f1d1d",
-              blockTitleBgEnd: "#991b1b",
-              blockTitleText: "#ffffff",
-              seeMoreBg: "#7f1d1d",
-              seeMoreBgEnd: "#b45309",
-              seeMoreText: "#ffffff",
-              cardBodyBg: "#7f1d1d",
-              cardBodyBgEnd: "#450a0a",
-              cardTitleBg: "#b45309",
-              cardTitleBgEnd: "#d97706",
-              cardTitleText: "#ffffff",
-              cardPriceBg: "#fff8f0",
-              cardRegularPriceColor: "#0f294a",
-              cardOfferPriceColor: "#dc2626",
-              cardBtnBg: "#f59e0b",
-              cardBtnBgEnd: "#b45309",
-              cardBtnText: "#ffffff"
+              blockBgColor: "#ffffff",
+              blockBorderColor: "#f2cfd3"
             }
           },
           {
             name: "মিডনাইট ডার্ক লাক্সারি",
-            swatch: ["#0f172a", "#ec4899", "#fff8f0"],
+            swatch: ["#111827", "#8d0d1d", "#ffffff"],
             patch: {
+              ...initialStoreConfig.design,
               useCustomPageBg: true,
-              pageBgStart: "#0f172a",
-              pageBgMid: "#1e1b4b",
-              pageBgEnd: "#090d16",
+              pageBgStart: "#111827",
+              pageBgMid: "#1e293b",
+              pageBgEnd: "#0f172a",
               useCustomBlockBg: true,
-              blockBgColor: "#111827",
+              blockBgColor: "#1e293b",
               blockBorderColor: "#334155",
-              blockTitleBg: "#be185d",
-              blockTitleBgEnd: "#9d174d",
+              blockTitleBg: "#8d0d1d",
+              blockTitleBgEnd: "#730916",
               blockTitleText: "#ffffff",
-              seeMoreBg: "#1e293b",
-              seeMoreBgEnd: "#334155",
-              seeMoreText: "#f8fafc",
-              cardBodyBg: "#0b1120",
-              cardBodyBgEnd: "#1e293b",
-              cardTitleBg: "#be185d",
-              cardTitleBgEnd: "#db2777",
-              cardTitleText: "#ffffff",
-              cardPriceBg: "#fff8f0",
-              cardRegularPriceColor: "#0f294a",
-              cardOfferPriceColor: "#dc2626",
-              cardBtnBg: "#ec4899",
-              cardBtnBgEnd: "#be185d",
-              cardBtnText: "#ffffff"
+              seeMoreBg: "#8d0d1d",
+              seeMoreBgEnd: "#730916",
+              seeMoreText: "#ffffff"
             }
           },
           {
-            name: "এমেরাল্ড ও রোজ",
-            swatch: ["#064e3b", "#e11d48", "#fff8f0"],
+            name: "ক্লাসিক মনোক্রম চারকোল",
+            swatch: ["#111827", "#64748b", "#ffffff"],
             patch: {
-              useCustomPageBg: true,
-              pageBgStart: "#d1fae5",
-              pageBgMid: "#fce7f3",
-              pageBgEnd: "#cffafe",
+              ...initialStoreConfig.design,
+              useCustomPageBg: false,
               useCustomBlockBg: true,
-              blockBgColor: "#f8fffc",
-              blockBorderColor: "#a7f3d0",
-              blockTitleBg: "#064e3b",
-              blockTitleBgEnd: "#047857",
-              blockTitleText: "#ffffff",
-              seeMoreBg: "#064e3b",
-              seeMoreBgEnd: "#059669",
-              seeMoreText: "#ffffff",
-              cardBodyBg: "#064e3b",
-              cardBodyBgEnd: "#065f46",
-              cardTitleBg: "#e11d48",
-              cardTitleBgEnd: "#be123c",
-              cardTitleText: "#ffffff",
-              cardPriceBg: "#fff8f0",
-              cardRegularPriceColor: "#0f294a",
-              cardOfferPriceColor: "#dc2626",
-              cardBtnBg: "#fb7185",
-              cardBtnBgEnd: "#e11d48",
-              cardBtnText: "#ffffff"
+              blockBgColor: "#ffffff",
+              blockBorderColor: "#e5e7eb",
+              blockTitleBg: "#111827",
+              blockTitleBgEnd: "#1f2937",
+              seeMoreBg: "#111827",
+              seeMoreBgEnd: "#1f2937",
+              cardOfferPriceColor: "#111827",
+              cardBtnBg: "#111827",
+              cardBtnBgEnd: "#1f2937"
             }
           }
         ];
@@ -19999,26 +19963,26 @@
                   className="keep-custom-preview rounded-3xl overflow-hidden border-4 border-slate-800 shadow-2xl flex flex-col max-h-[640px]"
                   style={{
                     background: d.useCustomPageBg
-                      ? `linear-gradient(135deg, ${d.pageBgStart || "#c7d2fe"} 0%, ${d.pageBgMid || "#f5d0fe"} 50%, ${d.pageBgEnd || "#bae6fd"} 100%)`
-                      : "linear-gradient(135deg, #c7d2fe 0%, #f5d0fe 48%, #bae6fd 100%)"
+                      ? `linear-gradient(135deg, ${d.pageBgStart || "#f8f9fa"} 0%, ${d.pageBgMid || "#f8f9fa"} 50%, ${d.pageBgEnd || "#f8f9fa"} 100%)`
+                      : "#f8f9fa"
                   }}
                 >
                   {/* Top Header Preview */}
                   <div
-                    className="px-2.5 py-2 flex items-center justify-between gap-2 border-b border-white/60"
-                    style={{ background: d.useCustomHeaderColors ? (d.headerBg || "#ffffff") : "rgba(255,255,255,0.75)", color: d.useCustomHeaderColors ? (d.headerTextColor || "#000000") : "#000000" }}
+                    className="px-2.5 py-2 flex items-center justify-between gap-2 border-b border-[#e5e7eb]"
+                    style={{ background: d.useCustomHeaderColors ? (d.headerBg || "#ffffff") : "#ffffff", color: d.useCustomHeaderColors ? (d.headerTextColor || "#111827") : "#111827" }}
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="w-6 h-6 rounded-full bg-[#7a1c2b] text-white text-[10px] font-black flex items-center justify-center shrink-0">S</span>
+                      <span className="w-6 h-6 rounded-full bg-[#8d0d1d] text-white text-[10px] font-black flex items-center justify-center shrink-0">S</span>
                       <span className="text-[11px] font-black truncate">{config?.storeName || "SAJGOJ FASHION"}</span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span
                         className="px-2 py-0.5 text-[9px] font-bold"
                         style={{
-                          background: `linear-gradient(135deg, ${hp.loginBtnBg || "#0b0f19"}, ${hp.loginBtnBgEnd || hp.loginBtnBg || "#1e293b"})`,
+                          background: `linear-gradient(135deg, ${hp.loginBtnBg || "#8d0d1d"}, ${hp.loginBtnBgEnd || hp.loginBtnBg || "#730916"})`,
                           color: hp.loginBtnText || "#ffffff",
-                          border: `1px solid ${hp.loginBtnBorder || "#ffffff"}`,
+                          border: `1px solid ${hp.loginBtnBorder || "#8d0d1d"}`,
                           borderRadius: `${hp.loginBtnRadiusPx ?? 24}px`
                         }}
                       >
@@ -20032,9 +19996,9 @@
                           borderRadius: "9999px"
                         }}
                       >
-                        {renderHeaderWishlistSvg(hp.headerWishlistIconStyle || "heart_filled", hp.headerWishlistCustomIcon, 14, hp.headerWishlistIconColor || "#dc2626")}
+                        {renderHeaderWishlistSvg(hp.headerWishlistIconStyle || "heart_filled", hp.headerWishlistCustomIcon, 14, hp.headerWishlistIconColor || "#8d0d1d")}
                         {hp.headerWishlistShowCount !== false && (
-                          <span className="text-[9px] font-black" style={{ color: hp.headerWishlistCountColor || "#000000" }}>1</span>
+                          <span className="text-[9px] font-black" style={{ color: hp.headerWishlistCountColor || "#111827" }}>1</span>
                         )}
                       </span>
                       <span
@@ -20045,8 +20009,8 @@
                           borderRadius: "9999px"
                         }}
                       >
-                        {renderHeaderCartSvg(hp.headerCartIconStyle || "bag_outline", hp.headerCartCustomIcon, 15, hp.headerCartIconColor || "#000000")}
-                        <span className="text-[9px] font-black" style={{ color: hp.headerCartCountColor || "#000000" }}>1</span>
+                        {renderHeaderCartSvg(hp.headerCartIconStyle || "bag_outline", hp.headerCartCustomIcon, 15, hp.headerCartIconColor || "#111827")}
+                        <span className="text-[9px] font-black" style={{ color: hp.headerCartCountColor || "#111827" }}>1</span>
                       </span>
                     </div>
                   </div>
@@ -20073,9 +20037,9 @@
                                     key={slot}
                                     className="px-2 py-1 text-[8.5px] font-black truncate max-w-[82px] shrink-0"
                                     style={{
-                                      background: `linear-gradient(135deg, ${hp.searchCatBtnBg || "#fca5a5"}, ${hp.searchCatBtnBgEnd || "#f87171"})`,
-                                      color: hp.searchCatBtnText || "#000000",
-                                      border: `${hp.searchBorderWidthPx ?? 1}px solid ${hp.searchCatBtnBorder || "#dc2626"}`,
+                                      background: `linear-gradient(135deg, ${hp.searchCatBtnBg || "#fdf2f2"}, ${hp.searchCatBtnBgEnd || "#fdf2f2"})`,
+                                      color: hp.searchCatBtnText || "#8d0d1d",
+                                      border: `${hp.searchBorderWidthPx ?? 1}px solid ${hp.searchCatBtnBorder || "#f2cfd3"}`,
                                       borderRadius: `${hp.searchRadiusPx ?? 24}px`
                                     }}
                                   >
@@ -20089,9 +20053,9 @@
                                     key={slot}
                                     className="w-6 h-6 flex items-center justify-center text-[10px] shrink-0"
                                     style={{
-                                      background: `linear-gradient(135deg, ${hp.searchHomeBtnBg || "#fca5a5"}, ${hp.searchHomeBtnBgEnd || "#f87171"})`,
-                                      color: hp.searchHomeBtnText || "#000000",
-                                      border: `${hp.searchBorderWidthPx ?? 1}px solid ${hp.searchHomeBtnBorder || "#dc2626"}`,
+                                      background: `linear-gradient(135deg, ${hp.searchHomeBtnBg || "#ffffff"}, ${hp.searchHomeBtnBgEnd || "#ffffff"})`,
+                                      color: hp.searchHomeBtnText || "#111827",
+                                      border: `${hp.searchBorderWidthPx ?? 1}px solid ${hp.searchHomeBtnBorder || "#e5e7eb"}`,
                                       borderRadius: `${hp.searchRadiusPx ?? 24}px`
                                     }}
                                   >
@@ -20106,8 +20070,8 @@
                                     className="flex-1 min-w-0 flex items-center justify-between gap-1 px-2 py-0.5"
                                     style={{
                                       background: hp.searchInputBg || "#ffffff",
-                                      color: hp.searchInputText || "#000000",
-                                      border: `${hp.searchBorderWidthPx ?? 1}px solid ${hp.searchInputBorder || "#ffffff"}`,
+                                      color: hp.searchInputText || "#111827",
+                                      border: `${hp.searchBorderWidthPx ?? 1}px solid ${hp.searchInputBorder || "#e5e7eb"}`,
                                       borderRadius: `${hp.searchRadiusPx ?? 24}px`
                                     }}
                                   >
@@ -20115,10 +20079,10 @@
                                     <div className="flex items-center gap-0.5 shrink-0">
                                       {searchToolsOrder.map((tKey) => {
                                         if (tKey === "voice" && hp.showVoiceBtn !== false) {
-                                          return <span key={tKey} className="w-4 h-4 rounded-full flex items-center justify-center text-[8px]" style={{ background: hp.searchToolBtnBg || "#fef2f2", color: hp.searchToolBtnText || "#000000", border: `1px solid ${hp.searchToolBtnBorder || "#fecaca"}` }}>🎙️</span>;
+                                          return <span key={tKey} className="w-4 h-4 rounded-full flex items-center justify-center text-[8px]" style={{ background: hp.searchToolBtnBg || "#f8f9fa", color: hp.searchToolBtnText || "#111827", border: `1px solid ${hp.searchToolBtnBorder || "#e5e7eb"}` }}>🎙️</span>;
                                         }
                                         if (tKey === "image" && hp.showImageSearchBtn !== false) {
-                                          return <span key={tKey} className="w-4 h-4 rounded-full flex items-center justify-center text-[8px]" style={{ background: hp.searchToolBtnBg || "#fef2f2", color: hp.searchToolBtnText || "#000000", border: `1px solid ${hp.searchToolBtnBorder || "#fecaca"}` }}>🖼️</span>;
+                                          return <span key={tKey} className="w-4 h-4 rounded-full flex items-center justify-center text-[8px]" style={{ background: hp.searchToolBtnBg || "#f8f9fa", color: hp.searchToolBtnText || "#111827", border: `1px solid ${hp.searchToolBtnBorder || "#e5e7eb"}` }}>🖼️</span>;
                                         }
                                         if (tKey === "scan" && hp.showScanBtn !== false) {
                                           return (
@@ -20126,9 +20090,9 @@
                                               key={tKey}
                                               className="px-1.5 py-0.5 text-[8px] font-black"
                                               style={{
-                                                background: `linear-gradient(135deg, ${hp.searchScanBtnBg || "#fca5a5"}, ${hp.searchScanBtnBgEnd || "#f87171"})`,
-                                                color: hp.searchScanBtnText || "#000000",
-                                                border: `1px solid ${hp.searchScanBtnBorder || "#dc2626"}`,
+                                                background: `linear-gradient(135deg, ${hp.searchScanBtnBg || "#8d0d1d"}, ${hp.searchScanBtnBgEnd || "#730916"})`,
+                                                color: hp.searchScanBtnText || "#ffffff",
+                                                border: `1px solid ${hp.searchScanBtnBorder || "#8d0d1d"}`,
                                                 borderRadius: `${hp.searchRadiusPx ?? 24}px`
                                               }}
                                             >
@@ -20159,7 +20123,7 @@
                           (bExtras.showOverlay !== false) &&
                           Boolean(bTitle || bSub || bBtn);
                         return (
-                          <div key={sec.id} className="rounded-2xl overflow-hidden bg-gradient-to-r from-[#2c1810] to-[#7a1c2b] text-white border border-white/70 relative h-16">
+                          <div key={sec.id} className="rounded-2xl overflow-hidden bg-gradient-to-r from-[#111827] to-[#8d0d1d] text-white border border-[#e5e7eb] relative h-16">
                             {firstActiveBanner?.image && (
                               <img src={firstActiveBanner.image} alt={bTitle || "Banner"} className="w-full h-full object-cover" />
                             )}
@@ -20181,8 +20145,8 @@
                             key={sec.id}
                             className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 shadow-sm"
                             style={{
-                              background: hp.voucherInnerBg || "#f97316",
-                              border: `${hp.voucherBorderWidthPx ?? 1}px solid ${hp.voucherInnerBorder || "#ffffff"}`,
+                              background: hp.voucherInnerBg || "#fdf2f2",
+                              border: `${hp.voucherBorderWidthPx ?? 1}px solid ${hp.voucherInnerBorder || "#f2cfd3"}`,
                               borderRadius: `${hp.voucherRadiusPx ?? 16}px`
                             }}
                           >
@@ -20190,16 +20154,16 @@
                                 if (vSlot === "v1") {
                                   return (
                                     <div key={vSlot} className="flex-1 min-w-0">
-                                      <p className="text-[10px] font-black leading-none" style={{ color: hp.voucherAmountColor || "#000000" }}>{hp.voucher1Amount || "৳২,২৫০"}</p>
-                                      <p className="text-[7.5px] font-bold truncate" style={{ color: hp.voucherSubColor || "#000000" }}>{hp.voucher1Sub || "Voucher Max"}</p>
+                                      <p className="text-[10px] font-black leading-none" style={{ color: hp.voucherAmountColor || "#8d0d1d" }}>{hp.voucher1Amount || "৳২,২৫০"}</p>
+                                      <p className="text-[7.5px] font-bold truncate" style={{ color: hp.voucherSubColor || "#64748b" }}>{hp.voucher1Sub || "Voucher Max"}</p>
                                     </div>
                                   );
                                 }
                                 if (vSlot === "v2") {
                                   return (
                                     <div key={vSlot} className="flex-1 min-w-0">
-                                      <p className="text-[10px] font-black leading-none" style={{ color: hp.voucherAmountColor || "#000000" }}>{hp.voucher2Amount || "৳৪৫"}</p>
-                                      <p className="text-[7.5px] font-bold truncate" style={{ color: hp.voucherSubColor || "#000000" }}>{hp.voucher2Sub || "Free shipping"}</p>
+                                      <p className="text-[10px] font-black leading-none" style={{ color: hp.voucherAmountColor || "#8d0d1d" }}>{hp.voucher2Amount || "৳৪৫"}</p>
+                                      <p className="text-[7.5px] font-bold truncate" style={{ color: hp.voucherSubColor || "#64748b" }}>{hp.voucher2Sub || "Free shipping"}</p>
                                     </div>
                                   );
                                 }
@@ -20209,9 +20173,9 @@
                                       key={vSlot}
                                       className="px-2 py-1 text-[8.5px] font-black shrink-0"
                                       style={{
-                                        background: `linear-gradient(135deg, ${hp.voucherCtaBg || "#0b0f19"}, ${hp.voucherCtaBgEnd || "#1e293b"})`,
+                                        background: `linear-gradient(135deg, ${hp.voucherCtaBg || "#8d0d1d"}, ${hp.voucherCtaBgEnd || "#730916"})`,
                                         color: hp.voucherCtaText || "#ffffff",
-                                        border: `1px solid ${hp.voucherCtaBorder || "#ffffff"}`,
+                                        border: `1px solid ${hp.voucherCtaBorder || "#8d0d1d"}`,
                                         borderRadius: `${hp.voucherCtaRadiusPx ?? 24}px`
                                       }}
                                     >
@@ -20232,8 +20196,8 @@
                             key={sec.id}
                             className="p-1.5 flex items-center gap-1.5 overflow-x-auto scrollbar-none"
                             style={{
-                              background: `linear-gradient(135deg, ${hp.catSliderBlockBg || "#ffffff"}, ${hp.catSliderBlockBgEnd || "#e0f2fe"})`,
-                              border: `${hp.catSliderBorderWidthPx ?? 1}px solid ${hp.catSliderBlockBorder || "#ffffff"}`,
+                              background: `linear-gradient(135deg, ${hp.catSliderBlockBg || "#ffffff"}, ${hp.catSliderBlockBgEnd || "#ffffff"})`,
+                              border: `${hp.catSliderBorderWidthPx ?? 1}px solid ${hp.catSliderBlockBorder || "#e5e7eb"}`,
                               borderRadius: `${hp.catSliderBlockRadiusPx ?? 16}px`
                             }}
                           >
@@ -20241,13 +20205,13 @@
                               <div
                                 className="w-12 p-1 flex flex-col items-center shrink-0"
                                 style={{
-                                  background: `linear-gradient(135deg, ${hp.catCardBg || "#ff7b7b"}, ${hp.catCardBgEnd || "#fca5a5"})`,
-                                  border: `1px solid ${hp.catActiveBorderColor || hp.catCardBorder || "#000000"}`,
+                                  background: `linear-gradient(135deg, ${hp.catCardBg || "#ffffff"}, ${hp.catCardBgEnd || "#f8f9fa"})`,
+                                  border: `1px solid ${hp.catActiveBorderColor || hp.catCardBorder || "#8d0d1d"}`,
                                   borderRadius: `${hp.catCardRadiusPx ?? 12}px`
                                 }}
                               >
-                                <span className="w-7 h-7 rounded-md flex items-center justify-center text-xs" style={{ background: hp.catIconBoxBg || "#ffffff", border: `1px solid ${hp.catIconBoxBorder || "#ffffff"}` }}>{hp.allCatTileIcon || "🌟"}</span>
-                                <span className="mt-0.5 px-1 rounded-full text-[7.5px] font-black truncate max-w-full" style={{ background: hp.catLabelBg || "#ffffff", color: hp.catTextColor || "#000000" }}>{hp.allCatTileLabel || "সকল পণ্য"}</span>
+                                <span className="w-7 h-7 rounded-md flex items-center justify-center text-xs" style={{ background: hp.catIconBoxBg || "#fdf2f2", border: `1px solid ${hp.catIconBoxBorder || "#f2cfd3"}` }}>{hp.allCatTileIcon || "🌟"}</span>
+                                <span className="mt-0.5 px-1 rounded-full text-[7.5px] font-black truncate max-w-full" style={{ background: hp.catLabelBg || "#ffffff", color: hp.catTextColor || "#111827" }}>{hp.allCatTileLabel || "সকল পণ্য"}</span>
                               </div>
                             )}
                             {orderedCatsForPreview.map((catName) => (
@@ -20255,13 +20219,13 @@
                                 key={catName}
                                 className="w-12 p-1 flex flex-col items-center shrink-0"
                                 style={{
-                                  background: `linear-gradient(135deg, ${hp.catCardBg || "#ff7b7b"}, ${hp.catCardBgEnd || "#fca5a5"})`,
-                                  border: `1px solid ${hp.catCardBorder || "#ffffff"}`,
+                                  background: `linear-gradient(135deg, ${hp.catCardBg || "#ffffff"}, ${hp.catCardBgEnd || "#f8f9fa"})`,
+                                  border: `1px solid ${hp.catCardBorder || "#e5e7eb"}`,
                                   borderRadius: `${hp.catCardRadiusPx ?? 12}px`
                                 }}
                               >
-                                <span className="w-7 h-7 rounded-md flex items-center justify-center text-xs" style={{ background: hp.catIconBoxBg || "#ffffff", border: `1px solid ${hp.catIconBoxBorder || "#ffffff"}` }}>✨</span>
-                                <span className="mt-0.5 px-1 rounded-full text-[7.5px] font-black truncate max-w-full" style={{ background: hp.catLabelBg || "#ffffff", color: hp.catTextColor || "#000000" }}>{catName}</span>
+                                <span className="w-7 h-7 rounded-md flex items-center justify-center text-xs" style={{ background: hp.catIconBoxBg || "#fdf2f2", border: `1px solid ${hp.catIconBoxBorder || "#f2cfd3"}` }}>✨</span>
+                                <span className="mt-0.5 px-1 rounded-full text-[7.5px] font-black truncate max-w-full" style={{ background: hp.catLabelBg || "#ffffff", color: hp.catTextColor || "#111827" }}>{catName}</span>
                               </div>
                             ))}
                           </div>
@@ -20274,8 +20238,8 @@
                             key={sec.id}
                             className="p-2 space-y-1.5"
                             style={{
-                              background: d.useCustomBlockBg ? (d.blockBgColor || "#ffffff") : "rgba(255,255,255,0.75)",
-                              border: `${hp.blockBorderWidthPx ?? 1}px solid ${d.useCustomBlockBg ? (d.blockBorderColor || "#ffffff") : "#ffffff"}`,
+                              background: d.useCustomBlockBg ? (d.blockBgColor || "#ffffff") : "#ffffff",
+                              border: `${hp.blockBorderWidthPx ?? 1}px solid ${d.useCustomBlockBg ? (d.blockBorderColor || "#e5e7eb") : "#e5e7eb"}`,
                               borderRadius: `${hp.blockRadiusPx ?? 20}px`
                             }}
                           >
@@ -26892,12 +26856,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
               : activeTab === "Storefront" && sfDesign.useCustomPageBg
                 ? "storefront-page-canvas"
                 : "liquid-glass-canvas"
-          } text-[#000000]`}
-          style={activeTab === "Storefront" && isCleanFooterPageRoute ? { background: resolvedHomePageCfg.footerPageBg || "#fffaf5" } : undefined}
+          } text-[#111827]`}
+          style={activeTab === "Storefront" && isCleanFooterPageRoute ? { background: resolvedHomePageCfg.footerPageBg || "#f8f9fa" } : undefined}
         >
           {/* Offline Mode Indicator Bar */}
           {!isOnline && !isCleanFooterPageRoute && (
-            <div className="bg-gradient-to-r from-amber-600 to-orange-700 text-white text-center text-xs py-2 px-4 font-bold tracking-wide shadow-md flex items-center justify-center gap-2 sticky top-0 z-50">
+            <div className="bg-[#111827] text-white text-center text-xs py-2 px-4 font-bold tracking-wide shadow-md flex items-center justify-center gap-2 sticky top-0 z-50">
               <span>⚡</span>
               <span>ইন্টারনেট সংযোগ নেই — সাজগোজ অফলাইন মোডে চলছে (ক্যাশড প্রোডাক্ট ও POS সচল রয়েছে)</span>
             </div>
@@ -26906,17 +26870,17 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
           {/* Top Announcement Bar (Storefront only - hidden on clean footer pages & order tracking) */}
           {activeTab === "Storefront" && !isCleanFooterPageRoute && !isOrderTrackingRoute && config?.announcement?.enabled && config?.announcement?.text && (
             <div
-              className="w-full max-w-full overflow-hidden bg-gradient-to-r from-[#ff5252] via-[#ef4444] to-[#f87171] text-[#000000] text-center text-xs sm:text-sm py-2 px-3 sm:px-4 font-extrabold tracking-wide shadow-sm flex items-center justify-center gap-2 border-b border-white/60"
+              className="w-full max-w-full overflow-hidden bg-[#8D0D1D] text-white text-center text-xs sm:text-sm py-2 px-3 sm:px-4 font-bold tracking-wide shadow-xs flex items-center justify-center gap-2 border-b border-[#730916]"
               style={sfDesign.useCustomHeaderColors ? { background: sfDesign.announcementBg, color: sfDesign.announcementTextColor } : undefined}
             >
               <span className="truncate">{config.announcement.text}</span>
             </div>
           )}
 
-          {/* Main Top Header (Liquid Glass Nav - hidden on clean footer pages & order tracking) */}
+          {/* Main Top Header (Clean Elevated Surface - hidden on clean footer pages & order tracking) */}
           {activeTab === "Storefront" && !isCleanFooterPageRoute && !isOrderTrackingRoute && (
             <header
-              className={`w-full max-w-full overflow-x-clip liquid-glass-nav sm:mx-4 sm:w-auto sm:mt-2 sm:rounded-3xl transition-all duration-200 ${config?.header?.sticky ? 'sticky top-0 sm:top-2 z-30' : ''}`}
+              className={`w-full max-w-full overflow-x-clip liquid-glass-nav sm:mx-4 sm:w-auto sm:mt-2 sm:rounded-2xl transition-all duration-200 ${config?.header?.sticky ? 'sticky top-0 sm:top-2 z-30' : ''}`}
               style={sfDesign.useCustomHeaderColors ? { background: sfDesign.headerBg, color: sfDesign.headerTextColor } : undefined}
             >
             <div className="max-w-7xl mx-auto px-2.5 sm:px-5 py-2 sm:py-3 flex items-center justify-between gap-1.5 sm:gap-4 min-w-0">
@@ -26924,15 +26888,15 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
               {/* Logo & Store Title: Strictly 1 line for Store Name & 1 line for Tagline */}
               <div className="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0 flex-1 sm:flex-initial" onClick={() => { setActiveTab("Storefront"); if (isOrderTrackingRoute || isProfileRoute || isCleanFooterPageRoute) navigateHash("/"); }}>
                 {config.logo ? (
-                  <img src={config.logo} alt="Logo" className="w-8 h-8 sm:w-11 sm:h-11 object-cover rounded-full border-2 border-white shrink-0 shadow-md" />
+                  <img src={config.logo} alt="Logo" className="w-8 h-8 sm:w-11 sm:h-11 object-cover rounded-full border border-[#E5E7EB] shrink-0 shadow-xs" />
                 ) : (
-                  <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-[#ff5252] to-[#ef4444] text-[#000000] flex items-center justify-center text-base sm:text-xl shadow-md border-2 border-white shrink-0 font-black">
+                  <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-[#8D0D1D] text-white flex items-center justify-center text-base sm:text-xl shadow-xs border border-[#730916] shrink-0 font-black">
                     👑
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
                   <h1
-                    className="text-[13px] xs:text-sm sm:text-xl lg:text-2xl font-black tracking-tight text-[#000000] leading-tight truncate uppercase"
+                    className="text-[13px] xs:text-sm sm:text-xl lg:text-2xl font-black tracking-tight text-[#111827] leading-tight truncate uppercase"
                     style={sfDesign.useCustomHeaderColors ? { color: sfDesign.headerTextColor } : undefined}
                   >
                     {config.storeName || "SAJGOJ FASHION"}
@@ -29686,183 +29650,137 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
               const pendingOrdersCnt = (orders || []).filter(o => o.status === "Pending").length;
               const lowStockItems = (products || []).filter(p => (Number(p.stock) || 0) <= 5);
 
-              const v2NavItems = [
+              const v2NavSections = [
                 {
-                  id: "Dashboard",
-                  label: "ড্যাশবোর্ড ওভারভিউ",
-                  subLabel: "Analytics & Hubs",
-                  icon: "📊",
-                  isActive: activeTab === "Dashboard",
-                  onClick: () => setActiveTab("Dashboard")
-                },
-                {
-                  id: "Finance",
-                  label: "ফিন্যান্স ও রিপোর্ট হাব",
-                  subLabel: "Revenue & Return Summary",
-                  icon: "💰",
-                  isActive: activeTab === "Finance",
-                  onClick: () => setActiveTab("Finance")
-                },
-                {
-                  id: "POS",
-                  label: "POS ও ক্যাশ কাউন্টার",
-                  subLabel: "Live In-Store Register",
-                  icon: "🛒",
-                  badge: "LIVE",
-                  badgeTone: "emerald",
-                  isActive: activeTab === "POS",
-                  onClick: () => setActiveTab("POS")
-                },
-                {
-                  id: "Products",
-                  label: "প্রোডাক্ট ও ইনভেন্টরি হাব",
-                  subLabel: "Catalog, Stock & Barcode PDF",
-                  icon: "👗",
-                  count: products.length,
-                  isActive: ["Products", "Categories"].includes(activeTab),
-                  onClick: () => setActiveTab("Products")
-                },
-                {
-                  id: "Orders",
-                  label: "অর্ডার ও কুরিয়ার হাব",
-                  subLabel: "Approval, Tracking & Return",
-                  icon: "📦",
-                  count: orders.length,
-                  highlightCount: newOrdersCount > 0 ? newOrdersCount : (pendingOrdersCnt > 0 ? pendingOrdersCnt : 0),
-                  isActive: activeTab === "Orders",
-                  onClick: () => {
-                    setActiveTab("Orders");
-                    setNewOrdersCount(0);
-                    setNewOrderAlert(null);
-                  }
-                },
-                {
-                  id: "B2G1",
-                  label: "মার্কেটিং ও অফার হাব",
-                  subLabel: "B2G1, Combos, Coupons & Reels",
-                  icon: "🎁",
-                  count: coupons.length + combos.length,
-                  isActive: ["B2G1", "Combos", "Coupons", "Reels", "SpinWheel"].includes(activeTab),
-                  onClick: () => {
-                    if (!["B2G1", "Combos", "Coupons", "Reels", "SpinWheel"].includes(activeTab)) {
-                      setActiveTab("B2G1");
+                  key: "overview",
+                  title: "ওভারভিউ ও রিপোর্ট",
+                  items: [
+                    {
+                      id: "Dashboard",
+                      label: "ড্যাশবোর্ড ওভারভিউ",
+                      subLabel: "Analytics & Live Summary",
+                      icon: "📊",
+                      isActive: activeTab === "Dashboard",
+                      onClick: () => setActiveTab("Dashboard")
+                    },
+                    {
+                      id: "Finance",
+                      label: "ফিন্যান্স ও রিপোর্ট",
+                      subLabel: "Revenue, Profit & Returns",
+                      icon: "💰",
+                      isActive: activeTab === "Finance",
+                      onClick: () => setActiveTab("Finance")
                     }
-                  }
+                  ]
                 },
                 {
-                  id: "UserManagement",
-                  label: "User Management",
-                  subLabel: "Verify, Wallet, Block, Reset & Export",
-                  icon: "🛡️",
-                  count: derivedManagedUsers.length,
-                  isActive: activeTab === "UserManagement",
-                  onClick: () => setActiveTab("UserManagement")
-                },
-                {
-                  id: "QA",
-                  label: "Q&A (প্রশ্নোত্তর)",
-                  subLabel: "Product Questions & Admin Replies",
-                  icon: "❓",
-                  count: (productQuestions || []).length,
-                  highlightCount: (productQuestions || []).filter(q => !q.answer || !String(q.answer).trim()).length,
-                  isActive: activeTab === "QA",
-                  onClick: () => setActiveTab("QA")
-                },
-                {
-                  id: "SUPPORT_CHAT",
-                  label: "লাইভ সাপোর্ট চ্যাট",
-                  subLabel: "Real-Time Customer Inbox",
-                  icon: "💬",
-                  count: (adminSupportThreads || []).length,
-                  highlightCount: (adminSupportThreads || []).reduce((acc, t) => acc + (Number(t.unreadByAdmin) || 0), 0),
-                  isActive: activeTab === "SUPPORT_CHAT",
-                  onClick: () => setActiveTab("SUPPORT_CHAT")
-                },
-                {
-                  id: "Customers",
-                  label: "কাস্টমার ও লয়্যালটি হাব",
-                  subLabel: "CRM, VIP Club & Reviews",
-                  icon: "👥",
-                  isActive: ["Customers", "Loyalty", "Reviews"].includes(activeTab),
-                  onClick: () => {
-                    if (!["Customers", "Loyalty", "Reviews"].includes(activeTab)) {
-                      setActiveTab("Customers");
+                  key: "commerce",
+                  title: "বিক্রয় ও ইনভেন্টরি",
+                  items: [
+                    {
+                      id: "Products",
+                      label: "প্রোডাক্ট ও ক্যাটালগ",
+                      subLabel: "Products, Stock & Categories",
+                      icon: "👗",
+                      count: products.length,
+                      isActive: ["Products", "Categories"].includes(activeTab),
+                      onClick: () => setActiveTab("Products")
+                    },
+                    {
+                      id: "Orders",
+                      label: "অর্ডার ও ডেলিভারি",
+                      subLabel: "Approval, Tracking & Return",
+                      icon: "📦",
+                      count: orders.length,
+                      highlightCount: newOrdersCount > 0 ? newOrdersCount : (pendingOrdersCnt > 0 ? pendingOrdersCnt : 0),
+                      isActive: activeTab === "Orders",
+                      onClick: () => {
+                        setActiveTab("Orders");
+                        setNewOrdersCount(0);
+                        setNewOrderAlert(null);
+                      }
+                    },
+                    {
+                      id: "POS",
+                      label: "POS ও ক্যাশ কাউন্টার",
+                      subLabel: "Live In-Store Register",
+                      icon: "🛒",
+                      badge: "LIVE",
+                      isActive: activeTab === "POS",
+                      onClick: () => setActiveTab("POS")
                     }
-                  }
+                  ]
                 },
                 {
-                  id: "SMSGateway",
-                  label: "SIM SMS ও বাল্ক হাব",
-                  subLabel: "Personal SIM + 1-Click Play-Safe",
-                  icon: "📲",
-                  badge: smsQueue.filter(s => s.status === "pending" || s.status === "sending").length > 0
-                    ? `${smsQueue.filter(s => s.status === "pending" || s.status === "sending").length} কিউ`
-                    : (config?.smsGatewayDeviceEnabled ? "SIM চালু" : "প্রস্তুত"),
-                  badgeTone: config?.smsGatewayDeviceEnabled ? "emerald" : "cyan",
-                  isActive: activeTab === "SMSGateway",
-                  onClick: () => setActiveTab("SMSGateway")
-                },
-                {
-                  id: "ShippingInfo",
-                  label: "Shipping info",
-                  subLabel: "ডেলিভারি, লিস্ট ও কালার স্টুডিও",
-                  icon: "🚚",
-                  badge: `${(config?.shippingInfo?.options || initialStoreConfig.shippingInfo.options).length} মেথড`,
-                  badgeTone: "cyan",
-                  isActive: activeTab === "ShippingInfo",
-                  onClick: () => setActiveTab("ShippingInfo")
-                },
-                {
-                  id: "HomePageSetting",
-                  label: "Home Page Setting",
-                  subLabel: "Blocks, Banners, Order & Search",
-                  icon: "🏠",
-                  badge: `${homeSections.filter(s => s.enabled !== false).length} চালু`,
-                  badgeTone: "rose",
-                  isActive: activeTab === "HomePageSetting",
-                  onClick: () => {
-                    setActiveTab("HomePageSetting");
-                    setHomeSettingSubTab("blocks");
-                  }
-                },
-                {
-                  id: "PageConfig",
-                  label: "Page Configuration",
-                  subLabel: "Details, Add Product & Dev Studio",
-                  icon: "🛠️",
-                  badge: "DEV 100%",
-                  badgeTone: "amber",
-                  isActive: activeTab === "PageConfig",
-                  onClick: () => setActiveTab("PageConfig")
-                },
-                {
-                  id: "General",
-                  label: "থিম ও ডিজাইন হাব",
-                  subLabel: "Brand, Banner, Header & Footer",
-                  icon: "🎨",
-                  isActive: ["General", "Settings", "Banners", "Header", "Footer"].includes(activeTab),
-                  onClick: () => {
-                    if (!["General", "Settings", "Banners", "Header", "Footer"].includes(activeTab)) {
-                      setActiveTab("General");
+                  key: "growth",
+                  title: "কাস্টমার ও মার্কেটিং",
+                  items: [
+                    {
+                      id: "Customers",
+                      label: "কাস্টমার ও সাপোর্ট",
+                      subLabel: "Users, Chat, Q&A, VIP & Reviews",
+                      icon: "👥",
+                      count: derivedManagedUsers.length,
+                      highlightCount:
+                        (adminSupportThreads || []).reduce((acc, t) => acc + (Number(t.unreadByAdmin) || 0), 0) +
+                        (productQuestions || []).filter(q => !q.answer || !String(q.answer).trim()).length,
+                      isActive: ["UserManagement", "QA", "SUPPORT_CHAT", "Customers", "Loyalty", "Reviews"].includes(activeTab),
+                      onClick: () => {
+                        if (!["UserManagement", "QA", "SUPPORT_CHAT", "Customers", "Loyalty", "Reviews"].includes(activeTab)) {
+                          setActiveTab("UserManagement");
+                        }
+                      }
+                    },
+                    {
+                      id: "B2G1",
+                      label: "মার্কেটিং ও অফার",
+                      subLabel: "B2G1, Combos, Coupons & SMS",
+                      icon: "🎁",
+                      count: coupons.length + combos.length,
+                      isActive: ["B2G1", "Combos", "Coupons", "Reels", "SpinWheel", "SMSGateway"].includes(activeTab),
+                      onClick: () => {
+                        if (!["B2G1", "Combos", "Coupons", "Reels", "SpinWheel", "SMSGateway"].includes(activeTab)) {
+                          setActiveTab("B2G1");
+                        }
+                      }
                     }
-                  }
+                  ]
                 },
                 {
-                  id: "SEOSettings",
-                  label: "সিস্টেম ও ইন্টিগ্রেশন",
-                  subLabel: "SEO, Payment Methods, Courier API & Backup",
-                  icon: "⚙️",
-                  badge: "Cloud",
-                  badgeTone: "cyan",
-                  isActive: ["SEOSettings", "SEO", "SEOMetaTags", "PaymentSettings", "Courier", "Pixel", "Backup"].includes(activeTab),
-                  onClick: () => {
-                    if (!["SEOSettings", "SEO", "SEOMetaTags", "PaymentSettings", "Courier", "Pixel", "Backup"].includes(activeTab)) {
-                      setActiveTab("SEOSettings");
+                  key: "studio",
+                  title: "ডিজাইন ও সিস্টেম",
+                  items: [
+                    {
+                      id: "HomePageSetting",
+                      label: "ডিজাইন ও পেজ সেটিংস",
+                      subLabel: "Theme, Home, Pages, Banners & Footer",
+                      icon: "🎨",
+                      badge: `${homeSections.filter(s => s.enabled !== false).length} ব্লক`,
+                      isActive: ["HomePageSetting", "PageConfig", "General", "Settings", "Banners", "Header", "Footer"].includes(activeTab),
+                      onClick: () => {
+                        if (!["HomePageSetting", "PageConfig", "General", "Settings", "Banners", "Header", "Footer"].includes(activeTab)) {
+                          setActiveTab("General");
+                        }
+                      }
+                    },
+                    {
+                      id: "SEOSettings",
+                      label: "সিস্টেম ও ইন্টিগ্রেশন",
+                      subLabel: "Shipping, Payment, Courier & Backup",
+                      icon: "⚙️",
+                      badge: "Cloud",
+                      isActive: ["SEOSettings", "SEO", "SEOMetaTags", "ShippingInfo", "PaymentSettings", "Courier", "Pixel", "Backup"].includes(activeTab),
+                      onClick: () => {
+                        if (!["SEOSettings", "SEO", "SEOMetaTags", "ShippingInfo", "PaymentSettings", "Courier", "Pixel", "Backup"].includes(activeTab)) {
+                          setActiveTab("ShippingInfo");
+                        }
+                      }
                     }
-                  }
+                  ]
                 }
               ];
 
+              const v2NavItems = v2NavSections.flatMap(sec => sec.items);
               const activeHubObj = v2NavItems.find(item => item.isActive) || v2NavItems[0];
               const gSearchQuery = adminV2GlobalSearch.trim().toLowerCase();
               const matchedSearchHubs = gSearchQuery
@@ -29883,12 +29801,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 : [];
 
               return (
-                <div className="min-h-screen bg-[#F8F9FA] admin-premium-workspace flex flex-col text-[#1A1D23]">
+                <div className="min-h-screen bg-[#F8F9FA] admin-premium-workspace flex flex-col text-[#111827]">
                   {/* UNIFIED ADMIN CONTAINER */}
                   <div className="flex-1 w-full flex flex-col lg:flex-row min-h-screen relative">
 
                     {/* LEFT PERSISTENT WHITE SIDEBAR (DESKTOP) */}
-                    <aside className="hidden lg:flex lg:w-[272px] shrink-0 flex-col bg-white text-[#1A1D23] border-r border-[#E5E7EB]">
+                    <aside className="hidden lg:flex lg:w-[272px] shrink-0 flex-col bg-white text-[#111827] border-r border-[#E5E7EB]">
                       {/* Crimson Brand Profile Card */}
                       <div className="p-4 bg-[#8D0D1D] text-white">
                         <div
@@ -29914,52 +29832,56 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         </div>
                       </div>
 
-                      {/* Navigation List */}
-                      <nav className="flex-1 overflow-y-auto v2-sidebar-scroll p-3.5 space-y-1.5">
-                        <p className="px-2.5 pb-1 text-[10px] font-black uppercase tracking-widest text-[#64748B]">
-                          মেনু নেভিগেশন
-                        </p>
-                        {v2NavItems.map(item => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={item.onClick}
-                            className={`w-full text-left px-3 py-2.5 rounded-xl transition-all duration-150 flex items-center justify-between gap-2 cursor-pointer group ${
-                              item.isActive
-                                ? "red-black-tab-active"
-                                : "red-black-tab"
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <span className={`text-base w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${item.isActive ? "bg-white/20" : "bg-[#F8F9FA]"}`}>
-                                {item.icon}
-                              </span>
-                              <div className="min-w-0">
-                                <span className="text-xs block truncate leading-tight font-extrabold">{item.label}</span>
-                                <span className={`text-[9px] block truncate font-medium ${item.isActive ? "text-white/85" : "text-[#64748B]"}`}>
-                                  {item.subLabel}
-                                </span>
-                              </div>
-                            </div>
+                      {/* Grouped Navigation List */}
+                      <nav className="flex-1 overflow-y-auto v2-sidebar-scroll p-3.5 space-y-4">
+                        {v2NavSections.map(section => (
+                          <div key={section.key} className="space-y-1.5">
+                            <p className="px-2.5 text-[10px] font-black uppercase tracking-widest text-[#64748B]">
+                              {section.title}
+                            </p>
+                            {section.items.map(item => (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={item.onClick}
+                                className={`w-full text-left px-3 py-2.5 rounded-xl transition-all duration-150 flex items-center justify-between gap-2 cursor-pointer group ${
+                                  item.isActive
+                                    ? "red-black-tab-active"
+                                    : "red-black-tab"
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span className={`text-base w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${item.isActive ? "bg-white/20" : "bg-[#F8F9FA]"}`}>
+                                    {item.icon}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <span className="text-xs block truncate leading-tight font-extrabold">{item.label}</span>
+                                    <span className={`text-[9px] block truncate font-medium ${item.isActive ? "text-white/85" : "text-[#64748B]"}`}>
+                                      {item.subLabel}
+                                    </span>
+                                  </div>
+                                </div>
 
-                            <div className="flex items-center gap-1 shrink-0">
-                              {item.highlightCount > 0 && (
-                                <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white text-[#8D0D1D]" : "bg-[#FEE2E2] text-[#8D0D1D]"}`}>
-                                  {item.highlightCount}
-                                </span>
-                              )}
-                              {item.badge && (
-                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white/20 text-white" : "bg-[#F1F5F9] text-[#475569]"}`}>
-                                  {item.badge}
-                                </span>
-                              )}
-                              {item.count !== undefined && !item.badge && (
-                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white/20 text-white" : "bg-[#F1F5F9] text-[#475569]"}`}>
-                                  {item.count}
-                                </span>
-                              )}
-                            </div>
-                          </button>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {item.highlightCount > 0 && (
+                                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white text-[#8D0D1D]" : "bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3]"}`}>
+                                      {item.highlightCount}
+                                    </span>
+                                  )}
+                                  {item.badge && (
+                                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white/20 text-white" : "bg-[#F8F9FA] text-[#64748B] border border-[#E5E7EB]"}`}>
+                                      {item.badge}
+                                    </span>
+                                  )}
+                                  {item.count !== undefined && !item.badge && (
+                                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white/20 text-white" : "bg-[#F8F9FA] text-[#64748B] border border-[#E5E7EB]"}`}>
+                                      {item.count}
+                                    </span>
+                                  )}
+                                </div>
+                              </button>
+                            ))}
+                          </div>
                         ))}
                       </nav>
 
@@ -29988,7 +29910,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     {adminV2MobileSidebar && (
                       <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
                         <div className="fixed inset-0 bg-slate-950/45" onClick={() => setAdminV2MobileSidebar(false)}></div>
-                        <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-white text-[#1A1D23] flex flex-col shadow-2xl border-l border-[#E5E7EB] animate-fadeIn">
+                        <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-white text-[#111827] flex flex-col shadow-2xl border-l border-[#E5E7EB] animate-fadeIn">
                           <div className="p-4 bg-[#8D0D1D] text-white flex items-center justify-between">
                             <div className="flex items-center gap-2.5 min-w-0">
                               <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
@@ -30007,29 +29929,36 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               ✕
                             </button>
                           </div>
-                          <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
-                            {v2NavItems.map(item => (
-                              <button
-                                key={item.id}
-                                type="button"
-                                onClick={() => {
-                                  item.onClick();
-                                  setAdminV2MobileSidebar(false);
-                                }}
-                                className={`w-full text-left px-3.5 py-2.5 rounded-xl transition flex items-center justify-between gap-2 ${
-                                  item.isActive ? "red-black-tab-active" : "red-black-tab"
-                                }`}
-                              >
-                                <span className="flex items-center gap-2.5 text-xs font-extrabold">
-                                  <span>{item.icon}</span>
-                                  <span>{item.label}</span>
-                                </span>
-                                {item.highlightCount > 0 && (
-                                  <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white text-[#8D0D1D]" : "bg-[#FEE2E2] text-[#8D0D1D]"}`}>
-                                    {item.highlightCount}
-                                  </span>
-                                )}
-                              </button>
+                          <div className="flex-1 overflow-y-auto p-3 space-y-3.5">
+                            {v2NavSections.map(section => (
+                              <div key={section.key} className="space-y-1.5">
+                                <p className="px-2 text-[10px] font-black uppercase tracking-widest text-[#64748B]">
+                                  {section.title}
+                                </p>
+                                {section.items.map(item => (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => {
+                                      item.onClick();
+                                      setAdminV2MobileSidebar(false);
+                                    }}
+                                    className={`w-full text-left px-3.5 py-2.5 rounded-xl transition flex items-center justify-between gap-2 ${
+                                      item.isActive ? "red-black-tab-active" : "red-black-tab"
+                                    }`}
+                                  >
+                                    <span className="flex items-center gap-2.5 text-xs font-extrabold">
+                                      <span>{item.icon}</span>
+                                      <span>{item.label}</span>
+                                    </span>
+                                    {item.highlightCount > 0 && (
+                                      <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white text-[#8D0D1D]" : "bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3]"}`}>
+                                        {item.highlightCount}
+                                      </span>
+                                    )}
+                                  </button>
+                                ))}
+                              </div>
                             ))}
                           </div>
                           <div className="p-3 border-t border-[#E5E7EB] bg-[#F8F9FA] flex gap-2">
@@ -30261,8 +30190,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <main className="flex-1 p-3.5 sm:p-6 pb-24 lg:pb-8 max-w-7xl w-full mx-auto overflow-y-auto space-y-5">
                         {/* CONTEXTUAL MASTER HUB SUB-NAV: PRODUCT & INVENTORY HUB */}
                         {["Products", "Categories"].includes(activeTab) && (
-                          <div className="liquid-glass-surface rounded-2xl p-2 flex items-center gap-2 overflow-x-auto scrollbar-hide text-xs font-bold v2-animate-in">
-                            <span className="text-[11px] font-black text-[#000000] px-2.5 whitespace-nowrap">👗 প্রোডাক্ট ও ইনভেন্টরি হাব:</span>
+                          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-2 flex items-center gap-2 overflow-x-auto scrollbar-hide text-xs font-bold v2-animate-in shadow-xs">
+                            <span className="text-[11px] font-black text-[#111827] px-2.5 whitespace-nowrap">👗 প্রোডাক্ট ও ক্যাটালগ:</span>
                             {[
                               { id: "Products", sub: "list", label: "🛍️ সকল প্রোডাক্ট", count: products.length },
                               { id: "Products", sub: "stock", label: "📦 স্টক ও ভ্যালুয়েশন" },
@@ -30284,7 +30213,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 >
                                   <span>{pill.label}</span>
                                   {pill.count !== undefined && (
-                                    <span className="text-[10px] px-1.5 rounded-full font-black bg-white/80 text-[#000000] border border-black/15">
+                                    <span className={`text-[10px] px-1.5 rounded-full font-black ${isOn ? "bg-white text-[#8D0D1D]" : "bg-[#F8F9FA] text-[#111827] border border-[#E5E7EB]"}`}>
                                       {pill.count}
                                     </span>
                                   )}
@@ -30294,83 +30223,90 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           </div>
                         )}
 
-                        {/* CONTEXTUAL MASTER HUB SUB-NAV: MARKETING & OFFERS HUB */}
-                        {["B2G1", "Combos", "Coupons", "Reels", "SpinWheel"].includes(activeTab) && (
-                          <div className="liquid-glass-surface rounded-2xl p-2 flex items-center gap-2 overflow-x-auto scrollbar-hide text-xs font-bold v2-animate-in">
-                            <span className="text-[11px] font-black text-[#000000] px-2.5 whitespace-nowrap">🎁 মার্কেটিং ও অফার হাব:</span>
-                            {[
-                              { id: "B2G1", label: "🎁 Buy 2 Get 1 Free", badge: config.b2g1?.enabled ? "চালু" : "বন্ধ" },
-                              { id: "Combos", label: "✨ কম্বো প্যাক", count: combos.length },
-                              { id: "Coupons", label: "🎟️ কুপন কোড", count: coupons.length },
-                              { id: "Reels", label: "🎬 রিলস ভিডিও", count: reels.length },
-                              { id: "SpinWheel", label: "🎡 ভাগ্যচাকা লিডস", count: spinLeads.length }
-                            ].map(pill => (
-                              <button
-                                key={pill.id}
-                                type="button"
-                                onClick={() => setActiveTab(pill.id)}
-                                className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer ${
-                                  activeTab === pill.id ? "red-black-tab-active" : "red-black-tab"
-                                }`}
-                              >
-                                <span>{pill.label}</span>
-                                {pill.count !== undefined && (
-                                  <span className="text-[10px] px-1.5 rounded-full font-black bg-white/80 text-[#000000] border border-black/15">
-                                    {pill.count}
-                                  </span>
-                                )}
-                                {pill.badge && (
-                                  <span className="text-[10px] px-1.5 rounded-full font-black bg-white/80 text-[#000000] border border-black/15">
-                                    {pill.badge}
-                                  </span>
-                                )}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-
-                        {/* CONTEXTUAL MASTER HUB SUB-NAV: CUSTOMERS & LOYALTY HUB */}
+                        {/* CONTEXTUAL MASTER HUB SUB-NAV: CUSTOMERS & SUPPORT HUB */}
                         {["UserManagement", "QA", "SUPPORT_CHAT", "Customers", "Loyalty", "Reviews"].includes(activeTab) && (
-                          <div className="liquid-glass-surface rounded-2xl p-2 flex items-center gap-2 overflow-x-auto scrollbar-hide text-xs font-bold v2-animate-in">
-                            <span className="text-[11px] font-black text-[#000000] px-2.5 whitespace-nowrap">👥 কাস্টমার, চ্যাট ও Q&A:</span>
+                          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-2 flex items-center gap-2 overflow-x-auto scrollbar-hide text-xs font-bold v2-animate-in shadow-xs">
+                            <span className="text-[11px] font-black text-[#111827] px-2.5 whitespace-nowrap">👥 কাস্টমার ও সাপোর্ট:</span>
                             {[
                               { id: "UserManagement", label: "🛡️ User Management", count: derivedManagedUsers.length },
                               { id: "SUPPORT_CHAT", label: "💬 লাইভ সাপোর্ট চ্যাট", count: (adminSupportThreads || []).reduce((acc, t) => acc + (Number(t.unreadByAdmin) || 0), 0) || (adminSupportThreads || []).length },
                               { id: "QA", label: "❓ Q&A (প্রশ্নোত্তর)", count: (productQuestions || []).length },
                               { id: "Customers", label: "👥 কাস্টমার ডাটাবেস (CRM)" },
                               { id: "Loyalty", label: "👑 মেম্বারশিপ ও VIP ক্লাব" },
-                              { id: "Reviews", label: "⭐ কাস্টমার রিভিউ", count: reviews.length },
-                              { id: "SMSGateway", label: "📲 বাল্ক ও SIM SMS" }
-                            ].map(pill => (
-                              <button
-                                key={pill.id}
-                                type="button"
-                                onClick={() => setActiveTab(pill.id)}
-                                className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer ${
-                                  activeTab === pill.id ? "red-black-tab-active" : "red-black-tab"
-                                }`}
-                              >
-                                <span>{pill.label}</span>
-                                {pill.count !== undefined && (
-                                  <span className="text-[10px] px-1.5 rounded-full font-black bg-white/80 text-[#000000] border border-black/15">
-                                    {pill.count}
-                                  </span>
-                                )}
-                              </button>
-                            ))}
+                              { id: "Reviews", label: "⭐ কাস্টমার রিভিউ", count: reviews.length }
+                            ].map(pill => {
+                              const isOn = activeTab === pill.id;
+                              return (
+                                <button
+                                  key={pill.id}
+                                  type="button"
+                                  onClick={() => setActiveTab(pill.id)}
+                                  className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer ${
+                                    isOn ? "red-black-tab-active" : "red-black-tab"
+                                  }`}
+                                >
+                                  <span>{pill.label}</span>
+                                  {pill.count !== undefined && (
+                                    <span className={`text-[10px] px-1.5 rounded-full font-black ${isOn ? "bg-white text-[#8D0D1D]" : "bg-[#F8F9FA] text-[#111827] border border-[#E5E7EB]"}`}>
+                                      {pill.count}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
                           </div>
                         )}
 
-                        {/* CONTEXTUAL MASTER HUB SUB-NAV: THEME & DESIGN HUB */}
-                        {["General", "Settings", "Banners", "Header", "Footer"].includes(activeTab) && (
-                          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-2.5 flex flex-wrap items-center gap-2 text-xs font-bold v2-animate-in shadow-xs">
-                            <span className="text-[11px] font-black text-[#1A1D23] px-2.5 whitespace-nowrap">🎨 থিম ও ডিজাইন হাব:</span>
+                        {/* CONTEXTUAL MASTER HUB SUB-NAV: MARKETING, OFFERS & SMS HUB */}
+                        {["B2G1", "Combos", "Coupons", "Reels", "SpinWheel", "SMSGateway"].includes(activeTab) && (
+                          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-2 flex items-center gap-2 overflow-x-auto scrollbar-hide text-xs font-bold v2-animate-in shadow-xs">
+                            <span className="text-[11px] font-black text-[#111827] px-2.5 whitespace-nowrap">🎁 মার্কেটিং ও অফার:</span>
                             {[
-                              { id: "General", label: "🎨 ব্র্যান্ড, লোগো ও কালার" },
-                              { id: "Banners", label: `🖼️ ব্যানার স্লাইডার (${banners.length})` },
+                              { id: "B2G1", label: "🎁 Buy 2 Get 1 Free", badge: config.b2g1?.enabled ? "চালু" : "বন্ধ" },
+                              { id: "Combos", label: "✨ কম্বো প্যাক", count: combos.length },
+                              { id: "Coupons", label: "🎟️ কুপন কোড", count: coupons.length },
+                              { id: "Reels", label: "🎬 রিলস ভিডিও", count: reels.length },
+                              { id: "SpinWheel", label: "🎡 ভাগ্যচাকা লিডস", count: spinLeads.length },
+                              { id: "SMSGateway", label: "📲 SIM ও বাল্ক SMS", badge: config?.smsGatewayDeviceEnabled ? "চালু" : "প্রস্তুত" }
+                            ].map(pill => {
+                              const isOn = activeTab === pill.id;
+                              return (
+                                <button
+                                  key={pill.id}
+                                  type="button"
+                                  onClick={() => setActiveTab(pill.id)}
+                                  className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer ${
+                                    isOn ? "red-black-tab-active" : "red-black-tab"
+                                  }`}
+                                >
+                                  <span>{pill.label}</span>
+                                  {pill.count !== undefined && (
+                                    <span className={`text-[10px] px-1.5 rounded-full font-black ${isOn ? "bg-white text-[#8D0D1D]" : "bg-[#F8F9FA] text-[#111827] border border-[#E5E7EB]"}`}>
+                                      {pill.count}
+                                    </span>
+                                  )}
+                                  {pill.badge && (
+                                    <span className={`text-[10px] px-1.5 rounded-full font-black ${isOn ? "bg-white text-[#8D0D1D]" : "bg-[#F8F9FA] text-[#111827] border border-[#E5E7EB]"}`}>
+                                      {pill.badge}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {/* CONTEXTUAL MASTER HUB SUB-NAV: DESIGN & PAGE LAYOUT STUDIO */}
+                        {["General", "Settings", "HomePageSetting", "PageConfig", "Banners", "Header", "Footer"].includes(activeTab) && (
+                          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-2 flex items-center gap-2 overflow-x-auto scrollbar-hide text-xs font-bold v2-animate-in shadow-xs">
+                            <span className="text-[11px] font-black text-[#111827] px-2.5 whitespace-nowrap">🎨 ডিজাইন ও পেজ সেটিংস:</span>
+                            {[
+                              { id: "General", label: "🎨 ব্র্যান্ড ও থিম" },
+                              { id: "HomePageSetting", label: "🏠 Home Page Setting" },
+                              { id: "PageConfig", label: "🛠️ Page Configuration" },
+                              { id: "Banners", label: `🖼️ ব্যানার (${banners.length})` },
                               { id: "Header", label: `📢 নোটিশ বার (${config.announcement?.enabled ? "চালু" : "বন্ধ"})` },
-                              { id: "Footer", label: "📄 ফুটার ও সোশ্যাল লিংক" },
-                              { id: "PaymentSettings", label: "💳 পেমেন্ট মেথড" }
+                              { id: "Footer", label: "📄 ফুটার ও লিংক" }
                             ].map(pill => {
                               const isOn = activeTab === pill.id || (pill.id === "General" && activeTab === "Settings");
                               return (
@@ -30378,7 +30314,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   key={pill.id}
                                   type="button"
                                   data-hub-btn={isOn ? "primary" : undefined}
-                                  onClick={() => setActiveTab(pill.id)}
+                                  onClick={() => {
+                                    setActiveTab(pill.id);
+                                    if (pill.id === "HomePageSetting") setHomeSettingSubTab("blocks");
+                                  }}
                                   className={`px-3.5 py-1.5 rounded-xl whitespace-nowrap transition cursor-pointer ${
                                     isOn ? "red-black-tab-active" : "red-black-tab"
                                   }`}
@@ -30391,16 +30330,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         )}
 
                         {/* CONTEXTUAL MASTER HUB SUB-NAV: SYSTEM & INTEGRATION HUB */}
-                        {["SEOSettings", "SEO", "SEOMetaTags", "PaymentSettings", "Courier", "Pixel", "SMSGateway", "Backup"].includes(activeTab) && (
-                          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-2.5 flex flex-wrap items-center gap-2 text-xs font-bold v2-animate-in shadow-xs">
-                            <span className="text-[11px] font-black text-[#1A1D23] px-2.5 whitespace-nowrap">⚙️ সিস্টেম ও ইন্টিগ্রেশন হাব:</span>
+                        {["SEOSettings", "SEO", "SEOMetaTags", "ShippingInfo", "PaymentSettings", "Courier", "Pixel", "Backup"].includes(activeTab) && (
+                          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-2 flex items-center gap-2 overflow-x-auto scrollbar-hide text-xs font-bold v2-animate-in shadow-xs">
+                            <span className="text-[11px] font-black text-[#111827] px-2.5 whitespace-nowrap">⚙️ সিস্টেম ও ইন্টিগ্রেশন:</span>
                             {[
-                              { id: "SEOSettings", label: "🔍 SEO Settings" },
+                              { id: "ShippingInfo", label: "🚚 ডেলিভারি ও শিপিং" },
                               { id: "PaymentSettings", label: "💳 পেমেন্ট মেথড" },
-                              { id: "Courier", label: "🚚 কুরিয়ার API" },
+                              { id: "Courier", label: "📦 কুরিয়ার API" },
+                              { id: "SEOSettings", label: "🔍 SEO Settings" },
                               { id: "Pixel", label: "📈 ফেসবুক পিক্সেল" },
-                              { id: "SMSGateway", label: "📲 SIM SMS গেটওয়ে" },
-                              { id: "Backup", label: "💾 ডাটাবেজ ব্যাকআপ ও সিঙ্ক" }
+                              { id: "Backup", label: "💾 ডাটাবেজ ব্যাকআপ" }
                             ].map(pill => {
                               const isOn = activeTab === pill.id || (pill.id === "SEOSettings" && (activeTab === "SEO" || activeTab === "SEOMetaTags"));
                               return (
