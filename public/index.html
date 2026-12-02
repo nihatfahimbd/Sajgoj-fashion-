@@ -114,14 +114,14 @@
 
   <style>
     :root {
-      --primary-color: #ef4444;
-      --primary-hover: #dc2626;
-      --maroon: #ef4444;
-      --gold: #f87171;
-      --gold-dark: #dc2626;
-      --cream: #fff1f2;
-      --cream-light: #fff5f5;
-      --dark: #000000;
+      --primary-color: #8d0d1d;
+      --primary-hover: #730916;
+      --maroon: #8d0d1d;
+      --gold: #d4a574;
+      --gold-dark: #b8956a;
+      --cream: #f8f9fa;
+      --cream-light: #ffffff;
+      --dark: #111827;
     }
     html, body, #root {
       max-width: 100%;
@@ -224,193 +224,185 @@
       }
     }
 
-    /* Safe exact theme helper classes (no wildcard hover collision) */
+    /* Safe exact theme helper classes */
     .theme-primary-bg {
       background-color: var(--primary-color) !important;
-      color: #000000 !important;
+      color: #ffffff !important;
     }
     .theme-primary-text {
-      color: #000000 !important;
+      color: #111827 !important;
     }
     .theme-primary-border {
       border-color: var(--primary-color) !important;
     }
 
     /* ========================================================= */
-    /* LIQUID GLASS IRIDESCENT HERO THEME (SCREENSHOT MATCHED)    */
+    /* UNIFIED PROFESSIONAL STOREFRONT THEME                     */
+    /* Clean #F8F9FA Canvas, Pure #FFFFFF Surfaces, #111827 Ink, */
+    /* #64748B Secondary Ink, Single #8D0D1D Crimson Accent      */
     /* ========================================================= */
     .liquid-glass-canvas {
-      background:
-        radial-gradient(circle at 12% 16%, rgba(165, 180, 252, 0.85) 0%, transparent 45%),
-        radial-gradient(circle at 86% 14%, rgba(165, 243, 252, 0.85) 0%, transparent 46%),
-        radial-gradient(circle at 52% 48%, rgba(245, 208, 254, 0.88) 0%, transparent 55%),
-        radial-gradient(circle at 20% 85%, rgba(251, 207, 232, 0.85) 0%, transparent 48%),
-        radial-gradient(circle at 84% 82%, rgba(186, 230, 253, 0.85) 0%, transparent 48%),
-        linear-gradient(135deg, #c7d2fe 0%, #f5d0fe 38%, #fbcfe8 66%, #bae6fd 100%);
-      background-attachment: fixed;
-      color: #000000;
+      background: #f8f9fa;
+      color: #111827;
     }
 
     .storefront-page-canvas {
-      background: linear-gradient(135deg, var(--sf-page-bg-start, #c7d2fe) 0%, var(--sf-page-bg-mid, #f5d0fe) 50%, var(--sf-page-bg-end, #bae6fd) 100%);
-      background-attachment: fixed;
-      color: #000000;
+      background: linear-gradient(180deg, var(--sf-page-bg-start, #f8f9fa) 0%, var(--sf-page-bg-end, #f1f5f9) 100%);
+      color: #111827;
     }
 
     .storefront-block-card-custom {
-      background: var(--sf-block-bg, rgba(255, 255, 255, 0.72)) !important;
-      border: 1.5px solid var(--sf-block-border, rgba(255, 255, 255, 0.88)) !important;
-      backdrop-filter: blur(18px) saturate(145%);
-      -webkit-backdrop-filter: blur(18px) saturate(145%);
-      box-shadow: 0 14px 36px -12px rgba(15, 41, 74, 0.16);
+      background: var(--sf-block-bg, #ffffff) !important;
+      border: 1px solid var(--sf-block-border, #e5e7eb) !important;
+      box-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.06);
     }
 
     .liquid-glass-nav {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(250, 232, 255, 0.56) 50%, rgba(224, 242, 254, 0.66) 100%);
-      backdrop-filter: blur(22px) saturate(165%);
-      -webkit-backdrop-filter: blur(22px) saturate(165%);
-      border: 1.5px solid rgba(255, 255, 255, 0.88);
-      box-shadow: 0 12px 32px -10px rgba(99, 102, 241, 0.22), inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
-      color: #000000;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid #e5e7eb;
+      box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.07);
+      color: #111827;
     }
 
     .liquid-glass-hero {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(245, 208, 254, 0.45) 48%, rgba(186, 230, 253, 0.58) 100%);
-      backdrop-filter: blur(26px) saturate(175%);
-      -webkit-backdrop-filter: blur(26px) saturate(175%);
-      border: 2px solid rgba(255, 255, 255, 0.9);
-      box-shadow: 0 28px 60px -15px rgba(109, 40, 217, 0.22), inset 0 2px 2px rgba(255, 255, 255, 0.96), inset 0 -2px 6px rgba(165, 243, 252, 0.45);
-      color: #000000;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 4px 18px -6px rgba(15, 23, 42, 0.08);
+      color: #111827;
     }
 
     .liquid-glass-surface {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.72) 0%, rgba(250, 232, 255, 0.52) 55%, rgba(224, 242, 254, 0.65) 100%);
-      backdrop-filter: blur(20px) saturate(160%);
-      -webkit-backdrop-filter: blur(20px) saturate(160%);
-      border: 1.5px solid rgba(255, 255, 255, 0.86);
-      box-shadow: 0 14px 36px -12px rgba(99, 102, 241, 0.16), inset 0 1.5px 1px rgba(255, 255, 255, 0.92);
-      color: #000000;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.05);
+      color: #111827;
     }
 
     .cta-dark-pill {
-      background: linear-gradient(135deg, #0b0f19 0%, #1e293b 100%) !important;
+      background: #8d0d1d !important;
       color: #ffffff !important;
-      border: 1px solid rgba(255, 255, 255, 0.28) !important;
-      box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+      border: 1px solid #730916 !important;
+      box-shadow: 0 4px 12px -4px rgba(141, 13, 29, 0.32) !important;
     }
     .cta-dark-pill:hover {
-      background: #000000 !important;
+      background: #730916 !important;
       color: #ffffff !important;
       transform: translateY(-1px);
     }
 
-    /* ========================================================= */
-    /* HIGH-CONTRAST RED BACKGROUND + BLACK TEXT SYSTEM          */
-    /* Guaranteed >= 6.5:1 WCAG contrast on Tabs, Bottom Cards,  */
-    /* Table Cards, and Photo Cards                              */
-    /* ========================================================= */
+    /* Clean Unified Pill Tabs & Surface Cards */
     .red-black-tab {
-      background: linear-gradient(135deg, #fca5a5 0%, #f87171 100%) !important;
-      color: #000000 !important;
-      border: 1.5px solid rgba(220, 38, 38, 0.65) !important;
-      box-shadow: 0 4px 12px -4px rgba(220, 38, 38, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+      background: #ffffff !important;
+      color: #111827 !important;
+      border: 1px solid #e5e7eb !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
       font-weight: 700 !important;
     }
     .red-black-tab:hover {
-      background: linear-gradient(135deg, #f87171 0%, #ef4444 100%) !important;
-      color: #000000 !important;
-      border-color: #991b1b !important;
+      background: #fdf2f2 !important;
+      color: #8d0d1d !important;
+      border-color: #e8b4ba !important;
+    }
+    .red-black-tab * {
+      color: inherit !important;
     }
     .red-black-tab-active {
-      background: linear-gradient(135deg, #ff5252 0%, #ef4444 100%) !important;
-      color: #000000 !important;
-      border: 2px solid #7f1d1d !important;
-      box-shadow: 0 10px 22px -6px rgba(220, 38, 38, 0.48), inset 0 1.5px 1px rgba(255, 255, 255, 0.65) !important;
-      font-weight: 900 !important;
+      background: #8d0d1d !important;
+      color: #ffffff !important;
+      border: 1px solid #730916 !important;
+      box-shadow: 0 4px 12px -3px rgba(141, 13, 29, 0.34) !important;
+      font-weight: 800 !important;
     }
-    .red-black-tab *,
     .red-black-tab-active * {
-      color: #000000 !important;
+      color: #ffffff !important;
+    }
+    .red-black-tab-active .bg-white\/80,
+    .red-black-tab-active .bg-white\/90,
+    .red-black-tab-active .bg-white\/75,
+    .red-black-tab-active .bg-white {
+      background-color: #ffffff !important;
+      color: #8d0d1d !important;
     }
 
     .red-black-bottom-card {
-      background: linear-gradient(135deg, #f87171 0%, #ef4444 100%) !important;
-      color: #000000 !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.72) !important;
-      box-shadow: 0 14px 30px -8px rgba(220, 38, 38, 0.35), inset 0 1.5px 1px rgba(255, 255, 255, 0.55) !important;
+      background: #ffffff !important;
+      color: #111827 !important;
+      border: 1px solid #e5e7eb !important;
+      box-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.06) !important;
     }
     .red-black-bottom-card h1,
     .red-black-bottom-card h2,
     .red-black-bottom-card h3,
     .red-black-bottom-card h4,
     .red-black-bottom-card h5,
-    .red-black-bottom-card p,
-    .red-black-bottom-card span,
-    .red-black-bottom-card div,
-    .red-black-bottom-card a,
     .red-black-bottom-card label {
-      color: #000000;
+      color: #111827;
+    }
+    .red-black-bottom-card p {
+      color: #64748b;
     }
 
     .red-black-table-card {
-      background: linear-gradient(155deg, #fca5a5 0%, #f87171 100%) !important;
-      color: #000000 !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.78) !important;
-      box-shadow: 0 16px 34px -10px rgba(220, 38, 38, 0.3), inset 0 1.5px 1px rgba(255, 255, 255, 0.6) !important;
+      background: #ffffff !important;
+      color: #111827 !important;
+      border: 1px solid #e5e7eb !important;
+      box-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.06) !important;
     }
     .red-black-table-card h1,
     .red-black-table-card h2,
     .red-black-table-card h3,
     .red-black-table-card h4,
     .red-black-table-card h5,
-    .red-black-table-card p,
-    .red-black-table-card span,
     .red-black-table-card label,
     .red-black-table-card th,
     .red-black-table-card td {
-      color: #000000;
+      color: #111827;
+    }
+    .red-black-table-card p {
+      color: #64748b;
     }
     .red-black-table thead,
     .red-black-table thead tr,
     .red-black-table thead th {
-      background: #ef4444 !important;
-      color: #000000 !important;
-      border-color: #b91c1c !important;
+      background: #f8fafc !important;
+      color: #111827 !important;
+      border-color: #e5e7eb !important;
       font-weight: 800 !important;
     }
     .red-black-table tbody tr {
-      background: #fecaca !important;
-      color: #000000 !important;
-      border-color: rgba(220, 38, 38, 0.35) !important;
+      background: #ffffff !important;
+      color: #111827 !important;
+      border-color: #f1f5f9 !important;
     }
     .red-black-table tbody tr:nth-child(even) {
-      background: #fca5a5 !important;
+      background: #f8fafc !important;
     }
     .red-black-table tbody tr:hover {
-      background: #f87171 !important;
+      background: #fdf2f2 !important;
     }
     .red-black-table tbody td {
-      color: #000000 !important;
+      color: #111827 !important;
     }
 
     .red-black-photo-card {
-      background: linear-gradient(155deg, #ff7b7b 0%, #f87171 58%, #fca5a5 100%) !important;
-      color: #000000 !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.8) !important;
-      box-shadow: 0 14px 32px -8px rgba(220, 38, 38, 0.32), inset 0 1.5px 1px rgba(255, 255, 255, 0.6) !important;
+      background: #ffffff !important;
+      color: #111827 !important;
+      border: 1px solid #e5e7eb !important;
+      box-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.06) !important;
     }
     .red-black-photo-card h1,
     .red-black-photo-card h2,
     .red-black-photo-card h3,
     .red-black-photo-card h4,
     .red-black-photo-card h5,
-    .red-black-photo-card p,
-    .red-black-photo-card span,
-    .red-black-photo-card label,
-    .red-black-photo-card a {
-      color: #000000;
+    .red-black-photo-card label {
+      color: #111827;
     }
-    /* Protect dark CTA buttons & white photo overlay badges inside red cards */
+    .red-black-photo-card p {
+      color: #64748b;
+    }
     .red-black-photo-card .cta-dark-pill,
     .red-black-photo-card .cta-dark-pill *,
     .red-black-bottom-card .cta-dark-pill,
@@ -421,65 +413,40 @@
     .keep-white-text * {
       color: #ffffff !important;
     }
-    /* Crisp white pill/box backdrops behind black card text without overflowing card edges */
     .red-black-photo-card .product-title {
-      background-color: rgba(255, 255, 255, 0.95);
-      color: #000000 !important;
-      padding: 3px 6px;
-      border-radius: 10px;
+      background-color: transparent;
+      color: #111827 !important;
+      padding: 2px 0;
       display: block;
       width: 100%;
-      max-width: 100%;
-      box-sizing: border-box;
-      overflow: hidden;
-      margin: 0;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
       word-break: break-word;
     }
     .red-black-photo-card .product-price {
-      background-color: rgba(255, 255, 255, 0.96);
-      color: #000000 !important;
-      padding: 2px 6px;
-      border-radius: 9999px;
+      background-color: transparent;
+      color: #8d0d1d !important;
+      padding: 0;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      max-width: 100%;
-      min-width: 0;
-      flex-shrink: 1;
-      box-sizing: border-box;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      line-height: 1.2;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
     }
     .red-black-photo-card .category-pill-label {
-      background-color: rgba(255, 255, 255, 0.95);
-      color: #000000 !important;
-      padding: 2px 5px;
+      background-color: #f8fafc;
+      color: #111827 !important;
+      padding: 2px 6px;
       border-radius: 9999px;
       display: block;
       width: 100%;
-      max-width: 100%;
-      box-sizing: border-box;
-      overflow: hidden;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     }
     .product-rating-yellow,
     .red-black-photo-card .product-rating-yellow {
       color: #fde047 !important;
-      background-color: rgba(15, 23, 42, 0.85);
+      background-color: rgba(17, 24, 39, 0.85);
       padding: 1px 5px;
       border-radius: 9999px;
       display: inline-flex;
       align-items: center;
       line-height: 1.15;
-      font-weight: 900;
-      max-width: 100%;
-      box-sizing: border-box;
+      font-weight: 800;
       flex-shrink: 0;
-      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
     }
     .red-black-photo-card input,
     .red-black-table-card input,
@@ -487,48 +454,46 @@
     .red-black-photo-card select,
     .red-black-table-card select,
     .red-black-bottom-card select {
-      background-color: rgba(255, 255, 255, 0.92);
-      color: #000000 !important;
+      background-color: #ffffff;
+      color: #111827 !important;
     }
 
-    /* ========================================================= */
-    /* STOREFRONT NAVY BLUE PILL HEADERS & "আরো দেখুন" BUTTONS   */
-    /* ========================================================= */
+    /* Unified Section Header Titles & Clean Action Buttons */
     .navy-pill-badge {
-      background: linear-gradient(135deg, var(--sf-block-title-bg, #0f294a) 0%, var(--sf-block-title-bg-end, #1e3a8a) 100%) !important;
-      color: var(--sf-block-title-text, #ffffff) !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.42) !important;
-      box-shadow: 0 7px 16px -5px rgba(15, 41, 74, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+      background: var(--sf-block-title-bg, #fdf2f2) !important;
+      color: var(--sf-block-title-text, #111827) !important;
+      border: 1px solid #f2cfd3 !important;
+      box-shadow: none !important;
     }
     .navy-pill-badge,
     .navy-pill-badge * {
-      color: var(--sf-block-title-text, #ffffff) !important;
+      color: var(--sf-block-title-text, #111827) !important;
     }
     .red-pill-badge {
-      background: var(--sf-reels-cap-bg, #dc2626) !important;
+      background: var(--sf-reels-cap-bg, #8d0d1d) !important;
       color: var(--sf-reels-cap-text, #ffffff) !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.35) !important;
-      box-shadow: 0 5px 12px -4px rgba(220, 38, 38, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+      border: 1px solid #730916 !important;
+      box-shadow: none !important;
     }
     .red-pill-badge,
     .red-pill-badge * {
       color: var(--sf-reels-cap-text, #ffffff) !important;
     }
     .navy-pill-action {
-      background: linear-gradient(135deg, var(--sf-seemore-bg, #0f294a) 0%, var(--sf-seemore-bg-end, #1e3a8a) 100%) !important;
-      color: var(--sf-seemore-text, #ffffff) !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.35) !important;
-      box-shadow: 0 5px 12px -4px rgba(15, 41, 74, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
-      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease !important;
+      background: var(--sf-seemore-bg, #ffffff) !important;
+      color: var(--sf-seemore-text, #8d0d1d) !important;
+      border: 1px solid #e5e7eb !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+      transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease !important;
     }
     .navy-pill-action:hover {
-      filter: brightness(1.08);
+      background: #fdf2f2 !important;
+      border-color: #8d0d1d !important;
       transform: translateY(-1px);
-      box-shadow: 0 8px 18px -5px rgba(15, 41, 74, 0.5) !important;
     }
     .navy-pill-action,
     .navy-pill-action * {
-      color: var(--sf-seemore-text, #ffffff) !important;
+      color: var(--sf-seemore-text, #8d0d1d) !important;
     }
 
     /* ========================================================= */
@@ -637,7 +602,7 @@
       display: inline-block;
     }
     .storefront-price-current {
-      color: var(--sf-card-offer-price-color, #f85606) !important;
+      color: var(--sf-card-offer-price-color, #8d0d1d) !important;
       font-size: 16.5px;
       line-height: 1.1;
       font-weight: 900;
@@ -647,7 +612,7 @@
       display: inline-block;
     }
     .storefront-discount-pct {
-      color: var(--sf-card-offer-price-color, #f85606) !important;
+      color: var(--sf-card-offer-price-color, #8d0d1d) !important;
       font-size: 11.5px;
       line-height: 1.15;
       font-weight: 700;

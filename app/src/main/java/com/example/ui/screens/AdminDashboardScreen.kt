@@ -1053,18 +1053,18 @@ fun AdminOverviewTab(
       )
     }
 
-    // 2x2 Pastel Bento KPI Cards matching Image 1
+    // 2x2 Unified Bento KPI Cards
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
       AdminV2BentoStatCard(
         title = "আজকের বিক্রি",
         value = "৳${if (todayRevenue > 0) todayRevenue else totalRevenue}",
         trendText = if (todayRevenue > 0) "↑ আজকের বিক্রয় • মোট ৳$totalRevenue" else "↑ ${deliveredOrders.size} টি ডেলিভার্ড",
-        trendColor = AdminV2Emerald,
+        trendColor = AdminV2CyanDeep,
         icon = Icons.Default.AttachMoney,
         iconTint = AdminV2CyanDeep,
-        iconBg = Color(0xFFFDE8EA),
-        accentBorderColor = Color(0xFFFCE7E9),
-        containerColor = Color(0xFFFDF2F2),
+        iconBg = AdminV2SkySoft,
+        accentBorderColor = AdminCardBorderWarm,
+        containerColor = Color.White,
         modifier = Modifier
           .weight(1f)
           .clickable { onGoToTab(AdminTab.ORDERS) }
@@ -1075,12 +1075,12 @@ fun AdminOverviewTab(
         title = "মোট অর্ডার",
         value = "${orders.size}",
         trendText = "↑ ${pendingOrders.size} টি অপেক্ষমান",
-        trendColor = if (pendingOrders.isNotEmpty()) AdminV2Amber else AdminV2Emerald,
+        trendColor = if (pendingOrders.isNotEmpty()) AdminV2CyanDeep else AdminInkMuted,
         icon = Icons.Default.ShoppingCart,
-        iconTint = Color(0xFF2563EB),
-        iconBg = Color(0xFFDBEAFE),
-        accentBorderColor = Color(0xFFDBEAFE),
-        containerColor = Color(0xFFEFF6FF),
+        iconTint = AdminV2CyanDeep,
+        iconBg = AdminV2SkySoft,
+        accentBorderColor = AdminCardBorderWarm,
+        containerColor = Color.White,
         modifier = Modifier
           .weight(1f)
           .clickable { onGoToTab(AdminTab.ORDERS) }
@@ -1092,13 +1092,13 @@ fun AdminOverviewTab(
       AdminV2BentoStatCard(
         title = "মোট গ্রাহক",
         value = "$customersCount",
-        trendText = "↑ নিবন্ধিত সদস্য",
-        trendColor = AdminV2Emerald,
+        trendText = "নিবন্ধিত সদস্য",
+        trendColor = AdminInkMuted,
         icon = Icons.Default.Group,
-        iconTint = Color(0xFF7C3AED),
-        iconBg = Color(0xFFEDE9FE),
-        accentBorderColor = Color(0xFFEDE9FE),
-        containerColor = Color(0xFFF5F3FF),
+        iconTint = AdminV2CyanDeep,
+        iconBg = AdminV2SkySoft,
+        accentBorderColor = AdminCardBorderWarm,
+        containerColor = Color.White,
         modifier = Modifier
           .weight(1f)
           .clickable { onGoToTab(AdminTab.USER_MANAGEMENT) }
@@ -1109,12 +1109,12 @@ fun AdminOverviewTab(
         title = "লাইভ স্টক",
         value = "$totalStockUnits",
         trendText = if (lowStockProducts.isNotEmpty()) "${lowStockProducts.size} আইটেম কম স্টক" else "স্টক পর্যাপ্ত • $returnsCount রিটার্ন",
-        trendColor = if (lowStockProducts.isNotEmpty()) AdminV2Amber else AdminV2Emerald,
+        trendColor = if (lowStockProducts.isNotEmpty()) AdminV2CyanDeep else AdminInkMuted,
         icon = Icons.Default.Inventory2,
-        iconTint = AdminV2Emerald,
-        iconBg = Color(0xFFDCFCE7),
-        accentBorderColor = Color(0xFFDCFCE7),
-        containerColor = Color(0xFFF0F7EB),
+        iconTint = AdminV2CyanDeep,
+        iconBg = AdminV2SkySoft,
+        accentBorderColor = AdminCardBorderWarm,
+        containerColor = Color.White,
         modifier = Modifier
           .weight(1f)
           .clickable { onGoToTab(AdminTab.PRODUCTS) }

@@ -1775,16 +1775,16 @@ private fun VoucherStripCard(
 
   val borderW = (if (customStyle.borderWidthPx >= 0) customStyle.borderWidthPx else homePage.voucherBorderWidthPx).coerceIn(0, 8).dp
   val blockRadius = (if (customStyle.radiusPx >= 0) customStyle.radiusPx else homePage.voucherRadiusPx).coerceIn(0, 36).dp
-  val innerBg = customStyle.bgColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFFF97316)) }
-    ?: parseColorHex(homePage.voucherInnerBg, Color(0xFFF97316))
-  val innerBorder = customStyle.borderColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.White) }
-    ?: parseColorHex(homePage.voucherInnerBorder, Color.White)
-  val amtCol = customStyle.titleColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.Black) }
-    ?: parseColorHex(homePage.voucherAmountColor, Color.Black)
-  val subCol = customStyle.textColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.Black) }
-    ?: parseColorHex(homePage.voucherSubColor, Color.Black)
-  val ctaStart = customStyle.accentColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFF0B0F19)) }
-    ?: parseColorHex(homePage.voucherCtaBg, Color(0xFF0B0F19))
+  val innerBg = customStyle.bgColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFFFDF2F2)) }
+    ?: parseColorHex(homePage.voucherInnerBg, Color(0xFFFDF2F2))
+  val innerBorder = customStyle.borderColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFFF2CFD3)) }
+    ?: parseColorHex(homePage.voucherInnerBorder, Color(0xFFF2CFD3))
+  val amtCol = customStyle.titleColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFF8D0D1D)) }
+    ?: parseColorHex(homePage.voucherAmountColor, Color(0xFF8D0D1D))
+  val subCol = customStyle.textColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFF64748B)) }
+    ?: parseColorHex(homePage.voucherSubColor, Color(0xFF64748B))
+  val ctaStart = customStyle.accentColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFF8D0D1D)) }
+    ?: parseColorHex(homePage.voucherCtaBg, Color(0xFF8D0D1D))
   val ctaEnd = if (customStyle.accentColor.isNotBlank()) ctaStart else parseColorHex(homePage.voucherCtaBgEnd, ctaStart)
   val ctaText = parseColorHex(homePage.voucherCtaText, Color.White)
   val ctaBorder = parseColorHex(homePage.voucherCtaBorder, Color.White)
@@ -1888,19 +1888,19 @@ private fun CategorySliderCard(
     ?: parseColorHex(homePage.catSliderBlockBorder, Color.White)
   val blockRadius = (if (customStyle.radiusPx >= 0) customStyle.radiusPx else homePage.catSliderBlockRadiusPx).coerceIn(0, 36).dp
   val blockBorderW = (if (customStyle.borderWidthPx >= 0) customStyle.borderWidthPx else homePage.catSliderBorderWidthPx).coerceIn(0, 8).dp
-  val cardStart = parseColorHex(homePage.catCardBg, Color(0xFFFF7B7B))
-  val cardEnd = parseColorHex(homePage.catCardBgEnd, cardStart)
-  val cardBorder = parseColorHex(homePage.catCardBorder, Color.White)
+  val cardStart = parseColorHex(homePage.catCardBg, Color.White)
+  val cardEnd = parseColorHex(homePage.catCardBgEnd, Color(0xFFF8F9FA))
+  val cardBorder = parseColorHex(homePage.catCardBorder, Color(0xFFE5E7EB))
   val cardRadius = homePage.catCardRadiusPx.coerceIn(0, 32).dp
-  val iconBoxBg = parseColorHex(homePage.catIconBoxBg, Color.White)
-  val iconBoxBorder = parseColorHex(homePage.catIconBoxBorder, Color.White)
+  val iconBoxBg = parseColorHex(homePage.catIconBoxBg, Color(0xFFFDF2F2))
+  val iconBoxBorder = parseColorHex(homePage.catIconBoxBorder, Color(0xFFF2CFD3))
   val labelBg = parseColorHex(homePage.catLabelBg, Color.White)
-  val textColor = customStyle.textColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.Black) }
-    ?: parseColorHex(homePage.catTextColor, Color.Black)
-  val badgeBg = customStyle.accentColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFF0B0F19)) }
-    ?: parseColorHex(homePage.catBadgeBg, Color(0xFF0B0F19))
+  val textColor = customStyle.textColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFF111827)) }
+    ?: parseColorHex(homePage.catTextColor, Color(0xFF111827))
+  val badgeBg = customStyle.accentColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFF8D0D1D)) }
+    ?: parseColorHex(homePage.catBadgeBg, Color(0xFF8D0D1D))
   val badgeText = parseColorHex(homePage.catBadgeText, Color.White)
-  val activeBorder = parseColorHex(homePage.catActiveBorderColor, Color.Black)
+  val activeBorder = parseColorHex(homePage.catActiveBorderColor, Color(0xFF8D0D1D))
 
   val displayCats = remember(categories, homePage.categoryOrder) {
     val base = categories.filter { it.type != "sub" && it.type != "parent" }.ifEmpty { categories }
@@ -2201,29 +2201,29 @@ private fun StorefrontFooterCard(
 
   val customFooterBg = customStyle.bgColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.White) }
   val fBgStart = customFooterBg ?: parseColorHex(hp.footerBg, Color.White)
-  val fBgEnd = customFooterBg ?: parseColorHex(hp.footerBgEnd, Color(0xFFBAE6FD))
-  val fBorder = customStyle.borderColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.White) }
-    ?: parseColorHex(hp.footerBorderColor, Color.White)
+  val fBgEnd = customFooterBg ?: parseColorHex(hp.footerBgEnd, Color.White)
+  val fBorder = customStyle.borderColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFFE5E7EB)) }
+    ?: parseColorHex(hp.footerBorderColor, Color(0xFFE5E7EB))
   val fBorderW = (if (customStyle.borderWidthPx >= 0) customStyle.borderWidthPx else hp.footerBorderWidthPx).coerceIn(0, 8).dp
   val fRadius = (if (customStyle.radiusPx >= 0) customStyle.radiusPx else hp.footerRadiusPx).coerceIn(0, 36).dp
-  val fText = customStyle.textColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.Black) }
-    ?: parseColorHex(hp.footerTextColor, Color.Black)
-  val fHeading = customStyle.titleColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color.Black) }
-    ?: parseColorHex(hp.footerHeadingColor, Color.Black)
+  val fText = customStyle.textColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFF64748B)) }
+    ?: parseColorHex(hp.footerTextColor, Color(0xFF64748B))
+  val fHeading = customStyle.titleColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, Color(0xFF111827)) }
+    ?: parseColorHex(hp.footerHeadingColor, Color(0xFF111827))
   val fLink = customStyle.accentColor.trim().takeIf { it.isNotBlank() }?.let { parseColorHex(it, RoyalMaroon) }
     ?: parseColorHex(hp.footerLinkColor, RoyalMaroon)
 
-  val tBgStart = parseColorHex(hp.trustCardBg, Color(0xFFF87171))
-  val tBgEnd = parseColorHex(hp.trustCardBgEnd, Color(0xFFEF4444))
-  val tBorder = parseColorHex(hp.trustCardBorder, Color.White)
+  val tBgStart = parseColorHex(hp.trustCardBg, Color(0xFFF8F9FA))
+  val tBgEnd = parseColorHex(hp.trustCardBgEnd, Color(0xFFF8F9FA))
+  val tBorder = parseColorHex(hp.trustCardBorder, Color(0xFFE5E7EB))
   val tBorderW = hp.trustCardBorderWidthPx.coerceIn(0, 4).dp
-  val tText = parseColorHex(hp.trustCardTextColor, Color.Black)
+  val tText = parseColorHex(hp.trustCardTextColor, Color(0xFF111827))
   val tRadius = hp.trustCardRadiusPx.coerceIn(0, 32).dp
 
-  val cBgStart = parseColorHex(hp.copyrightBg, Color(0xFFF87171))
-  val cBgEnd = parseColorHex(hp.copyrightBgEnd, Color(0xFFEF4444))
-  val cBorder = parseColorHex(hp.copyrightBorder, Color.White)
-  val cText = parseColorHex(hp.copyrightTextColor, Color.Black)
+  val cBgStart = parseColorHex(hp.copyrightBg, Color(0xFFF8F9FA))
+  val cBgEnd = parseColorHex(hp.copyrightBgEnd, Color(0xFFF8F9FA))
+  val cBorder = parseColorHex(hp.copyrightBorder, Color(0xFFE5E7EB))
+  val cText = parseColorHex(hp.copyrightTextColor, Color(0xFF64748B))
   val cRadius = hp.copyrightRadiusPx.coerceIn(0, 32).dp
 
   Column(

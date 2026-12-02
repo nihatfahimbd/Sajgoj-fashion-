@@ -61,9 +61,9 @@ import com.example.ui.theme.RoyalMaroon
 import com.example.ui.theme.parseColorHex
 import com.example.util.ProductMediaHelper
 
-private val BrandOfferOrange = Color(0xFFF85606)
+private val BrandOfferOrange = Color(0xFF8D0D1D)
 private val CleanCardBorder = Color(0xFFE5E7EB)
-private val CleanTitleInk = Color(0xFF1F2937)
+private val CleanTitleInk = Color(0xFF111827)
 private val MutedRegularSlate = Color(0xFF64748B)
 
 @Composable

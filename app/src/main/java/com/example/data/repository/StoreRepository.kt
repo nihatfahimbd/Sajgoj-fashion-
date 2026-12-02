@@ -2588,9 +2588,272 @@ class StoreRepository(private val context: Context) {
       } else {
         defOffer
       }
-      val pageConfig = com.example.data.model.PageConfigJson.fromJsonObject(o.optJSONObject("pageConfig"))
+      val rawPageConfig = com.example.data.model.PageConfigJson.fromJsonObject(o.optJSONObject("pageConfig"))
       val sizeChartLibrary = com.example.data.model.ProductSizeChartHelper.libraryFromJsonObject(o.optJSONObject("sizeChartLibrary"))
-      StoreConfig(
+      val prevThemeVer = o.optInt("designThemeVersion", 0)
+      var finalDesign = design
+      var finalShipping = shippingInfo
+      var finalPageConfig = rawPageConfig
+      if (prevThemeVer < 2) {
+        val legacyHexSet = setOf(
+          "#c7d2fe", "#f5d0fe", "#bae6fd", "#e0f2fe", "#0f294a", "#1e3a8a",
+          "#fb7185", "#e11d48", "#f85606", "#f97316", "#fca5a5", "#f87171",
+          "#ff7b7b", "#ef4444", "#dc2626", "#d97706", "#0284c7", "#f0f9ff",
+          "#1e1b4b", "#fffaf5", "#fffbf7", "#f6eee4", "#fff3e4", "#f3e2d0",
+          "#fff8f0", "#fffdfa", "#fffbeb", "#fcd34d", "#fecdd3", "#fecaca",
+          "#fef2f2", "#0b0f19", "#1e293b", "#7a1c2b", "#5a1220", "#661828",
+          "#b8956a", "#d4a574", "#ffdcc0", "#fde68a", "#78350f", "#2c1810",
+          "#e2d2c0", "#f4f6f9", "#e5c158", "#d4af37", "#2a120e", "#0f172a",
+          "#e2e8f0", "#f8fafc", "#cbd5e1", "#1f2937", "#374151", "#4b5563",
+          "#f59e0b", "#000000"
+        )
+        fun upHex(cur: String, def: String): String =
+          if (cur.trim().lowercase() in legacyHexSet) def else cur
+
+        finalDesign = design.copy(
+          pageBgStart = upHex(design.pageBgStart, defDesign.pageBgStart),
+          pageBgEnd = upHex(design.pageBgEnd, defDesign.pageBgEnd),
+          blockBgColor = upHex(design.blockBgColor, defDesign.blockBgColor),
+          blockBorderColor = upHex(design.blockBorderColor, defDesign.blockBorderColor),
+          blockTitleBg = upHex(design.blockTitleBg, defDesign.blockTitleBg),
+          blockTitleText = upHex(design.blockTitleText, defDesign.blockTitleText),
+          seeMoreBg = upHex(design.seeMoreBg, defDesign.seeMoreBg),
+          seeMoreText = upHex(design.seeMoreText, defDesign.seeMoreText),
+          reelsCaptionBg = upHex(design.reelsCaptionBg, defDesign.reelsCaptionBg),
+          reelsCaptionText = upHex(design.reelsCaptionText, defDesign.reelsCaptionText),
+          cardBodyBg = upHex(design.cardBodyBg, defDesign.cardBodyBg),
+          cardBodyBgEnd = upHex(design.cardBodyBgEnd, defDesign.cardBodyBgEnd),
+          cardBorderColor = upHex(design.cardBorderColor, defDesign.cardBorderColor),
+          cardTitleBg = upHex(design.cardTitleBg, defDesign.cardTitleBg),
+          cardTitleBgEnd = upHex(design.cardTitleBgEnd, defDesign.cardTitleBgEnd),
+          cardTitleText = upHex(design.cardTitleText, defDesign.cardTitleText),
+          cardPriceBg = upHex(design.cardPriceBg, defDesign.cardPriceBg),
+          cardPriceBorder = upHex(design.cardPriceBorder, defDesign.cardPriceBorder),
+          cardRegularPriceColor = upHex(design.cardRegularPriceColor, defDesign.cardRegularPriceColor),
+          cardOfferPriceColor = upHex(design.cardOfferPriceColor, defDesign.cardOfferPriceColor),
+          cardBtnBg = upHex(design.cardBtnBg, defDesign.cardBtnBg),
+          cardBtnBgEnd = upHex(design.cardBtnBgEnd, defDesign.cardBtnBgEnd),
+          cardBtnText = upHex(design.cardBtnText, defDesign.cardBtnText),
+          cardWishlistCircleBg = upHex(design.cardWishlistCircleBg, defDesign.cardWishlistCircleBg),
+          cardWishlistActiveBg = upHex(design.cardWishlistActiveBg, defDesign.cardWishlistActiveBg),
+          announcementBg = upHex(design.announcementBg, defDesign.announcementBg),
+          announcementTextColor = upHex(design.announcementTextColor, defDesign.announcementTextColor),
+          headerBg = upHex(design.headerBg, defDesign.headerBg),
+          headerTextColor = upHex(design.headerTextColor, defDesign.headerTextColor),
+          cartBg = upHex(design.cartBg, defDesign.cartBg),
+          cartTextColor = upHex(design.cartTextColor, defDesign.cartTextColor),
+          cartBadgeBg = upHex(design.cartBadgeBg, defDesign.cartBadgeBg),
+          cartBadgeText = upHex(design.cartBadgeText, defDesign.cartBadgeText),
+          wishlistBg = upHex(design.wishlistBg, defDesign.wishlistBg),
+          wishlistTextColor = upHex(design.wishlistTextColor, defDesign.wishlistTextColor)
+        )
+        finalShipping = shippingInfo.copy(
+          sectionBgColor = upHex(shippingInfo.sectionBgColor, defShip.sectionBgColor),
+          blockBgColor = upHex(shippingInfo.blockBgColor, defShip.blockBgColor),
+          borderColor = upHex(shippingInfo.borderColor, defShip.borderColor),
+          textColor = upHex(shippingInfo.textColor, defShip.textColor),
+          buttonBgColor = upHex(shippingInfo.buttonBgColor, defShip.buttonBgColor),
+          buttonTextColor = upHex(shippingInfo.buttonTextColor, defShip.buttonTextColor)
+        )
+        val dp = rawPageConfig.detailPage
+        val defDp = com.example.data.model.DetailPageConfig()
+        val ap = rawPageConfig.addProductPage
+        val defAp = com.example.data.model.AddProductPageConfig()
+        val hp = rawPageConfig.homePage
+        val defHp = com.example.data.model.HomePageConfig()
+        val pp = rawPageConfig.profilePage
+        val defPp = com.example.data.model.ProfilePageConfig()
+        finalPageConfig = rawPageConfig.copy(
+          detailPage = dp.copy(
+            modalBgColor = upHex(dp.modalBgColor, defDp.modalBgColor),
+            headerBgColor = upHex(dp.headerBgColor, defDp.headerBgColor),
+            headerTextColor = upHex(dp.headerTextColor, defDp.headerTextColor),
+            skuTextColor = upHex(dp.skuTextColor, defDp.skuTextColor),
+            priceColor = upHex(dp.priceColor, defDp.priceColor),
+            regularPriceColor = upHex(dp.regularPriceColor, defDp.regularPriceColor),
+            stockOutColor = upHex(dp.stockOutColor, defDp.stockOutColor),
+            descBlockBg = upHex(dp.descBlockBg, defDp.descBlockBg),
+            descBlockBorder = upHex(dp.descBlockBorder, defDp.descBlockBorder),
+            descHeadingColor = upHex(dp.descHeadingColor, defDp.descHeadingColor),
+            descTextColor = upHex(dp.descTextColor, defDp.descTextColor),
+            variantBlockBg = upHex(dp.variantBlockBg, defDp.variantBlockBg),
+            variantBlockBorder = upHex(dp.variantBlockBorder, defDp.variantBlockBorder),
+            variantLabelColor = upHex(dp.variantLabelColor, defDp.variantLabelColor),
+            variantChipBg = upHex(dp.variantChipBg, defDp.variantChipBg),
+            variantChipText = upHex(dp.variantChipText, defDp.variantChipText),
+            variantChipBorder = upHex(dp.variantChipBorder, defDp.variantChipBorder),
+            variantActiveBg = upHex(dp.variantActiveBg, defDp.variantActiveBg),
+            variantActiveText = upHex(dp.variantActiveText, defDp.variantActiveText),
+            variantSizeActiveBg = upHex(dp.variantSizeActiveBg, defDp.variantSizeActiveBg),
+            tableHeaderBg = upHex(dp.tableHeaderBg, defDp.tableHeaderBg),
+            tableHeaderText = upHex(dp.tableHeaderText, defDp.tableHeaderText),
+            tableBgColor = upHex(dp.tableBgColor, defDp.tableBgColor),
+            tableAltRowBg = upHex(dp.tableAltRowBg, defDp.tableAltRowBg),
+            tableTextColor = upHex(dp.tableTextColor, defDp.tableTextColor),
+            tableBorderColor = upHex(dp.tableBorderColor, defDp.tableBorderColor),
+            qtyBlockBg = upHex(dp.qtyBlockBg, defDp.qtyBlockBg),
+            qtyBlockBorder = upHex(dp.qtyBlockBorder, defDp.qtyBlockBorder),
+            qtyBtnBg = upHex(dp.qtyBtnBg, defDp.qtyBtnBg),
+            qtyBtnText = upHex(dp.qtyBtnText, defDp.qtyBtnText),
+            wishlistBtnBg = upHex(dp.wishlistBtnBg, defDp.wishlistBtnBg),
+            wishlistBtnText = upHex(dp.wishlistBtnText, defDp.wishlistBtnText),
+            wishlistBtnBorder = upHex(dp.wishlistBtnBorder, defDp.wishlistBtnBorder),
+            sizeGuideBtnBg = upHex(dp.sizeGuideBtnBg, defDp.sizeGuideBtnBg),
+            sizeGuideBtnText = upHex(dp.sizeGuideBtnText, defDp.sizeGuideBtnText),
+            sizeGuideBtnBorder = upHex(dp.sizeGuideBtnBorder, defDp.sizeGuideBtnBorder),
+            qrBtnBg = upHex(dp.qrBtnBg, defDp.qrBtnBg),
+            qrBtnText = upHex(dp.qrBtnText, defDp.qrBtnText),
+            qrBtnBorder = upHex(dp.qrBtnBorder, defDp.qrBtnBorder),
+            addToCartBtnBg = upHex(dp.addToCartBtnBg, defDp.addToCartBtnBg),
+            addToCartBtnBgEnd = upHex(dp.addToCartBtnBgEnd, defDp.addToCartBtnBgEnd),
+            addToCartBtnText = upHex(dp.addToCartBtnText, defDp.addToCartBtnText),
+            reviewSectionBg = upHex(dp.reviewSectionBg, defDp.reviewSectionBg),
+            reviewSectionBorder = upHex(dp.reviewSectionBorder, defDp.reviewSectionBorder),
+            reviewCardBg = upHex(dp.reviewCardBg, defDp.reviewCardBg),
+            reviewCardBorder = upHex(dp.reviewCardBorder, defDp.reviewCardBorder),
+            reviewHeadingColor = upHex(dp.reviewHeadingColor, defDp.reviewHeadingColor),
+            reviewTextColor = upHex(dp.reviewTextColor, defDp.reviewTextColor),
+            reviewBtnBg = upHex(dp.reviewBtnBg, defDp.reviewBtnBg),
+            reviewBtnText = upHex(dp.reviewBtnText, defDp.reviewBtnText),
+            reviewBtnBorder = upHex(dp.reviewBtnBorder, defDp.reviewBtnBorder)
+          ),
+          addProductPage = ap.copy(
+            pageBgColor = upHex(ap.pageBgColor, defAp.pageBgColor),
+            topBarBgColor = upHex(ap.topBarBgColor, defAp.topBarBgColor),
+            topBarTextColor = upHex(ap.topBarTextColor, defAp.topBarTextColor),
+            blockBgColor = upHex(ap.blockBgColor, defAp.blockBgColor),
+            blockBorderColor = upHex(ap.blockBorderColor, defAp.blockBorderColor),
+            accentColor = upHex(ap.accentColor, defAp.accentColor),
+            labelTextColor = upHex(ap.labelTextColor, defAp.labelTextColor),
+            subTextColor = upHex(ap.subTextColor, defAp.subTextColor),
+            inputBgColor = upHex(ap.inputBgColor, defAp.inputBgColor),
+            inputBorderColor = upHex(ap.inputBorderColor, defAp.inputBorderColor),
+            inputTextColor = upHex(ap.inputTextColor, defAp.inputTextColor),
+            tableHeaderBg = upHex(ap.tableHeaderBg, defAp.tableHeaderBg),
+            tableHeaderText = upHex(ap.tableHeaderText, defAp.tableHeaderText),
+            tableBgColor = upHex(ap.tableBgColor, defAp.tableBgColor),
+            tableTextColor = upHex(ap.tableTextColor, defAp.tableTextColor),
+            tableBorderColor = upHex(ap.tableBorderColor, defAp.tableBorderColor),
+            publishBtnBg = upHex(ap.publishBtnBg, defAp.publishBtnBg),
+            publishBtnText = upHex(ap.publishBtnText, defAp.publishBtnText),
+            draftBtnBg = upHex(ap.draftBtnBg, defAp.draftBtnBg),
+            draftBtnText = upHex(ap.draftBtnText, defAp.draftBtnText),
+            draftBtnBorder = upHex(ap.draftBtnBorder, defAp.draftBtnBorder)
+          ),
+          homePage = hp.copy(
+            loginBtnBg = upHex(hp.loginBtnBg, defHp.loginBtnBg),
+            loginBtnBgEnd = upHex(hp.loginBtnBgEnd, defHp.loginBtnBgEnd),
+            loginBtnText = upHex(hp.loginBtnText, defHp.loginBtnText),
+            loginBtnBorder = upHex(hp.loginBtnBorder, defHp.loginBtnBorder),
+            headerUserTextColor = upHex(hp.headerUserTextColor, defHp.headerUserTextColor),
+            headerLogoutIconColor = upHex(hp.headerLogoutIconColor, defHp.headerLogoutIconColor),
+            headerWishlistIconColor = upHex(hp.headerWishlistIconColor, defHp.headerWishlistIconColor),
+            headerWishlistCountColor = upHex(hp.headerWishlistCountColor, defHp.headerWishlistCountColor),
+            headerCartIconColor = upHex(hp.headerCartIconColor, defHp.headerCartIconColor),
+            headerCartCountColor = upHex(hp.headerCartCountColor, defHp.headerCartCountColor),
+            searchCatBtnBg = upHex(hp.searchCatBtnBg, defHp.searchCatBtnBg),
+            searchCatBtnBgEnd = upHex(hp.searchCatBtnBgEnd, defHp.searchCatBtnBgEnd),
+            searchCatBtnText = upHex(hp.searchCatBtnText, defHp.searchCatBtnText),
+            searchCatBtnBorder = upHex(hp.searchCatBtnBorder, defHp.searchCatBtnBorder),
+            searchHomeBtnBg = upHex(hp.searchHomeBtnBg, defHp.searchHomeBtnBg),
+            searchHomeBtnBgEnd = upHex(hp.searchHomeBtnBgEnd, defHp.searchHomeBtnBgEnd),
+            searchHomeBtnText = upHex(hp.searchHomeBtnText, defHp.searchHomeBtnText),
+            searchHomeBtnBorder = upHex(hp.searchHomeBtnBorder, defHp.searchHomeBtnBorder),
+            searchInputBg = upHex(hp.searchInputBg, defHp.searchInputBg),
+            searchInputText = upHex(hp.searchInputText, defHp.searchInputText),
+            searchInputBorder = upHex(hp.searchInputBorder, defHp.searchInputBorder),
+            searchToolBtnBg = upHex(hp.searchToolBtnBg, defHp.searchToolBtnBg),
+            searchToolBtnText = upHex(hp.searchToolBtnText, defHp.searchToolBtnText),
+            searchToolBtnBorder = upHex(hp.searchToolBtnBorder, defHp.searchToolBtnBorder),
+            searchScanBtnBg = upHex(hp.searchScanBtnBg, defHp.searchScanBtnBg),
+            searchScanBtnBgEnd = upHex(hp.searchScanBtnBgEnd, defHp.searchScanBtnBgEnd),
+            searchScanBtnText = upHex(hp.searchScanBtnText, defHp.searchScanBtnText),
+            searchScanBtnBorder = upHex(hp.searchScanBtnBorder, defHp.searchScanBtnBorder),
+            voucherBlockBg = upHex(hp.voucherBlockBg, defHp.voucherBlockBg),
+            voucherBlockBgEnd = upHex(hp.voucherBlockBgEnd, defHp.voucherBlockBgEnd),
+            voucherBlockBorder = upHex(hp.voucherBlockBorder, defHp.voucherBlockBorder),
+            voucherTitleColor = upHex(hp.voucherTitleColor, defHp.voucherTitleColor),
+            voucherMoreColor = upHex(hp.voucherMoreColor, defHp.voucherMoreColor),
+            voucherTagBg = upHex(hp.voucherTagBg, defHp.voucherTagBg),
+            voucherTagBorder = upHex(hp.voucherTagBorder, defHp.voucherTagBorder),
+            voucherInnerBg = upHex(hp.voucherInnerBg, defHp.voucherInnerBg),
+            voucherInnerBorder = upHex(hp.voucherInnerBorder, defHp.voucherInnerBorder),
+            voucherAmountColor = upHex(hp.voucherAmountColor, defHp.voucherAmountColor),
+            voucherSubColor = upHex(hp.voucherSubColor, defHp.voucherSubColor),
+            voucherCtaBg = upHex(hp.voucherCtaBg, defHp.voucherCtaBg),
+            voucherCtaBgEnd = upHex(hp.voucherCtaBgEnd, defHp.voucherCtaBgEnd),
+            voucherCtaBorder = upHex(hp.voucherCtaBorder, defHp.voucherCtaBorder),
+            catSliderBlockBg = upHex(hp.catSliderBlockBg, defHp.catSliderBlockBg),
+            catSliderBlockBgEnd = upHex(hp.catSliderBlockBgEnd, defHp.catSliderBlockBgEnd),
+            catSliderBlockBorder = upHex(hp.catSliderBlockBorder, defHp.catSliderBlockBorder),
+            catCardBg = upHex(hp.catCardBg, defHp.catCardBg),
+            catCardBgEnd = upHex(hp.catCardBgEnd, defHp.catCardBgEnd),
+            catCardBorder = upHex(hp.catCardBorder, defHp.catCardBorder),
+            catIconBoxBg = upHex(hp.catIconBoxBg, defHp.catIconBoxBg),
+            catIconBoxBorder = upHex(hp.catIconBoxBorder, defHp.catIconBoxBorder),
+            catLabelBg = upHex(hp.catLabelBg, defHp.catLabelBg),
+            catTextColor = upHex(hp.catTextColor, defHp.catTextColor),
+            catBadgeBg = upHex(hp.catBadgeBg, defHp.catBadgeBg),
+            catActiveBorderColor = upHex(hp.catActiveBorderColor, defHp.catActiveBorderColor),
+            footerBg = upHex(hp.footerBg, defHp.footerBg),
+            footerBgEnd = upHex(hp.footerBgEnd, defHp.footerBgEnd),
+            footerBorderColor = upHex(hp.footerBorderColor, defHp.footerBorderColor),
+            footerTextColor = upHex(hp.footerTextColor, defHp.footerTextColor),
+            footerHeadingColor = upHex(hp.footerHeadingColor, defHp.footerHeadingColor),
+            footerLinkColor = upHex(hp.footerLinkColor, defHp.footerLinkColor),
+            trustCardBg = upHex(hp.trustCardBg, defHp.trustCardBg),
+            trustCardBgEnd = upHex(hp.trustCardBgEnd, defHp.trustCardBgEnd),
+            trustCardBorder = upHex(hp.trustCardBorder, defHp.trustCardBorder),
+            trustCardTextColor = upHex(hp.trustCardTextColor, defHp.trustCardTextColor),
+            copyrightBg = upHex(hp.copyrightBg, defHp.copyrightBg),
+            copyrightBgEnd = upHex(hp.copyrightBgEnd, defHp.copyrightBgEnd),
+            copyrightBorder = upHex(hp.copyrightBorder, defHp.copyrightBorder),
+            copyrightTextColor = upHex(hp.copyrightTextColor, defHp.copyrightTextColor),
+            bottomNavBg = upHex(hp.bottomNavBg, defHp.bottomNavBg),
+            bottomNavBorderColor = upHex(hp.bottomNavBorderColor, defHp.bottomNavBorderColor),
+            bottomNavActiveColor = upHex(hp.bottomNavActiveColor, defHp.bottomNavActiveColor),
+            bottomNavInactiveColor = upHex(hp.bottomNavInactiveColor, defHp.bottomNavInactiveColor),
+            bottomNavBadgeBg = upHex(hp.bottomNavBadgeBg, defHp.bottomNavBadgeBg),
+            footerPageBg = upHex(hp.footerPageBg, defHp.footerPageBg),
+            footerPageCardBg = upHex(hp.footerPageCardBg, defHp.footerPageCardBg),
+            footerPageBorderColor = upHex(hp.footerPageBorderColor, defHp.footerPageBorderColor),
+            footerPageHeadingColor = upHex(hp.footerPageHeadingColor, defHp.footerPageHeadingColor),
+            footerPageTextColor = upHex(hp.footerPageTextColor, defHp.footerPageTextColor),
+            footerPageBtnBg = upHex(hp.footerPageBtnBg, defHp.footerPageBtnBg)
+          ),
+          profilePage = pp.copy(
+            pageBgColor = upHex(pp.pageBgColor, defPp.pageBgColor),
+            heroBgStart = upHex(pp.heroBgStart, defPp.heroBgStart),
+            heroBgEnd = upHex(pp.heroBgEnd, defPp.heroBgEnd),
+            heroBorderColor = upHex(pp.heroBorderColor, defPp.heroBorderColor),
+            heroTextColor = upHex(pp.heroTextColor, defPp.heroTextColor),
+            heroSubTextColor = upHex(pp.heroSubTextColor, defPp.heroSubTextColor),
+            kpiCardBg = upHex(pp.kpiCardBg, defPp.kpiCardBg),
+            kpiCardBorder = upHex(pp.kpiCardBorder, defPp.kpiCardBorder),
+            kpiLabelColor = upHex(pp.kpiLabelColor, defPp.kpiLabelColor),
+            kpiValueColor = upHex(pp.kpiValueColor, defPp.kpiValueColor),
+            cardBgColor = upHex(pp.cardBgColor, defPp.cardBgColor),
+            cardInnerBgColor = upHex(pp.cardInnerBgColor, defPp.cardInnerBgColor),
+            cardBorderColor = upHex(pp.cardBorderColor, defPp.cardBorderColor),
+            headingColor = upHex(pp.headingColor, defPp.headingColor),
+            bodyTextColor = upHex(pp.bodyTextColor, defPp.bodyTextColor),
+            accentColor = upHex(pp.accentColor, defPp.accentColor),
+            primaryBtnBg = upHex(pp.primaryBtnBg, defPp.primaryBtnBg),
+            primaryBtnText = upHex(pp.primaryBtnText, defPp.primaryBtnText),
+            secondaryBtnBg = upHex(pp.secondaryBtnBg, defPp.secondaryBtnBg),
+            secondaryBtnText = upHex(pp.secondaryBtnText, defPp.secondaryBtnText),
+            secondaryBtnBorder = upHex(pp.secondaryBtnBorder, defPp.secondaryBtnBorder),
+            tabActiveBg = upHex(pp.tabActiveBg, defPp.tabActiveBg),
+            tabActiveText = upHex(pp.tabActiveText, defPp.tabActiveText),
+            tabInactiveBg = upHex(pp.tabInactiveBg, defPp.tabInactiveBg),
+            tabInactiveText = upHex(pp.tabInactiveText, defPp.tabInactiveText),
+            announcementBg = upHex(pp.announcementBg, defPp.announcementBg),
+            announcementTextColor = upHex(pp.announcementTextColor, defPp.announcementTextColor),
+            announcementBorderColor = upHex(pp.announcementBorderColor, defPp.announcementBorderColor)
+          )
+        )
+      }
+      val loadedConfig = StoreConfig(
         storeName = o.optString("storeName", defCfg.storeName),
         tagline = o.optString("tagline", defCfg.tagline),
         announcementText = o.optString("announcementText", defCfg.announcementText),
@@ -2612,13 +2875,18 @@ class StoreRepository(private val context: Context) {
         smsGatewayDeviceEnabled = o.optBoolean("smsGatewayDeviceEnabled", defCfg.smsGatewayDeviceEnabled),
         smsAutoSendOnOrderStatus = o.optBoolean("smsAutoSendOnOrderStatus", defCfg.smsAutoSendOnOrderStatus),
         smsDelaySeconds = o.optInt("smsDelaySeconds", defCfg.smsDelaySeconds).coerceIn(2, 15),
-        design = design,
-        shippingInfo = shippingInfo,
+        design = finalDesign,
+        shippingInfo = finalShipping,
         b2g1 = b2g1,
         offerPage = offerPage,
-        pageConfig = pageConfig,
-        sizeChartLibrary = sizeChartLibrary
+        pageConfig = finalPageConfig,
+        sizeChartLibrary = sizeChartLibrary,
+        designThemeVersion = 2
       )
+      if (prevThemeVer < 2) {
+        saveStoreConfigToPrefs(loadedConfig)
+      }
+      loadedConfig
     } catch (_: Exception) {
       StoreConfig()
     }
@@ -2771,6 +3039,7 @@ class StoreRepository(private val context: Context) {
       put("offerPage", offerPageObj)
       put("pageConfig", com.example.data.model.PageConfigJson.toJsonObject(config.pageConfig))
       put("sizeChartLibrary", com.example.data.model.ProductSizeChartHelper.libraryToJsonObject(config.sizeChartLibrary))
+      put("designThemeVersion", config.designThemeVersion)
     }
     prefs.edit().putString("sajgoj_store_config", root.toString()).apply()
   }

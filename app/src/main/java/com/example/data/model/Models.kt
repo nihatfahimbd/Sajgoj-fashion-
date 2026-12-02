@@ -436,16 +436,16 @@ data class BannerItem(
 
 data class StoreDesignConfig(
   val useCustomPageBg: Boolean = false,
-  val pageBgStart: String = "#FFFBF7",
-  val pageBgEnd: String = "#F6EEE4",
+  val pageBgStart: String = "#F8F9FA",
+  val pageBgEnd: String = "#F8F9FA",
   val useCustomBlockBg: Boolean = false,
   val blockBgColor: String = "#FFFFFF",
-  val blockBorderColor: String = "#E5C158",
-  val blockTitleBg: String = "#0F294A",
+  val blockBorderColor: String = "#E5E7EB",
+  val blockTitleBg: String = "#8D0D1D",
   val blockTitleText: String = "#FFFFFF",
-  val seeMoreBg: String = "#0F294A",
+  val seeMoreBg: String = "#8D0D1D",
   val seeMoreText: String = "#FFFFFF",
-  val reelsCaptionBg: String = "#DC2626",
+  val reelsCaptionBg: String = "#8D0D1D",
   val reelsCaptionText: String = "#FFFFFF",
   val reelsCaptionLabel: String = "পন্যের ভিডিও দেখে অর্ডার করুন",
   val cardBodyBg: String = "#FFFFFF",
@@ -453,31 +453,31 @@ data class StoreDesignConfig(
   val cardBorderColor: String = "#E5E7EB",
   val cardTitleBg: String = "#FFFFFF",
   val cardTitleBgEnd: String = "#FFFFFF",
-  val cardTitleText: String = "#1F2937",
+  val cardTitleText: String = "#111827",
   val cardPriceBg: String = "#FFFFFF",
-  val cardPriceBorder: String = "#FFFFFF",
+  val cardPriceBorder: String = "#E5E7EB",
   val cardRegularPriceColor: String = "#64748B",
-  val cardOfferPriceColor: String = "#F85606",
+  val cardOfferPriceColor: String = "#8D0D1D",
   val cardPriceDiscountStyle: String = "auto", // "auto", "percent", "crossed"
   val cardBtnStyle: String = "pill", // "pill", "rounded", "square", "outline"
-  val cardBtnBg: String = "#FB7185",
-  val cardBtnBgEnd: String = "#E11D48",
+  val cardBtnBg: String = "#8D0D1D",
+  val cardBtnBgEnd: String = "#730916",
   val cardBtnText: String = "#FFFFFF",
   val cardActionLabel: String = "পন্যটি দেখুন",
   val cardWishlistCircleBg: String = "#FFFFFF",
-  val cardWishlistActiveBg: String = "#E11D48",
+  val cardWishlistActiveBg: String = "#8D0D1D",
   val cardWishlistIcon: String = "❤️",
   val useCustomHeaderColors: Boolean = false,
-  val announcementBg: String = "#7A1C2B",
-  val announcementTextColor: String = "#FFFBF7",
+  val announcementBg: String = "#8D0D1D",
+  val announcementTextColor: String = "#FFFFFF",
   val headerBg: String = "#FFFFFF",
-  val headerTextColor: String = "#7A1C2B",
-  val cartBg: String = "#7A1C2B",
-  val cartTextColor: String = "#FFFFFF",
-  val cartBadgeBg: String = "#D4AF37",
-  val cartBadgeText: String = "#2A120E",
-  val wishlistBg: String = "#FCA5A5",
-  val wishlistTextColor: String = "#000000"
+  val headerTextColor: String = "#111827",
+  val cartBg: String = "#FFFFFF",
+  val cartTextColor: String = "#111827",
+  val cartBadgeBg: String = "#8D0D1D",
+  val cartBadgeText: String = "#FFFFFF",
+  val wishlistBg: String = "#FDF2F2",
+  val wishlistTextColor: String = "#8D0D1D"
 )
 
 data class ShippingOptionItem(
@@ -498,11 +498,11 @@ data class ShippingInfoConfig(
   val sectionTitle: String = "Delivery Type & Shipping Info",
   val chandpurExpressNotice: String = "⚡ Express Delivery শুধুমাত্র চাঁদপুর জেলার জন্য প্রযোজ্য",
   val chandpurStandardFee: Int = 60,
-  val sectionBgColor: String = "#F0F9FF",
+  val sectionBgColor: String = "#F8F9FA",
   val blockBgColor: String = "#FFFFFF",
-  val borderColor: String = "#0284C7",
-  val textColor: String = "#0F172A",
-  val buttonBgColor: String = "#0284C7",
+  val borderColor: String = "#E5E7EB",
+  val textColor: String = "#111827",
+  val buttonBgColor: String = "#8D0D1D",
   val buttonTextColor: String = "#FFFFFF",
   val options: List<ShippingOptionItem> = defaultShippingOptions()
 )
@@ -589,7 +589,8 @@ data class StoreConfig(
   val b2g1: B2G1Config = B2G1Config(),
   val offerPage: OfferPageConfig = OfferPageConfig(),
   val pageConfig: PageConfiguration = PageConfiguration(),
-  val sizeChartLibrary: SizeChartLibraryConfig = SizeChartLibraryConfig()
+  val sizeChartLibrary: SizeChartLibraryConfig = SizeChartLibraryConfig(),
+  val designThemeVersion: Int = 2
 )
 
 data class CourierConfig(

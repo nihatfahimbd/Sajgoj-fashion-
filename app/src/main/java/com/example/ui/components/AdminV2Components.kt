@@ -100,17 +100,29 @@ fun AdminV2SidebarContent(
   onLogout: () -> Unit,
   modifier: Modifier = Modifier
 ) {
-  val overviewTabs = listOf(AdminTab.DASHBOARD, AdminTab.HOME_PAGE_SETTING, AdminTab.PAGE_CONFIG)
-  val managementTabs = listOf(
+  val overviewTabs = listOf(AdminTab.DASHBOARD)
+  val catalogSalesTabs = listOf(
     AdminTab.PRODUCTS,
-    AdminTab.ORDERS,
+    AdminTab.ORDERS
+  )
+  val customerMarketingTabs = listOf(
     AdminTab.USER_MANAGEMENT,
-    AdminTab.QA,
     AdminTab.SUPPORT_CHAT,
-    AdminTab.SHIPPING_INFO,
+    AdminTab.QA,
     AdminTab.MARKETING,
-    AdminTab.SMS_GATEWAY,
+    AdminTab.SMS_GATEWAY
+  )
+  val designSystemTabs = listOf(
+    AdminTab.HOME_PAGE_SETTING,
+    AdminTab.PAGE_CONFIG,
+    AdminTab.SHIPPING_INFO,
     AdminTab.SETTINGS
+  )
+  val sidebarSections = listOf(
+    "OVERVIEW" to overviewTabs,
+    "CATALOG & ORDERS" to catalogSalesTabs,
+    "CUSTOMERS & MARKETING" to customerMarketingTabs,
+    "DESIGN & SYSTEM" to designSystemTabs
   )
 
   Column(
@@ -172,50 +184,34 @@ fun AdminV2SidebarContent(
         .padding(horizontal = 12.dp, vertical = 12.dp),
       verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-      Text(
-        text = "OVERVIEW",
-        fontSize = 10.sp,
-        fontWeight = FontWeight.ExtraBold,
-        color = AdminInkMuted,
-        letterSpacing = 1.sp,
-        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-      )
-
-      overviewTabs.forEach { tab ->
-        AdminV2SidebarNavItem(
-          tab = tab,
-          selected = currentTab == tab,
-          badgeCount = null,
-          onClick = { onSelectTab(tab) }
-        )
-      }
-
-      Spacer(modifier = Modifier.height(10.dp))
-
-      Text(
-        text = "MANAGEMENT",
-        fontSize = 10.sp,
-        fontWeight = FontWeight.ExtraBold,
-        color = AdminInkMuted,
-        letterSpacing = 1.sp,
-        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-      )
-
-      managementTabs.forEach { tab ->
-        val badge = when (tab) {
-          AdminTab.ORDERS -> if (pendingOrdersCount > 0) pendingOrdersCount else null
-          AdminTab.USER_MANAGEMENT -> if (managedUsersCount > 0) managedUsersCount else null
-          AdminTab.QA -> if (pendingQaCount > 0) pendingQaCount else null
-          AdminTab.SUPPORT_CHAT -> if (unreadSupportCount > 0) unreadSupportCount else null
-          AdminTab.PRODUCTS -> productsCount
-          else -> null
+      sidebarSections.forEachIndexed { secIdx, (sectionTitle, tabs) ->
+        if (secIdx > 0) {
+          Spacer(modifier = Modifier.height(8.dp))
         }
-        AdminV2SidebarNavItem(
-          tab = tab,
-          selected = currentTab == tab,
-          badgeCount = badge,
-          onClick = { onSelectTab(tab) }
+        Text(
+          text = sectionTitle,
+          fontSize = 10.sp,
+          fontWeight = FontWeight.ExtraBold,
+          color = AdminInkMuted,
+          letterSpacing = 1.sp,
+          modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
+        tabs.forEach { tab ->
+          val badge = when (tab) {
+            AdminTab.ORDERS -> if (pendingOrdersCount > 0) pendingOrdersCount else null
+            AdminTab.USER_MANAGEMENT -> if (managedUsersCount > 0) managedUsersCount else null
+            AdminTab.QA -> if (pendingQaCount > 0) pendingQaCount else null
+            AdminTab.SUPPORT_CHAT -> if (unreadSupportCount > 0) unreadSupportCount else null
+            AdminTab.PRODUCTS -> productsCount
+            else -> null
+          }
+          AdminV2SidebarNavItem(
+            tab = tab,
+            selected = currentTab == tab,
+            badgeCount = badge,
+            onClick = { onSelectTab(tab) }
+          )
+        }
       }
     }
 
