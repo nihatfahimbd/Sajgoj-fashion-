@@ -2606,7 +2606,8 @@
           reviewsTitle: "গ্রাহক রিভিউ ও রেটিং (Customer Reviews)",
           writeReviewBtnLabel: "একটি রিভিউ লিখুন",
           sectionOrder: ["price", "offers", "description", "specs_table", "variants", "quantity", "actions", "reviews"],
-          hiddenSections: []
+          hiddenSections: [],
+          attributesBlockMigratedV1: true
         },
         addProductPage: {
           pageBgColor: "#f8f9fa",
@@ -3076,43 +3077,70 @@
       const defPg = initialStoreConfig.pageConfig;
       const bPg = b.pageConfig || {};
       const rPg = r.pageConfig || {};
-      const mergedPageConfig = {
-        detailPage: {
+      const mergedPageConfig = (() => {
+        const rawOrder = Array.isArray(rPg.detailPage?.sectionOrder) && rPg.detailPage.sectionOrder.length > 0
+          ? [...rPg.detailPage.sectionOrder]
+          : (Array.isArray(bPg.detailPage?.sectionOrder) && bPg.detailPage.sectionOrder.length > 0
+            ? [...bPg.detailPage.sectionOrder]
+            : [...defPg.detailPage.sectionOrder]);
+        if (!rawOrder.includes("specs_table")) {
+          const descIdx = rawOrder.indexOf("description");
+          const varIdx = rawOrder.indexOf("variants");
+          if (descIdx !== -1) rawOrder.splice(descIdx + 1, 0, "specs_table");
+          else if (varIdx !== -1) rawOrder.splice(varIdx, 0, "specs_table");
+          else rawOrder.push("specs_table");
+        }
+        let mergedHidden = Array.isArray(rPg.detailPage?.hiddenSections)
+          ? [...rPg.detailPage.hiddenSections]
+          : (Array.isArray(bPg.detailPage?.hiddenSections) ? [...bPg.detailPage.hiddenSections] : [...defPg.detailPage.hiddenSections]);
+        const mergedDetail = {
           ...defPg.detailPage,
           ...(bPg.detailPage || {}),
           ...(rPg.detailPage || {}),
-          sectionOrder: Array.isArray(rPg.detailPage?.sectionOrder) && rPg.detailPage.sectionOrder.length > 0
-            ? rPg.detailPage.sectionOrder
-            : (Array.isArray(bPg.detailPage?.sectionOrder) && bPg.detailPage.sectionOrder.length > 0 ? bPg.detailPage.sectionOrder : defPg.detailPage.sectionOrder),
-          hiddenSections: Array.isArray(rPg.detailPage?.hiddenSections)
-            ? rPg.detailPage.hiddenSections
-            : (Array.isArray(bPg.detailPage?.hiddenSections) ? bPg.detailPage.hiddenSections : defPg.detailPage.hiddenSections)
-        },
-        addProductPage: (() => {
-          const mergedAp = {
-            ...defPg.addProductPage,
-            ...(bPg.addProductPage || {}),
-            ...(rPg.addProductPage || {}),
-            blockOrder: Array.isArray(rPg.addProductPage?.blockOrder) && rPg.addProductPage.blockOrder.length > 0
-              ? rPg.addProductPage.blockOrder
-              : (Array.isArray(bPg.addProductPage?.blockOrder) && bPg.addProductPage.blockOrder.length > 0 ? bPg.addProductPage.blockOrder : defPg.addProductPage.blockOrder),
-            hiddenBlocks: Array.isArray(rPg.addProductPage?.hiddenBlocks)
-              ? rPg.addProductPage.hiddenBlocks
-              : (Array.isArray(bPg.addProductPage?.hiddenBlocks) ? bPg.addProductPage.hiddenBlocks : defPg.addProductPage.hiddenBlocks)
-          };
-          const hasV1 = Boolean(rPg.addProductPage?.apNormalFontV1 || bPg.addProductPage?.apNormalFontV1);
-          const serifFonts = ["Playfair Display", "Noto Serif Bengali", "Tiro Bangla", "Serif"];
-          if (!hasV1 && serifFonts.includes(mergedAp.fontFamily)) {
-            mergedAp.fontFamily = "Hind Siliguri";
-          }
-          mergedAp.apNormalFontV1 = true;
-          return mergedAp;
-        })(),
-        master: {
+          sectionOrder: rawOrder,
+          hiddenSections: mergedHidden
+        };
+        const mergedMaster = {
           ...defPg.master,
           ...(bPg.master || {}),
           ...(rPg.master || {})
-        },
+        };
+        const hasIncomingDetail = Boolean(rPg.detailPage || rPg.master);
+        const hasAttrMigrated = hasIncomingDetail
+          ? Boolean(rPg.detailPage?.attributesBlockMigratedV1)
+          : Boolean(bPg.detailPage?.attributesBlockMigratedV1);
+        if (!hasAttrMigrated) {
+          mergedDetail.hiddenSections = mergedHidden.filter(k => k !== "specs_table");
+          mergedMaster.showSpecsTableOnDetails = true;
+          if (!mergedDetail.specsTableTitle || mergedDetail.specsTableTitle === "পণ্যের স্পেসিফিকেশন ও স্টক টেবিল") {
+            mergedDetail.specsTableTitle = "Product Attributes";
+          }
+        }
+        mergedDetail.attributesBlockMigratedV1 = true;
+
+        return {
+          detailPage: mergedDetail,
+          addProductPage: (() => {
+            const mergedAp = {
+              ...defPg.addProductPage,
+              ...(bPg.addProductPage || {}),
+              ...(rPg.addProductPage || {}),
+              blockOrder: Array.isArray(rPg.addProductPage?.blockOrder) && rPg.addProductPage.blockOrder.length > 0
+                ? rPg.addProductPage.blockOrder
+                : (Array.isArray(bPg.addProductPage?.blockOrder) && bPg.addProductPage.blockOrder.length > 0 ? bPg.addProductPage.blockOrder : defPg.addProductPage.blockOrder),
+              hiddenBlocks: Array.isArray(rPg.addProductPage?.hiddenBlocks)
+                ? rPg.addProductPage.hiddenBlocks
+                : (Array.isArray(bPg.addProductPage?.hiddenBlocks) ? bPg.addProductPage.hiddenBlocks : defPg.addProductPage.hiddenBlocks)
+            };
+            const hasV1 = Boolean(rPg.addProductPage?.apNormalFontV1 || bPg.addProductPage?.apNormalFontV1);
+            const serifFonts = ["Playfair Display", "Noto Serif Bengali", "Tiro Bangla", "Serif"];
+            if (!hasV1 && serifFonts.includes(mergedAp.fontFamily)) {
+              mergedAp.fontFamily = "Hind Siliguri";
+            }
+            mergedAp.apNormalFontV1 = true;
+            return mergedAp;
+          })(),
+          master: mergedMaster,
         homePage: {
           ...defPg.homePage,
           ...(bPg.homePage || {}),
@@ -3162,6 +3190,7 @@
             : (Array.isArray(bPg.profilePage?.customButtons) ? bPg.profilePage.customButtons : defPg.profilePage.customButtons)
         }
       };
+      })();
       const legacyPhoneSet = new Set(["", "018051198888", "88018051198888", "+8801805119888", "01805119888", "8801805119888", "01700000000", "8801700000000"]);
       const legacyWhatsappSet = new Set(["", "88018051198888", "018051198888", "01805119888", "8801805119888"]);
       const legacyEmailSet = new Set(["", "contact@sajgoj.com", "support@sajgoj.com", "admin@sajgoj.com"]);
@@ -8523,6 +8552,14 @@
           setSelectedProductSize("");
         }
       }, [viewProduct?.id]);
+
+      useEffect(() => {
+        if (!viewProduct?.id || viewProduct.isCombo) return;
+        const latest = products.find(p => p.id === viewProduct.id);
+        if (latest && latest !== viewProduct) {
+          setViewProduct(latest);
+        }
+      }, [products]);
 
       const [viewInvoiceOrder, setViewInvoiceOrder] = useState(null);
 
@@ -18879,7 +18916,8 @@
             ...(defPg[sectionKey] || {}),
             ...(prevPg[sectionKey] || {}),
             ...patch,
-            ...(sectionKey === "addProductPage" ? { apNormalFontV1: true } : {})
+            ...(sectionKey === "addProductPage" ? { apNormalFontV1: true } : {}),
+            ...(sectionKey === "detailPage" ? { attributesBlockMigratedV1: true } : {})
           };
           const next = {
             ...prev,
@@ -21570,7 +21608,7 @@
                   <div className="space-y-2">
                     {[
                       ["highContrastMode", "হাই কন্ট্রাস্ট গাঢ় ব্ল্যাক টেক্সট (#000000)"],
-                      ["showSpecsTableOnDetails", "ডিটেইলস পেইজে Specs ও স্টক টেবিল দেখান"],
+                      ["showSpecsTableOnDetails", "ডিটেইলস পেইজে Product Attributes টেবিল দেখান"],
                       ["showStockOnDetails", "ডিটেইলস পেইজে লাইভ স্টক ব্যাজ দেখান"],
                       ["showWishlistOnDetails", "উইশলিস্ট সেভ বাটন দেখান"],
                       ["showQrOnDetails", "QR কোড বাটন দেখান"],
@@ -21604,7 +21642,7 @@
                       হাই কন্ট্রাস্ট মোড: {ms.highContrastMode ? "চালু (#000000 গাঢ় ব্ল্যাক)" : "কাস্টম কালার"} • ফন্ট: {ms.globalFontFamily}
                     </p>
                     <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                      <span className={`px-2.5 py-1 rounded-full ${ms.showSpecsTableOnDetails ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500 line-through"}`}>📊 Specs Table</span>
+                      <span className={`px-2.5 py-1 rounded-full ${ms.showSpecsTableOnDetails ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500 line-through"}`}>📋 Product Attributes</span>
                       <span className={`px-2.5 py-1 rounded-full ${ms.showStockOnDetails ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500 line-through"}`}>📦 Stock Badge</span>
                       <span className={`px-2.5 py-1 rounded-full ${ms.showWishlistOnDetails ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500 line-through"}`}>❤️ Wishlist</span>
                       <span className={`px-2.5 py-1 rounded-full ${ms.showQrOnDetails ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500 line-through"}`}>📷 QR Code</span>
@@ -31599,6 +31637,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       onClick={() => {
                         setEditingProduct(null);
                         setProductForm(createEmptySellerProductForm(categories[0]?.name || "শাড়ি"));
+                        setProductSubTempKey("");
+                        setProductSubTempVal("");
                         setProductFormSubEditor(null);
                         setExternalLinkInput("");
                         setImageUrlInput("");
@@ -32410,6 +32450,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   setVariantPickerType(null);
                                   setVariantShowBulkModal(false);
                                   setVariantShowSpecialSettings(true);
+                                  setProductSubTempKey("");
+                                  setProductSubTempVal("");
                                   setProductFormSubEditor(null);
                                   setImageUrlInput((p.images && p.images[0]) || "");
                                   setExternalLinkInput(p.sourceUrl || "");
