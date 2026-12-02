@@ -8505,12 +8505,14 @@
       const [selectedProductColor, setSelectedProductColor] = useState("");
       const [selectedProductSize, setSelectedProductSize] = useState("");
       const [preferDetailVariantImg, setPreferDetailVariantImg] = useState(false);
+      const [isProductSizeChartModalOpen, setIsProductSizeChartModalOpen] = useState(false);
       const [customColorInput, setCustomColorInput] = useState("");
       const [customSizeInput, setCustomSizeInput] = useState("");
 
       // Initialize selected color and size when viewProduct opens (picking first enabled in-stock variation)
       useEffect(() => {
         setPreferDetailVariantImg(false);
+        setIsProductSizeChartModalOpen(false);
         if (viewProduct) {
           const vars = Array.isArray(viewProduct.variations) ? viewProduct.variations : [];
           const initVar = vars.find(v => v.enabled !== false && Number(v.stock) > 0) || vars.find(v => v.enabled !== false);
@@ -9239,6 +9241,34 @@
           notify("QR ইমেজ রেন্ডার হতে সমস্যা হয়েছে। সরাসরি QR ইমেজটি সেভ করুন।");
         };
         qrImg.src = qrUrl;
+      };
+
+      // Share Product Link & QR Info
+      const shareProductQrLink = async (product) => {
+        if (!product) return;
+        const link = getProductDeepLink(product);
+        const priceText = Number(product.price || 0).toLocaleString();
+        const text = `${product.name} — মূল্য: ${priceText} ৳`;
+        try {
+          if (navigator.share) {
+            await navigator.share({
+              title: `${product.name} | ${config.storeName || "SAJGOJ FASHION"}`,
+              text,
+              url: link
+            });
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(link);
+          }
+          notify("✓ শেয়ারের জন্য প্রোডাক্ট লিংক কপি হয়েছে!");
+        } catch (e) {
+          notify("লিংক কপি করা যায়নি।");
+        }
       };
 
       // Print Product QR Tag
@@ -39858,12 +39888,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     </button>
                   </div>
 
-                  {/* Action Buttons: Download Tag, Print Label, View Product */}
+                  {/* Action Buttons: Download Tag, Share, View Product */}
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <button
                       type="button"
                       onClick={() => downloadProductQrTag(qrModalProduct)}
-                      className="py-2.5 px-3 rounded-2xl bg-[#7a1c2b] text-white hover:bg-[#681727] font-bold text-xs shadow transition flex items-center justify-center gap-1.5 active:scale-95"
+                      className="py-2.5 px-3 rounded-2xl bg-[#7a1c2b] text-white hover:bg-[#681727] font-bold text-xs shadow transition flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer"
                       title="ব্র্যান্ডেড হ্যাং-ট্যাগ ইমেজ ডাউনলোড করুন"
                     >
                       <span>📥</span>
@@ -39871,12 +39901,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     </button>
                     <button
                       type="button"
-                      onClick={() => printProductQrTag(qrModalProduct)}
-                      className="py-2.5 px-3 rounded-2xl bg-[#fff8f0] hover:bg-[#fff0e6] border border-[#d4a574] text-[#7a1c2b] font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 active:scale-95"
-                      title="প্রিন্টার দিয়ে ট্যাগ বা স্টিকার প্রিন্ট করুন"
+                      onClick={() => shareProductQrLink(qrModalProduct)}
+                      className="py-2.5 px-3 rounded-2xl bg-[#fff8f0] hover:bg-[#fff0e6] border border-[#d4a574] text-[#7a1c2b] font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer"
+                      title="প্রোডাক্ট ও QR লিংক শেয়ার করুন"
                     >
-                      <span>🖨️</span>
-                      <span>প্রিন্ট ট্যাগ</span>
+                      <span>📤</span>
+                      <span>শেয়ার</span>
                     </button>
                   </div>
 
@@ -44513,16 +44543,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               </div>
                             )}
 
-                            {viewProduct.sizes && viewProduct.sizes.length > 0 && (
+                            {viewProduct.sizes && viewProduct.sizes.length > 0 ? (
                               <div
-                                className="p-3 space-y-2"
+                                className="p-3 flex items-center justify-between gap-3"
                                 style={{
                                   backgroundColor: dp.variantBlockBg,
                                   border: `${dBorderW} solid ${dp.variantBlockBorder}`,
                                   borderRadius: dRadius
                                 }}
                               >
-                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <div className="space-y-2 min-w-0 flex-1">
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <span className="flex items-center gap-1.5" style={{ color: dp.variantLabelColor, fontSize: `${Number(dp.headingSize) || 13}px`, fontWeight: dp.headingBold ? 700 : 500 }}>
                                       <span>📏</span>
@@ -44534,98 +44564,106 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                       </span>
                                     )}
                                   </div>
+                                  <div className="flex flex-wrap gap-2">
+                                    {viewProduct.sizes.map(sz => {
+                                      const isSelected = (selectedProductSize || viewProduct.sizes[0]) === sz;
+                                      const szStock = (viewProduct.variations && viewProduct.variations.length > 0)
+                                        ? resolveVariantStock(viewProduct, selectedProductColor, sz)
+                                        : liveStock;
+                                      const isOut = (viewProduct.variations && viewProduct.variations.length > 0) && szStock <= 0;
+                                      return (
+                                        <button
+                                          key={sz}
+                                          type="button"
+                                          onClick={() => {
+                                            setSelectedProductSize(sz);
+                                            if (szStock > 0 && productQty > szStock) setProductQty(szStock);
+                                          }}
+                                          className={`px-3 py-1.5 text-xs font-bold transition flex items-center gap-1.5 active:scale-95 cursor-pointer ${isOut && !isSelected ? "line-through opacity-55" : ""}`}
+                                          style={{
+                                            backgroundColor: isSelected ? dp.variantSizeActiveBg : dp.variantChipBg,
+                                            color: isSelected ? dp.variantActiveText : dp.variantChipText,
+                                            border: `${dBorderW} solid ${isSelected ? dp.variantSizeActiveBg : dp.variantChipBorder}`,
+                                            borderRadius: `${Math.min(18, Number(dp.buttonRadiusPx) || 12)}px`
+                                          }}
+                                        >
+                                          {isSelected && <span className="text-[10px]">✓</span>}
+                                          <span>{cleanVariation(sz)}</span>
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
                                 </div>
-                                <div className="flex flex-wrap gap-2">
-                                  {viewProduct.sizes.map(sz => {
-                                    const isSelected = (selectedProductSize || viewProduct.sizes[0]) === sz;
-                                    const szStock = (viewProduct.variations && viewProduct.variations.length > 0)
-                                      ? resolveVariantStock(viewProduct, selectedProductColor, sz)
-                                      : liveStock;
-                                    const isOut = (viewProduct.variations && viewProduct.variations.length > 0) && szStock <= 0;
-                                    return (
-                                      <button
-                                        key={sz}
-                                        type="button"
-                                        onClick={() => {
-                                          setSelectedProductSize(sz);
-                                          if (szStock > 0 && productQty > szStock) setProductQty(szStock);
-                                        }}
-                                        className={`px-3 py-1.5 text-xs font-bold transition flex items-center gap-1.5 active:scale-95 cursor-pointer ${isOut && !isSelected ? "line-through opacity-55" : ""}`}
-                                        style={{
-                                          backgroundColor: isSelected ? dp.variantSizeActiveBg : dp.variantChipBg,
-                                          color: isSelected ? dp.variantActiveText : dp.variantChipText,
-                                          border: `${dBorderW} solid ${isSelected ? dp.variantSizeActiveBg : dp.variantChipBorder}`,
-                                          borderRadius: `${Math.min(18, Number(dp.buttonRadiusPx) || 12)}px`
-                                        }}
-                                      >
-                                        {isSelected && <span className="text-[10px]">✓</span>}
-                                        <span>{cleanVariation(sz)}</span>
-                                      </button>
-                                    );
-                                  })}
-                                </div>
+                                {viewProduct.sizeChart?.enabled === true && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setIsProductSizeChartModalOpen(true)}
+                                    className="px-4 py-2 rounded-full bg-white hover:bg-[#FDF2F2] text-[#111827] hover:text-[#8D0D1D] border border-slate-300 hover:border-[#8D0D1D] font-extrabold text-xs sm:text-sm shadow-2xs transition cursor-pointer shrink-0 active:scale-95 whitespace-nowrap"
+                                  >
+                                    সাইজ চার্ট
+                                  </button>
+                                )}
                               </div>
-                            )}
+                            ) : viewProduct.sizeChart?.enabled === true ? (
+                              <div
+                                className="p-3 flex items-center justify-between gap-3"
+                                style={{
+                                  backgroundColor: dp.variantBlockBg,
+                                  border: `${dBorderW} solid ${dp.variantBlockBorder}`,
+                                  borderRadius: dRadius
+                                }}
+                              >
+                                <span className="flex items-center gap-1.5" style={{ color: dp.variantLabelColor, fontSize: `${Number(dp.headingSize) || 13}px`, fontWeight: dp.headingBold ? 700 : 500 }}>
+                                  <span>📏</span>
+                                  <span>{dp.sizeLabel}</span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setIsProductSizeChartModalOpen(true)}
+                                  className="px-4 py-2 rounded-full bg-white hover:bg-[#FDF2F2] text-[#111827] hover:text-[#8D0D1D] border border-slate-300 hover:border-[#8D0D1D] font-extrabold text-xs sm:text-sm shadow-2xs transition cursor-pointer shrink-0 active:scale-95 whitespace-nowrap"
+                                >
+                                  সাইজ চার্ট
+                                </button>
+                              </div>
+                            ) : null}
                           </React.Fragment>
                         );
                       }
 
                       if (secKey === "quantity") {
                         return (
-                          <div key="quantity" className="flex items-center justify-start gap-3 flex-wrap pt-1">
-                            <span className="text-xs font-semibold" style={{ color: ms.highContrastMode ? "#000000" : dp.variantLabelColor }}>{dp.qtyLabel}</span>
-                            <div
-                              className="flex items-center gap-3 rounded-full p-1 shadow-sm"
-                              style={{ backgroundColor: dp.qtyBlockBg, border: `${dBorderW} solid ${dp.qtyBlockBorder}` }}
-                            >
-                              <button onClick={() => setProductQty(Math.max(1, productQty - 1))} className="w-7 h-7 rounded-full flex items-center justify-center font-bold cursor-pointer" style={{ backgroundColor: dp.qtyBtnBg, color: dp.qtyBtnText }}>-</button>
-                              <span className="font-bold text-sm w-5 text-center" style={{ color: dp.variantLabelColor }}>{productQty}</span>
-                              <button onClick={() => setProductQty(Math.min(maxOrderQty, productQty + 1))} className="w-7 h-7 rounded-full flex items-center justify-center font-bold cursor-pointer" style={{ backgroundColor: dp.qtyBtnBg, color: dp.qtyBtnText }}>+</button>
+                          <div key="quantity" className="flex items-center justify-between gap-3 pt-1">
+                            <div className="flex items-center gap-3 flex-wrap">
+                              <span className="text-xs font-semibold" style={{ color: ms.highContrastMode ? "#000000" : dp.variantLabelColor }}>{dp.qtyLabel}</span>
+                              <div
+                                className="flex items-center gap-3 rounded-full p-1 shadow-sm"
+                                style={{ backgroundColor: dp.qtyBlockBg, border: `${dBorderW} solid ${dp.qtyBlockBorder}` }}
+                              >
+                                <button onClick={() => setProductQty(Math.max(1, productQty - 1))} className="w-7 h-7 rounded-full flex items-center justify-center font-bold cursor-pointer" style={{ backgroundColor: dp.qtyBtnBg, color: dp.qtyBtnText }}>-</button>
+                                <span className="font-bold text-sm w-5 text-center" style={{ color: dp.variantLabelColor }}>{productQty}</span>
+                                <button onClick={() => setProductQty(Math.min(maxOrderQty, productQty + 1))} className="w-7 h-7 rounded-full flex items-center justify-center font-bold cursor-pointer" style={{ backgroundColor: dp.qtyBtnBg, color: dp.qtyBtnText }}>+</button>
+                              </div>
                             </div>
+                            {ms.showQrOnDetails !== false && (
+                              <button
+                                type="button"
+                                onClick={() => setQrModalProduct(viewProduct)}
+                                title="QR কোড প্রিভিউ, ডাউনলোড ও শেয়ার করুন"
+                                className="p-1 bg-white rounded-lg border border-slate-200 hover:border-[#8D0D1D] shadow-2xs hover:shadow-md transition cursor-pointer shrink-0 active:scale-95"
+                              >
+                                <img
+                                  src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(getProductDeepLink(viewProduct))}&margin=2`}
+                                  alt="Product QR Code"
+                                  className="w-12 h-12 sm:w-14 sm:h-14 object-contain block"
+                                />
+                              </button>
+                            )}
                           </div>
                         );
                       }
 
                       if (secKey === "actions") {
-                        const inWish = wishlist.some(item => item.id === viewProduct.id);
-                        return (
-                          <div key="actions" className="space-y-3 pt-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              {ms.showWishlistOnDetails !== false && (
-                                <button
-                                  type="button"
-                                  onClick={() => toggleWishlist(viewProduct)}
-                                  className="flex-1 py-2.5 px-3 transition flex items-center justify-center gap-1.5 shadow-xs active:scale-95 cursor-pointer whitespace-nowrap"
-                                  style={{
-                                    backgroundColor: dp.wishlistBtnBg,
-                                    color: dp.wishlistBtnText,
-                                    border: `${dBorderW} solid ${dp.wishlistBtnBorder}`,
-                                    borderRadius: dBtnRadius,
-                                    ...dBtnTypoStyle
-                                  }}
-                                >
-                                  <span>{inWish ? `❤️ ${dp.wishlistSavedLabel}` : `🤍 ${dp.wishlistSaveLabel}`}</span>
-                                </button>
-                              )}
-                              {ms.showQrOnDetails !== false && (
-                                <button
-                                  type="button"
-                                  onClick={() => setQrModalProduct(viewProduct)}
-                                  className="py-2.5 px-3 transition flex items-center justify-center gap-1.5 shadow-xs active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
-                                  style={{
-                                    backgroundColor: dp.qrBtnBg,
-                                    color: dp.qrBtnText,
-                                    border: `${dBorderW} solid ${dp.qrBtnBorder}`,
-                                    borderRadius: dBtnRadius,
-                                    ...dBtnTypoStyle
-                                  }}
-                                >
-                                  <span>{dp.qrBtnLabel}</span>
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
+                        return null;
                       }
 
                       return null;
@@ -44638,22 +44676,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     );
                   })()}
                 </div>
-
-                {/* CUSTOM PRODUCT SIZE CHART (SHOWN ONLY WHEN CHECKBOX IS TICKED) */}
-                {viewProduct.sizeChart?.enabled === true && (
-                  <div className="mt-6">
-                    <SizeChartDesignCard
-                      sizeChart={viewProduct.sizeChart}
-                      fallbackProductImage={viewProduct.images?.[0] || ""}
-                      onImageClick={() => {
-                        const zoomSrc = viewProduct.sizeChart.mode === "upload"
-                          ? viewProduct.sizeChart.uploadedChartUrl
-                          : (viewProduct.sizeChart.imageUrl || viewProduct.images?.[0] || "");
-                        if (zoomSrc) setMediaViewerState({ product: { ...viewProduct, images: [zoomSrc] }, activeIndex: 0 });
-                      }}
-                    />
-                  </div>
-                )}
 
                 {/* --------------------------------------------------------- */}
                 {/* PRODUCT Q&A SECTION (ABOVE CUSTOMER REVIEWS)              */}
@@ -45306,6 +45328,38 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
             </div>
             );
           })()}
+
+          {/* PRODUCT SIZE CHART POPUP WINDOW (TRIGGERED BY "সাইজ চার্ট" BUTTON) */}
+          {viewProduct && isProductSizeChartModalOpen && viewProduct.sizeChart?.enabled === true && (
+            <div
+              onClick={() => setIsProductSizeChartModalOpen(false)}
+              className="fixed inset-0 z-[70] bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fadeIn"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-2xl max-h-[92vh] overflow-y-auto relative rounded-2xl shadow-2xl animate-fadeIn"
+              >
+                <button
+                  type="button"
+                  onClick={() => setIsProductSizeChartModalOpen(false)}
+                  className="absolute top-3 right-3 z-30 w-9 h-9 rounded-full bg-white/95 hover:bg-white text-[#111827] border border-slate-300 shadow-md font-black flex items-center justify-center cursor-pointer transition"
+                  title="বন্ধ করুন"
+                >
+                  ✕
+                </button>
+                <SizeChartDesignCard
+                  sizeChart={viewProduct.sizeChart}
+                  fallbackProductImage={viewProduct.images?.[0] || ""}
+                  onImageClick={() => {
+                    const zoomSrc = viewProduct.sizeChart.mode === "upload"
+                      ? viewProduct.sizeChart.uploadedChartUrl
+                      : (viewProduct.sizeChart.imageUrl || viewProduct.images?.[0] || "");
+                    if (zoomSrc) setMediaViewerState({ product: { ...viewProduct, images: [zoomSrc] }, activeIndex: 0 });
+                  }}
+                />
+              </div>
+            </div>
+          )}
 
           {/* VIEW ALL PRODUCT Q&A MODAL */}
           {viewProduct && isAllQaModalOpen && (() => {
