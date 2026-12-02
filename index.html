@@ -7147,8 +7147,8 @@
             : { ...c };
           const name = (item.name || "").trim();
           if (!name || seen.has(name)) return;
-          // Subcategories appear as filter pills below when a category is picked
-          if (item.type === "sub") return;
+          // Subcategories & child categories appear inside hierarchical pickers, not the top slider
+          if (item.type === "sub" || item.type === "child") return;
           seen.add(name);
           
           // Image fallback matching
@@ -8567,6 +8567,7 @@
       // COMPACT SEARCH BAR: ALL CATEGORIES MENU, VOICE & IMAGE SEARCH
       // =========================================================
       const [isCatMenuOpen, setIsCatMenuOpen] = useState(false);
+      const [isSearchSuggestOpen, setIsSearchSuggestOpen] = useState(false);
       const [isVoiceListening, setIsVoiceListening] = useState(false);
       const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
       const [voiceTranscript, setVoiceTranscript] = useState("");
@@ -8583,10 +8584,15 @@
           const inMobile = mobileCatMenuRef.current && mobileCatMenuRef.current.contains(ev.target);
           if (!inDesktop && !inMobile) {
             setIsCatMenuOpen(false);
+            setIsSearchSuggestOpen(false);
           }
         };
         document.addEventListener("mousedown", handleOutsideCatClick);
-        return () => document.removeEventListener("mousedown", handleOutsideCatClick);
+        document.addEventListener("touchstart", handleOutsideCatClick, { passive: true });
+        return () => {
+          document.removeEventListener("mousedown", handleOutsideCatClick);
+          document.removeEventListener("touchstart", handleOutsideCatClick);
+        };
       }, []);
 
       // =========================================================
@@ -21735,6 +21741,8 @@
         stock: "",
         category: defaultCat || "শাড়ি",
         subCategory: "",
+        parentCategory: "",
+        childCategory: "",
         images: [],
         sku: `SAJ-${Math.floor(100 + Math.random() * 900)}`,
         description: "",
@@ -21781,6 +21789,12 @@
       const [editingProduct, setEditingProduct] = useState(null);
       const [productForm, setProductForm] = useState(() => createEmptySellerProductForm("শাড়ি"));
       const [productFormSubEditor, setProductFormSubEditor] = useState(null);
+      const [catPickerTab, setCatPickerTab] = useState("main"); // "main" | "sub" | "parent" | "child"
+      const [catPickerSearch, setCatPickerSearch] = useState("");
+      const [catPickerShowAdd, setCatPickerShowAdd] = useState(false);
+      const [catPickerNewName, setCatPickerNewName] = useState("");
+      const [catPickerNewIcon, setCatPickerNewIcon] = useState("🏷️");
+      const [catPickerNewParentId, setCatPickerNewParentId] = useState("");
       const [productSubTempKey, setProductSubTempKey] = useState("");
       const [productSubTempVal, setProductSubTempVal] = useState("");
       const [productSubHighlightInput, setProductSubHighlightInput] = useState("");
@@ -25388,6 +25402,191 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
         }
         return list;
       }, [products, storeSearch, selectedCat, selectedSubCat, categories, imageSearchResult]);
+
+      const searchSuggestionData = useMemo(() => {
+        const rawQ = storeSearch.trim().toLowerCase();
+        if (!rawQ) return { items: [], total: 0, query: "" };
+        const queryWords = rawQ.split(/\s+/).filter(Boolean);
+        const expandedTerms = rawQ.length >= 2 ? expandSearchAliases(rawQ) : [];
+        const activeWebProducts = (products || []).filter(isStorefrontLiveProduct);
+
+        const scored = [];
+        activeWebProducts.forEach((p, idx) => {
+          const nameL = String(p.name || "").toLowerCase();
+          const skuL = String(p.sku || "").toLowerCase();
+          const catL = String(p.category || "").toLowerCase();
+          const subCatL = String(p.subCategory || "").toLowerCase();
+          const parentCatL = String(p.parentCategory || "").toLowerCase();
+          const childCatL = String(p.childCategory || "").toLowerCase();
+          const combinedAll = `${nameL} ${skuL} ${catL} ${subCatL} ${parentCatL} ${childCatL}`;
+
+          let score = 0;
+          if (skuL === rawQ || nameL === rawQ) {
+            score = 1000;
+          } else if (nameL.startsWith(rawQ)) {
+            score = 900;
+          } else if (skuL.startsWith(rawQ)) {
+            score = 860;
+          } else if (catL.startsWith(rawQ) || subCatL.startsWith(rawQ)) {
+            score = 800;
+          } else if (nameL.includes(rawQ)) {
+            score = 720 - Math.min(80, nameL.indexOf(rawQ));
+          } else if (skuL.includes(rawQ)) {
+            score = 620 - Math.min(40, skuL.indexOf(rawQ));
+          } else if (catL.includes(rawQ) || subCatL.includes(rawQ) || parentCatL.includes(rawQ) || childCatL.includes(rawQ)) {
+            score = 540;
+          } else if (queryWords.length > 1 && queryWords.every(w => combinedAll.includes(w))) {
+            score = 460;
+          } else if (expandedTerms.some(term => term && (nameL.includes(term) || catL.includes(term) || subCatL.includes(term)))) {
+            score = 360;
+          }
+
+          if (score > 0) {
+            scored.push({ product: p, score, originalIndex: idx });
+          }
+        });
+
+        scored.sort((a, b) => (b.score - a.score) || (a.originalIndex - b.originalIndex));
+        return {
+          items: scored.slice(0, 12).map(s => s.product),
+          total: scored.length,
+          query: storeSearch.trim()
+        };
+      }, [products, storeSearch]);
+
+      const renderSearchSuggestionsDropdown = (isMobile = false) => {
+        if (!isSearchSuggestOpen || storeSearch.trim().length < 1) return null;
+        return (
+          <div
+            className={`absolute left-0 right-0 top-full ${isMobile ? "mt-1.5" : "mt-2"} bg-white rounded-2xl border-2 border-[#8D0D1D]/25 shadow-[0_24px_55px_rgba(15,23,42,0.3)] overflow-hidden z-[95] animate-fadeIn`}
+            style={{ backgroundColor: "#FFFFFF", color: "#111827" }}
+          >
+            <div className="px-3.5 py-2 bg-[#F8F9FA] border-b border-slate-200 flex items-center justify-between gap-2">
+              <span className="text-[11px] sm:text-xs font-extrabold text-[#111827] truncate">
+                🔍 "{searchSuggestionData.query}" এর সাজেশন
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3]">
+                  {searchSuggestionData.total}টি
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsSearchSuggestOpen(false)}
+                  className="w-6 h-6 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-[#111827] text-xs font-black flex items-center justify-center cursor-pointer"
+                  title="সাজেশন বন্ধ করুন"
+                  aria-label="সাজেশন বন্ধ করুন"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            {searchSuggestionData.items.length > 0 ? (
+              <>
+                <div className="max-h-[58vh] sm:max-h-96 overflow-y-auto divide-y divide-slate-100 bg-white">
+                  {searchSuggestionData.items.map((p, idx) => {
+                    const thumbSrc = (Array.isArray(p.images) && p.images[0]) || p.imageUrl || p.videoThumbUrl || imgSharee;
+                    const sellingPrice = Number(p.price || 0);
+                    const regPrice = Number(p.regularPrice || 0);
+                    const hasDiscount = regPrice > sellingPrice && sellingPrice > 0;
+                    return (
+                      <button
+                        key={p.id || `${idx}-${p.name}`}
+                        type="button"
+                        onClick={() => {
+                          setIsSearchSuggestOpen(false);
+                          setIsCatMenuOpen(false);
+                          setViewProduct(p);
+                          setSelectedDetailImg(0);
+                          setProductQty(1);
+                        }}
+                        className="w-full px-3 sm:px-3.5 py-2.5 flex items-center gap-2.5 sm:gap-3 text-left bg-white hover:bg-[#FDF2F2] active:bg-[#FDF2F2] transition cursor-pointer"
+                      >
+                        <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3] text-[10px] sm:text-[11px] font-black flex items-center justify-center shrink-0">
+                          {idx + 1}
+                        </span>
+                        <img
+                          src={thumbSrc}
+                          alt={p.name}
+                          className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover border border-slate-200 bg-slate-50 shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs sm:text-sm font-extrabold text-[#111827] truncate leading-snug">
+                            {p.name}
+                          </p>
+                          <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                            {p.category && (
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-[#334155] border border-slate-200 truncate max-w-[130px]">
+                                {p.category}
+                              </span>
+                            )}
+                            {p.subCategory && (
+                              <span className="text-[10px] font-semibold text-[#475569] truncate max-w-[110px]">
+                                › {p.subCategory}
+                              </span>
+                            )}
+                            {p.sku && (
+                              <span className="font-mono text-[10px] font-bold text-[#64748B]">
+                                SKU: {p.sku}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0 pl-1">
+                          <p className="text-xs sm:text-sm font-black text-[#8D0D1D] whitespace-nowrap">
+                            ৳{sellingPrice.toLocaleString("en-IN")}
+                          </p>
+                          {hasDiscount && (
+                            <p className="text-[10px] text-slate-400 line-through font-semibold whitespace-nowrap">
+                              ৳{regPrice.toLocaleString("en-IN")}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="px-3.5 py-2 bg-[#F8F9FA] border-t border-slate-200 flex items-center justify-between gap-2">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-[#475569]">
+                    ক্লিক করে সরাসরি প্রোডাক্ট দেখুন
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsSearchSuggestOpen(false);
+                      const el = document.getElementById("products-section");
+                      if (el) el.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    className="text-[11px] font-black text-[#8D0D1D] hover:underline cursor-pointer shrink-0"
+                  >
+                    সব ফলাফল দেখুন ({searchSuggestionData.total}) ↓
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="px-4 py-6 text-center space-y-2 bg-white">
+                <p className="text-xs sm:text-sm font-bold text-[#334155]">
+                  "{searchSuggestionData.query}" এর সাথে মিল কোনো প্রোডাক্ট পাওয়া যায়নি
+                </p>
+                <p className="text-[11px] text-[#64748B]">
+                  প্রোডাক্টের নাম, SKU বা ক্যাটাগরির অংশ লিখে চেষ্টা করুন
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStoreSearch("");
+                    setImageSearchResult(null);
+                    setIsSearchSuggestOpen(false);
+                  }}
+                  className="mt-1 px-4 py-1.5 rounded-full bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3] text-xs font-extrabold cursor-pointer"
+                >
+                  সার্চ রিসেট করুন
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      };
       const bogoProductsCount = products.filter(p => isStorefrontLiveProduct(p) && p.bogo).length;
 
       const totalRevenue = orders.reduce((sum, o) => sum + o.total, 0);
@@ -26948,7 +27147,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
           {/* Main Top Header (Clean Elevated Surface - hidden on clean footer pages & order tracking) */}
           {activeTab === "Storefront" && !isCleanFooterPageRoute && !isOrderTrackingRoute && (
             <header
-              className={`w-full max-w-full overflow-x-clip liquid-glass-nav sm:mx-4 sm:w-auto sm:mt-2 sm:rounded-2xl transition-all duration-200 ${config?.header?.sticky ? 'sticky top-0 sm:top-2 z-30' : ''}`}
+              className={`w-full max-w-full liquid-glass-nav sm:mx-4 sm:w-auto sm:mt-2 sm:rounded-2xl transition-all duration-200 ${config?.header?.sticky ? 'sticky top-0 sm:top-2 z-40' : 'relative z-40'}`}
               style={sfDesign.useCustomHeaderColors ? { background: sfDesign.headerBg, color: sfDesign.headerTextColor } : undefined}
             >
             <div className="max-w-7xl mx-auto px-2.5 sm:px-5 py-2 sm:py-3 flex items-center justify-between gap-1.5 sm:gap-4 min-w-0">
@@ -26991,7 +27190,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           <button
                             key="cat_menu"
                             type="button"
-                            onClick={() => setIsCatMenuOpen(prev => !prev)}
+                            onClick={() => {
+                              setIsCatMenuOpen(prev => !prev);
+                              setIsSearchSuggestOpen(false);
+                            }}
                             className="h-9 px-3 text-xs flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition font-black shadow-xs"
                             style={{
                               background: `linear-gradient(135deg, ${hp.searchCatBtnBg} 0%, ${hp.searchCatBtnBgEnd} 100%)`,
@@ -27042,7 +27244,24 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             <input
                               type="text"
                               value={storeSearch}
-                              onChange={(e) => setStoreSearch(e.target.value)}
+                              onFocus={() => {
+                                setIsCatMenuOpen(false);
+                                if (storeSearch.trim().length >= 1) setIsSearchSuggestOpen(true);
+                              }}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setStoreSearch(val);
+                                setIsCatMenuOpen(false);
+                                setIsSearchSuggestOpen(val.trim().length >= 1);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Escape") setIsSearchSuggestOpen(false);
+                                if (e.key === "Enter") {
+                                  setIsSearchSuggestOpen(false);
+                                  const el = document.getElementById("products-section");
+                                  if (el) el.scrollIntoView({ behavior: "smooth" });
+                                }
+                              }}
                               placeholder={hp.searchPlaceholder || "পণ্য খুঁজুন..."}
                               style={{ color: hp.searchInputText }}
                               className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm placeholder:opacity-60 outline-none font-medium"
@@ -27051,7 +27270,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               {(storeSearch || imageSearchResult) && (
                                 <button
                                   type="button"
-                                  onClick={() => { setStoreSearch(""); setImageSearchResult(null); }}
+                                  onClick={() => { setStoreSearch(""); setImageSearchResult(null); setIsSearchSuggestOpen(false); }}
                                   className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] opacity-75 hover:opacity-100 cursor-pointer"
                                   style={{ color: hp.searchInputText }}
                                   title="মুছুন"
@@ -27189,6 +27408,9 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         ))}
                       </div>
                     )}
+
+                    {/* Desktop Live Product Search Suggestions */}
+                    {renderSearchSuggestionsDropdown(false)}
                   </div>
                 );
               })()}
@@ -27485,7 +27707,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   const toolSlots = hp.searchToolsOrder || ["voice", "image", "scan"];
                   return (
                     <div
-                      className="md:hidden relative z-20"
+                      className="md:hidden relative z-40"
                       ref={mobileCatMenuRef}
                       style={{
                         background: hp.searchBarContainerBg && hp.searchBarContainerBg !== "transparent" ? hp.searchBarContainerBg : undefined,
@@ -27502,7 +27724,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               <button
                                 key="cat_menu"
                                 type="button"
-                                onClick={() => setIsCatMenuOpen(prev => !prev)}
+                                onClick={() => {
+                                  setIsCatMenuOpen(prev => !prev);
+                                  setIsSearchSuggestOpen(false);
+                                }}
                                 className="h-9 px-2.5 text-[11px] flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 shadow-xs font-black"
                                 style={{
                                   background: `linear-gradient(135deg, ${hp.searchCatBtnBg} 0%, ${hp.searchCatBtnBgEnd} 100%)`,
@@ -27553,7 +27778,24 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 <input
                                   type="text"
                                   value={storeSearch}
-                                  onChange={(e) => setStoreSearch(e.target.value)}
+                                  onFocus={() => {
+                                    setIsCatMenuOpen(false);
+                                    if (storeSearch.trim().length >= 1) setIsSearchSuggestOpen(true);
+                                  }}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setStoreSearch(val);
+                                    setIsCatMenuOpen(false);
+                                    setIsSearchSuggestOpen(val.trim().length >= 1);
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Escape") setIsSearchSuggestOpen(false);
+                                    if (e.key === "Enter") {
+                                      setIsSearchSuggestOpen(false);
+                                      const el = document.getElementById("products-section");
+                                      if (el) el.scrollIntoView({ behavior: "smooth" });
+                                    }
+                                  }}
                                   placeholder={hp.searchPlaceholder || "খুঁজুন..."}
                                   style={{ color: hp.searchInputText }}
                                   className="flex-1 min-w-0 bg-transparent text-xs placeholder:opacity-60 outline-none font-semibold"
@@ -27562,7 +27804,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   {(storeSearch || imageSearchResult) && (
                                     <button
                                       type="button"
-                                      onClick={() => { setStoreSearch(""); setImageSearchResult(null); }}
+                                      onClick={() => { setStoreSearch(""); setImageSearchResult(null); setIsSearchSuggestOpen(false); }}
                                       className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] opacity-75 hover:opacity-100 cursor-pointer"
                                       style={{ color: hp.searchInputText }}
                                       title="মুছুন"
@@ -27701,6 +27943,9 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           ))}
                         </div>
                       )}
+
+                      {/* Mobile Live Product Search Suggestions */}
+                      {renderSearchSuggestionsDropdown(true)}
                     </div>
                   );
                 };
@@ -34023,7 +34268,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     { id: "all", label: `সকল ক্যাটাগরি (${categories.length})` },
                     { id: "parent", label: `👑 প্যারেন্ট ক্যাটাগরি (${categories.filter(c => c.type === 'parent').length})` },
                     { id: "main", label: `🏷️ মেইন ক্যাটাগরি (${categories.filter(c => c.type === 'main' || !c.type).length})` },
-                    { id: "sub", label: `🔖 সাব ক্যাটাগরি (${categories.filter(c => c.type === 'sub').length})` }
+                    { id: "sub", label: `🔖 সাব ক্যাটাগরি (${categories.filter(c => c.type === 'sub').length})` },
+                    { id: "child", label: `🌿 চাইল্ড ক্যাটাগরি (${categories.filter(c => c.type === 'child').length})` }
                   ].map(tab => (
                     <button
                       key={tab.id}
@@ -34063,15 +34309,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <label className="block text-xs font-bold text-[#111827] mb-1.5">
                         ক্যাটাগরির স্তর নির্বাচন করুন: <span className="text-[#8D0D1D]">*</span>
                       </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                         {[
                           { id: "parent", title: "👑 প্যারেন্ট ক্যাটাগরি", desc: "শীর্ষ স্তর (যেমন: মহিলাদের ফ্যাশন, গহনা)" },
                           { id: "main", title: "🏷️ মেইন ক্যাটাগরি", desc: "ব্যানারের নিচে স্লাইডারে প্রদর্শিত হবে" },
-                          { id: "sub", title: "🔖 সাব ক্যাটাগরি", desc: "মেইন ক্যাটাগরির অন্তর্ভুক্ত বা বয়স/সাইজ" }
+                          { id: "sub", title: "🔖 সাব ক্যাটাগরি", desc: "মেইন ক্যাটাগরির অন্তর্ভুক্ত বা বয়স/সাইজ" },
+                          { id: "child", title: "🌿 চাইল্ড ক্যাটাগরি", desc: "সাব ক্যাটাগরির পরবর্তী বিস্তারিত স্তর" }
                         ].map(lvl => (
                           <div
                             key={lvl.id}
-                            onClick={() => setCategoryForm({ ...categoryForm, type: lvl.id })}
+                            onClick={() => setCategoryForm({ ...categoryForm, type: lvl.id, parentId: "" })}
                             className={`p-3 rounded-2xl border cursor-pointer transition text-left ${
                               categoryForm.type === lvl.id
                                 ? "bg-[#FDF2F2] border-[#8D0D1D] shadow-xs"
@@ -34118,6 +34365,24 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           <option value="">-- মেইন ক্যাটাগরি নির্বাচন করুন --</option>
                           {categories.filter(c => c.type === "main" || (!c.type && c.parentId)).map(m => (
                             <option key={m.id} value={m.id}>{m.icon} {m.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {categoryForm.type === "child" && (
+                      <div>
+                        <label className="block text-xs font-bold text-[#111827] mb-1">
+                          সাব / মেইন ক্যাটাগরি লিংক করুন (ঐচ্ছিক):
+                        </label>
+                        <select
+                          value={categoryForm.parentId}
+                          onChange={(e) => setCategoryForm({ ...categoryForm, parentId: e.target.value })}
+                          className="w-full bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] rounded-xl px-4 py-2.5 text-xs font-bold outline-none focus:border-[#8D0D1D]"
+                        >
+                          <option value="">-- কোনোটিই নয় (স্বতন্ত্র চাইল্ড) --</option>
+                          {categories.filter(c => c.type === "sub" || c.type === "main" || !c.type).map(m => (
+                            <option key={m.id} value={m.id}>{m.icon} {m.name} ({m.type === "sub" ? "সাব" : "মেইন"})</option>
                           ))}
                         </select>
                       </div>
@@ -34294,8 +34559,9 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   {categories
                     .filter(c => {
                       if (categoryFilterTab === "parent") return c.type === "parent";
-                      if (categoryFilterTab === "main") return c.type === "main" || (!c.type && c.parentId);
+                      if (categoryFilterTab === "main") return c.type === "main" || !c.type;
                       if (categoryFilterTab === "sub") return c.type === "sub";
+                      if (categoryFilterTab === "child") return c.type === "child";
                       return true;
                     })
                     .map(c => {
@@ -34327,7 +34593,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                         ? "bg-[#FDF2F2] text-[#8D0D1D] border-[#F2CFD3]"
                                         : "bg-[#F8F9FA] text-[#111827] border-[#E5E7EB]"
                                     }`}>
-                                      {c.type === "parent" ? "👑 প্যারেন্ট" : c.type === "sub" ? "🔖 সাব" : "🏷️ মেইন"}
+                                      {c.type === "parent" ? "👑 প্যারেন্ট" : c.type === "sub" ? "🔖 সাব" : c.type === "child" ? "🌿 চাইল্ড" : "🏷️ মেইন"}
                                     </span>
                                     {c.badge && (
                                       <span className="text-[9px] bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3] px-1.5 py-0.2 rounded-full font-bold">
@@ -36663,7 +36929,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   }}
                                   className="w-full bg-white border border-[#dc2626] text-[#000000] rounded-full px-4 py-2 text-xs mt-1 outline-none"
                                 >
-                                  {categories.filter(c => c.type !== "sub").map(c => (
+                                  {categories.filter(c => c.type !== "sub" && c.type !== "child").map(c => (
                                     <option key={c.id || c.name} value={c.name}>{c.icon || "🏷️"} {c.name}</option>
                                   ))}
                                 </select>
@@ -36754,7 +37020,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                     className="w-full bg-white border border-[#dc2626] text-[#000000] rounded-full px-3 py-2 text-xs mt-1 outline-none"
                                   >
                                     <option value="All">সব পণ্য</option>
-                                    {categories.filter(c => c.type !== "sub").map(c => (
+                                    {categories.filter(c => c.type !== "sub" && c.type !== "child").map(c => (
                                       <option key={c.id || c.name} value={c.name}>{c.name}</option>
                                     ))}
                                   </select>
@@ -37094,7 +37360,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                         onChange={(e) => updateHomeSectionField(sec.id, { categoryName: e.target.value })}
                                         className="w-full bg-white border border-[#dc2626] text-[#000000] rounded-full px-3.5 py-1.5 text-xs mt-1 outline-none"
                                       >
-                                        {categories.filter(c => c.type !== "sub").map(c => (
+                                        {categories.filter(c => c.type !== "sub" && c.type !== "child").map(c => (
                                           <option key={c.id || c.name} value={c.name}>{c.name}</option>
                                         ))}
                                       </select>
@@ -45640,43 +45906,575 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </div>
                     )}
 
-                    {/* SUB-EDITOR: CATEGORY */}
-                    {productFormSubEditor === "category" && (
-                      <div className="space-y-3">
-                        <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
-                          {categories.map((c) => {
-                            const selected = productForm.category === c.name;
-                            return (
+                    {/* SUB-EDITOR: CATEGORY (4-Tab Selector: Main, Sub, Parent, Child + Search, Dropdown/List & Inline Add New) */}
+                    {productFormSubEditor === "category" && (() => {
+                      const catTabs = [
+                        { id: "main", label: "Main Category", shortLabel: "Main", icon: "🏷️", defaultIcon: "🏷️", placeholder: "যেমন: জামদানি শাড়ি / কুর্তি" },
+                        { id: "sub", label: "Sub Category", shortLabel: "Sub", icon: "🔖", defaultIcon: "🔖", placeholder: "যেমন: কাতান শাড়ি / ০-২ বছর বয়স" },
+                        { id: "parent", label: "Parent Category", shortLabel: "Parent", icon: "👑", defaultIcon: "👑", placeholder: "যেমন: মহিলাদের ফ্যাশন / পুরুষদের কালেকশন" },
+                        { id: "child", label: "Child Category", shortLabel: "Child", icon: "🌿", defaultIcon: "🌿", placeholder: "যেমন: প্রিমিয়াম কাতান / হাফ স্লিভ" }
+                      ];
+                      const activeMeta = catTabs.find(t => t.id === catPickerTab) || catTabs[0];
+
+                      const getTierCats = (tierId) => {
+                        if (tierId === "parent") return categories.filter(c => c.type === "parent");
+                        if (tierId === "sub") return categories.filter(c => c.type === "sub");
+                        if (tierId === "child") return categories.filter(c => c.type === "child");
+                        return categories.filter(c => c.type === "main" || !c.type);
+                      };
+
+                      const selectedMainName = productForm.category || "";
+                      const selectedSubName = productForm.subCategory || "";
+                      const matchedMainObj = categories.find(c => (c.type === "main" || !c.type) && c.name === selectedMainName);
+                      const inferredParentName = matchedMainObj?.parentId
+                        ? (categories.find(p => p.id === matchedMainObj.parentId && p.type === "parent")?.name || "")
+                        : "";
+                      const selectedParentName = productForm.parentCategory || inferredParentName || "";
+                      const selectedChildName = productForm.childCategory || "";
+
+                      const getSelectedNameForTier = (tierId) => {
+                        if (tierId === "main") return selectedMainName;
+                        if (tierId === "sub") return selectedSubName;
+                        if (tierId === "parent") return selectedParentName;
+                        return selectedChildName;
+                      };
+
+                      const getDefaultParentIdForTier = (tierId) => {
+                        if (tierId === "main") {
+                          return categories.find(p => p.type === "parent" && p.name === selectedParentName)?.id || "";
+                        }
+                        if (tierId === "sub") {
+                          return categories.find(m => (m.type === "main" || !m.type) && m.name === selectedMainName)?.id || "";
+                        }
+                        if (tierId === "child") {
+                          return (
+                            categories.find(s => s.type === "sub" && s.name === selectedSubName)?.id ||
+                            categories.find(m => (m.type === "main" || !m.type) && m.name === selectedMainName)?.id ||
+                            ""
+                          );
+                        }
+                        return "";
+                      };
+
+                      const getParentOptionsForTier = (tierId) => {
+                        if (tierId === "main") return categories.filter(c => c.type === "parent");
+                        if (tierId === "sub") return categories.filter(c => c.type === "main" || !c.type);
+                        if (tierId === "child") return categories.filter(c => c.type === "sub" || c.type === "main" || !c.type);
+                        return [];
+                      };
+
+                      const applyCategorySelection = (tierId, catObj) => {
+                        if (!catObj) {
+                          if (tierId === "parent") setProductForm(prev => ({ ...prev, parentCategory: "" }));
+                          else if (tierId === "sub") setProductForm(prev => ({ ...prev, subCategory: "" }));
+                          else if (tierId === "child") setProductForm(prev => ({ ...prev, childCategory: "" }));
+                          return;
+                        }
+                        if (tierId === "main") {
+                          const linkedParent = catObj.parentId
+                            ? categories.find(p => p.id === catObj.parentId && p.type === "parent")
+                            : null;
+                          setProductForm(prev => ({
+                            ...prev,
+                            category: catObj.name,
+                            ...(linkedParent ? { parentCategory: linkedParent.name } : {})
+                          }));
+                        } else if (tierId === "sub") {
+                          const linkedMain = catObj.parentId
+                            ? categories.find(m => (m.id === catObj.parentId || m.name === catObj.parentId) && (m.type === "main" || !m.type))
+                            : null;
+                          const linkedParent = linkedMain?.parentId
+                            ? categories.find(p => p.id === linkedMain.parentId && p.type === "parent")
+                            : null;
+                          setProductForm(prev => ({
+                            ...prev,
+                            subCategory: catObj.name,
+                            ...(linkedMain ? { category: linkedMain.name } : {}),
+                            ...(linkedParent ? { parentCategory: linkedParent.name } : {})
+                          }));
+                        } else if (tierId === "parent") {
+                          setProductForm(prev => ({ ...prev, parentCategory: catObj.name }));
+                        } else if (tierId === "child") {
+                          const linkedNode = catObj.parentId
+                            ? categories.find(x => x.id === catObj.parentId || x.name === catObj.parentId)
+                            : null;
+                          const syncedFields = {};
+                          if (linkedNode) {
+                            if (linkedNode.type === "sub") {
+                              syncedFields.subCategory = linkedNode.name;
+                              const upMain = linkedNode.parentId
+                                ? categories.find(m => (m.id === linkedNode.parentId || m.name === linkedNode.parentId) && (m.type === "main" || !m.type))
+                                : null;
+                              if (upMain) {
+                                syncedFields.category = upMain.name;
+                                const upParent = upMain.parentId
+                                  ? categories.find(p => p.id === upMain.parentId && p.type === "parent")
+                                  : null;
+                                if (upParent) syncedFields.parentCategory = upParent.name;
+                              }
+                            } else if (linkedNode.type === "main" || !linkedNode.type) {
+                              syncedFields.category = linkedNode.name;
+                              const upParent = linkedNode.parentId
+                                ? categories.find(p => p.id === linkedNode.parentId && p.type === "parent")
+                                : null;
+                              if (upParent) syncedFields.parentCategory = upParent.name;
+                            } else if (linkedNode.type === "parent") {
+                              syncedFields.parentCategory = linkedNode.name;
+                            }
+                          }
+                          setProductForm(prev => ({
+                            ...prev,
+                            childCategory: catObj.name,
+                            ...syncedFields
+                          }));
+                        }
+                      };
+
+                      const switchCatTab = (nextTabId) => {
+                        const tabMeta = catTabs.find(t => t.id === nextTabId) || catTabs[0];
+                        setCatPickerTab(nextTabId);
+                        setCatPickerSearch("");
+                        setCatPickerShowAdd(false);
+                        setCatPickerNewName("");
+                        setCatPickerNewIcon(tabMeta.defaultIcon);
+                        setCatPickerNewParentId(getDefaultParentIdForTier(nextTabId));
+                      };
+
+                      const tierCats = getTierCats(catPickerTab);
+                      const activeSelectedName = getSelectedNameForTier(catPickerTab);
+                      const preferredParentId = getDefaultParentIdForTier(catPickerTab);
+                      const query = catPickerSearch.trim().toLowerCase();
+
+                      const sortedTierCats = [...tierCats].sort((a, b) => {
+                        const aMatch = preferredParentId && a.parentId === preferredParentId ? 0 : 1;
+                        const bMatch = preferredParentId && b.parentId === preferredParentId ? 0 : 1;
+                        return aMatch - bMatch;
+                      });
+
+                      const filteredTierCats = sortedTierCats.filter(c => {
+                        if (!query) return true;
+                        const parentObj = c.parentId ? categories.find(p => p.id === c.parentId || p.name === c.parentId) : null;
+                        return `${c.name || ""} ${parentObj?.name || ""}`.toLowerCase().includes(query);
+                      });
+
+                      const selectedTierCatObj = tierCats.find(c => c.name === activeSelectedName) || null;
+                      const exactMatchExists = query && tierCats.some(c => (c.name || "").trim().toLowerCase() === query);
+
+                      const handleQuickCreateCategory = (overrideName) => {
+                        const rawName = (typeof overrideName === "string" ? overrideName : catPickerNewName).trim();
+                        if (!rawName) {
+                          notify("ক্যাটাগরির নাম লিখুন!");
+                          return;
+                        }
+                        const existing = tierCats.find(c => (c.name || "").trim().toLowerCase() === rawName.toLowerCase());
+                        if (existing) {
+                          applyCategorySelection(catPickerTab, existing);
+                          setCatPickerShowAdd(false);
+                          setCatPickerNewName("");
+                          setCatPickerSearch("");
+                          notify(`✓ "${existing.name}" আগে থেকেই আছে — সিলেক্ট করা হয়েছে!`);
+                          return;
+                        }
+                        const newCat = {
+                          id: "cat-" + Date.now(),
+                          name: rawName,
+                          type: catPickerTab,
+                          parentId: catPickerTab === "parent" ? "" : (catPickerNewParentId || ""),
+                          icon: (catPickerNewIcon || "").trim() || activeMeta.defaultIcon,
+                          imageUrl: "",
+                          badge: "",
+                          showInSlider: catPickerTab === "main"
+                        };
+                        const updatedList = [...categories, newCat];
+                        setCategories(updatedList);
+                        setStored("categories", updatedList);
+                        syncDocToCloud("categories", newCat.id, newCat);
+                        applyCategorySelection(catPickerTab, newCat);
+                        setCatPickerShowAdd(false);
+                        setCatPickerNewName("");
+                        setCatPickerSearch("");
+                        notify(`✓ নতুন "${newCat.name}" যুক্ত ও সিলেক্ট হয়েছে!`);
+                      };
+
+                      const parentOptions = getParentOptionsForTier(catPickerTab);
+
+                      return (
+                        <div className="space-y-3">
+                          {/* Selected Hierarchy Summary */}
+                          <div className="bg-white rounded-2xl border border-[#E5E7EB] p-3.5 shadow-xs space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-extrabold text-[#111827] flex items-center gap-1.5">
+                                <span>📂</span>
+                                <span>নির্বাচিত ক্যাটাগরি</span>
+                              </span>
+                              <span className="text-[11px] font-semibold text-[#64748B] truncate max-w-[60%]">
+                                {[selectedParentName, selectedMainName, selectedSubName, selectedChildName].filter(Boolean).join(" › ") || "Main Category সিলেক্ট করুন"}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {[
+                                { id: "main", label: "Main", val: selectedMainName, required: true },
+                                { id: "sub", label: "Sub", val: selectedSubName, required: false },
+                                { id: "parent", label: "Parent", val: selectedParentName, required: false },
+                                { id: "child", label: "Child", val: selectedChildName, required: false }
+                              ].map(slot => (
+                                <div
+                                  key={slot.id}
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
+                                    slot.val
+                                      ? "bg-[#FDF2F2] text-[#8D0D1D] border-[#F2CFD3]"
+                                      : "bg-[#F8F9FA] text-[#64748B] border-[#E5E7EB]"
+                                  }`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => switchCatTab(slot.id)}
+                                    className="cursor-pointer flex items-center gap-1"
+                                  >
+                                    <span>{slot.label}:</span>
+                                    <span className={slot.val ? "text-[#111827] font-extrabold" : "font-medium"}>
+                                      {slot.val || "নির্বাচন হয়নি"}
+                                    </span>
+                                  </button>
+                                  {slot.val && !slot.required && (
+                                    <button
+                                      type="button"
+                                      onClick={() => applyCategorySelection(slot.id, null)}
+                                      className="w-4 h-4 rounded-full bg-white/80 hover:bg-[#8D0D1D] hover:text-white text-[#8D0D1D] flex items-center justify-center text-[10px] font-bold cursor-pointer"
+                                      title={`${slot.label} সরান`}
+                                    >
+                                      ✕
+                                    </button>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* 4 Separate Category Tier Tabs */}
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            {catTabs.map(tab => {
+                              const count = getTierCats(tab.id).length;
+                              const isActive = catPickerTab === tab.id;
+                              const hasVal = Boolean(getSelectedNameForTier(tab.id));
+                              return (
+                                <button
+                                  key={tab.id}
+                                  type="button"
+                                  onClick={() => switchCatTab(tab.id)}
+                                  className={`min-h-[46px] px-3 py-2 rounded-2xl border text-left transition cursor-pointer flex items-center justify-between gap-1.5 ${
+                                    isActive
+                                      ? "bg-[#8D0D1D] text-white border-[#8D0D1D] shadow-xs"
+                                      : "bg-white text-[#111827] border-[#E5E7EB] hover:border-[#F2CFD3] hover:bg-[#FDF2F2]"
+                                  }`}
+                                >
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1 text-xs font-extrabold truncate">
+                                      <span>{tab.icon}</span>
+                                      <span className="truncate">{tab.label}</span>
+                                    </div>
+                                    <div className={`text-[10px] font-semibold truncate ${isActive ? "text-white/80" : "text-[#64748B]"}`}>
+                                      {count}টি রয়েছে {hasVal ? "• ✓" : ""}
+                                    </div>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {/* Active Tab Panel: Search + Add New + Dropdown + Clickable List */}
+                          <div className="bg-white rounded-2xl border border-[#E5E7EB] p-3.5 sm:p-4 space-y-3.5 shadow-xs">
+                            {/* Search Bar & Add New Button */}
+                            <div className="flex items-center gap-2">
+                              <div className="relative flex-1 min-w-0">
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">🔍</span>
+                                <input
+                                  type="text"
+                                  value={catPickerSearch}
+                                  onChange={(e) => setCatPickerSearch(e.target.value)}
+                                  placeholder={`${activeMeta.label} সার্চ করুন...`}
+                                  className="w-full min-h-[44px] bg-[#F8F9FA] border border-[#E5E7EB] rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-[#111827] placeholder-[#64748B] outline-none focus:border-[#8D0D1D]"
+                                />
+                                {catPickerSearch && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setCatPickerSearch("")}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-[#111827] text-xs font-bold flex items-center justify-center cursor-pointer"
+                                    title="সার্চ মুছুন"
+                                  >
+                                    ✕
+                                  </button>
+                                )}
+                              </div>
                               <button
-                                key={c.id}
                                 type="button"
-                                onClick={() => setProductForm(prev => ({ ...prev, category: c.name }))}
-                                className={`w-full px-4 py-3 flex items-center justify-between text-left transition cursor-pointer ${
-                                  selected ? "bg-orange-50 text-[#ea580c] font-bold" : "hover:bg-slate-50 text-slate-800"
+                                onClick={() => {
+                                  setCatPickerShowAdd(prev => {
+                                    const nextOpen = !prev;
+                                    if (nextOpen) {
+                                      if (!catPickerNewName && catPickerSearch.trim()) {
+                                        setCatPickerNewName(catPickerSearch.trim());
+                                      }
+                                      setCatPickerNewIcon(activeMeta.defaultIcon);
+                                      setCatPickerNewParentId(getDefaultParentIdForTier(catPickerTab));
+                                    }
+                                    return nextOpen;
+                                  });
+                                }}
+                                className={`min-h-[44px] px-3.5 sm:px-4 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-95 ${
+                                  catPickerShowAdd
+                                    ? "bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3]"
+                                    : "bg-[#8D0D1D] hover:bg-[#730916] text-white shadow-xs"
                                 }`}
                               >
-                                <span className="text-sm flex items-center gap-2">
-                                  <span>{c.icon || "🏷️"}</span>
-                                  <span>{c.name}</span>
-                                </span>
-                                {selected && <span className="text-[#f97316] font-black">✓</span>}
+                                <span className="text-sm font-black">{catPickerShowAdd ? "✕" : "+"}</span>
+                                <span>{catPickerShowAdd ? "বন্ধ করুন" : "Add New"}</span>
                               </button>
-                            );
-                          })}
-                        </div>
+                            </div>
 
-                        <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-2">
-                          <label className="text-xs font-extrabold text-slate-700 block">Sub-Category (ঐচ্ছিক)</label>
-                          <input
-                            type="text"
-                            value={productForm.subCategory || ""}
-                            onChange={(e) => setProductForm(prev => ({ ...prev, subCategory: e.target.value }))}
-                            placeholder="যেমন: Jamdani, Baby Boy Shorts, Bridal"
-                            className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-[#f97316]"
-                          />
+                            {/* Inline Add New Form (Creates & Immediately Selects) */}
+                            {catPickerShowAdd && (
+                              <div className="p-3.5 rounded-2xl bg-[#FDF2F2] border border-[#F2CFD3] space-y-3 animate-fadeIn">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-xs font-extrabold text-[#8D0D1D] flex items-center gap-1.5">
+                                    <span>{activeMeta.icon}</span>
+                                    <span>নতুন {activeMeta.label} তৈরি ও সিলেক্ট করুন</span>
+                                  </span>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                                  <div className="sm:col-span-7">
+                                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                                      নামের শিরোনাম <span className="text-[#8D0D1D]">*</span>
+                                    </label>
+                                    <input
+                                      type="text"
+                                      autoFocus
+                                      value={catPickerNewName}
+                                      onChange={(e) => setCatPickerNewName(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                          e.preventDefault();
+                                          handleQuickCreateCategory();
+                                        }
+                                      }}
+                                      placeholder={activeMeta.placeholder}
+                                      className="w-full min-h-[42px] bg-white border border-[#E5E7EB] rounded-xl px-3 py-2 text-xs sm:text-sm text-[#111827] placeholder-[#64748B] outline-none focus:border-[#8D0D1D]"
+                                    />
+                                  </div>
+
+                                  <div className="sm:col-span-2">
+                                    <label className="block text-[11px] font-bold text-[#111827] mb-1">আইকন</label>
+                                    <input
+                                      type="text"
+                                      value={catPickerNewIcon}
+                                      onChange={(e) => setCatPickerNewIcon(e.target.value)}
+                                      placeholder={activeMeta.defaultIcon}
+                                      className="w-full min-h-[42px] bg-white border border-[#E5E7EB] rounded-xl px-2 py-2 text-sm text-center text-[#111827] outline-none focus:border-[#8D0D1D]"
+                                    />
+                                  </div>
+
+                                  {catPickerTab !== "parent" && (
+                                    <div className="sm:col-span-3">
+                                      <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                                        {catPickerTab === "main" ? "Parent (ঐচ্ছিক)" : catPickerTab === "sub" ? "Main লিংক" : "Parent/Sub লিংক"}
+                                      </label>
+                                      <select
+                                        value={catPickerNewParentId}
+                                        onChange={(e) => setCatPickerNewParentId(e.target.value)}
+                                        className="w-full min-h-[42px] bg-white border border-[#E5E7EB] rounded-xl px-2.5 py-2 text-xs font-semibold text-[#111827] outline-none focus:border-[#8D0D1D]"
+                                      >
+                                        <option value="">-- লিংক ছাড়া --</option>
+                                        {parentOptions.map(po => (
+                                          <option key={po.id} value={po.id}>{po.icon || "🏷️"} {po.name}</option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-2 pt-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickCreateCategory()}
+                                    className="min-h-[42px] px-4 py-2 rounded-xl bg-[#8D0D1D] hover:bg-[#730916] text-white text-xs font-extrabold shadow-xs transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+                                  >
+                                    <span>✓</span>
+                                    <span>যুক্ত করে সিলেক্ট করুন</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCatPickerShowAdd(false);
+                                      setCatPickerNewName("");
+                                    }}
+                                    className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-[#E5E7EB] text-[#111827] text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
+                                  >
+                                    বাতিল
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Previously Created Categories Dropdown */}
+                            <div className="space-y-1.5">
+                              <label className="block text-[11px] font-extrabold text-[#64748B]">
+                                আগে তৈরি {activeMeta.label} ড্রপডাউন ({filteredTierCats.length}টি)
+                              </label>
+                              <select
+                                value={selectedTierCatObj?.id || ""}
+                                onChange={(e) => {
+                                  const pickedId = e.target.value;
+                                  if (!pickedId) {
+                                    applyCategorySelection(catPickerTab, null);
+                                    return;
+                                  }
+                                  const picked = tierCats.find(c => c.id === pickedId);
+                                  if (picked) applyCategorySelection(catPickerTab, picked);
+                                }}
+                                className="w-full min-h-[46px] bg-[#F8F9FA] border border-[#E5E7EB] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#111827] outline-none focus:border-[#8D0D1D] cursor-pointer"
+                              >
+                                <option value="">
+                                  {filteredTierCats.length > 0
+                                    ? `-- ড্রপডাউন থেকে ${activeMeta.label} নির্বাচন করুন --`
+                                    : `-- কোনো ${activeMeta.label} পাওয়া যায়নি --`}
+                                </option>
+                                {filteredTierCats.map(c => {
+                                  const pObj = c.parentId ? categories.find(p => p.id === c.parentId || p.name === c.parentId) : null;
+                                  return (
+                                    <option key={c.id} value={c.id}>
+                                      {c.icon || activeMeta.defaultIcon} {c.name}{pObj ? ` (${pObj.name})` : ""}
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                            </div>
+
+                            {/* Previously Created Categories Clickable List */}
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[11px] font-extrabold text-[#64748B]">
+                                  {activeMeta.label} তালিকা
+                                </span>
+                                {activeSelectedName && catPickerTab !== "main" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => applyCategorySelection(catPickerTab, null)}
+                                    className="text-[11px] font-bold text-[#8D0D1D] hover:underline cursor-pointer"
+                                  >
+                                    সিলেকশন সরান
+                                  </button>
+                                )}
+                              </div>
+
+                              {filteredTierCats.length > 0 ? (
+                                <div className="max-h-64 overflow-y-auto rounded-2xl border border-[#E5E7EB] divide-y divide-slate-100">
+                                  {filteredTierCats.map(c => {
+                                    const selected = activeSelectedName === c.name;
+                                    const parentObj = c.parentId ? categories.find(p => p.id === c.parentId || p.name === c.parentId) : null;
+                                    const isLinkedMatch = Boolean(preferredParentId && c.parentId === preferredParentId);
+                                    return (
+                                      <button
+                                        key={c.id}
+                                        type="button"
+                                        onClick={() => applyCategorySelection(catPickerTab, c)}
+                                        className={`w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition cursor-pointer ${
+                                          selected
+                                            ? "bg-[#FDF2F2] text-[#8D0D1D] font-bold"
+                                            : "bg-white hover:bg-[#F8F9FA] text-[#111827]"
+                                        }`}
+                                      >
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                          {c.imageUrl ? (
+                                            <img src={c.imageUrl} alt={c.name} className="w-8 h-8 rounded-xl object-cover border border-[#E5E7EB] shrink-0" />
+                                          ) : (
+                                            <span className="w-8 h-8 rounded-xl bg-[#F8F9FA] border border-[#E5E7EB] flex items-center justify-center text-base shrink-0">
+                                              {c.icon || activeMeta.defaultIcon}
+                                            </span>
+                                          )}
+                                          <div className="min-w-0">
+                                            <div className="text-xs sm:text-sm font-bold truncate flex items-center gap-1.5">
+                                              <span className="truncate">{c.name}</span>
+                                              {isLinkedMatch && (
+                                                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3] font-bold shrink-0">
+                                                  লিংকড
+                                                </span>
+                                              )}
+                                            </div>
+                                            {parentObj && (
+                                              <p className="text-[10px] text-[#64748B] truncate">
+                                                ↳ {parentObj.icon || ""} {parentObj.name}
+                                              </p>
+                                            )}
+                                          </div>
+                                        </div>
+                                        {selected ? (
+                                          <span className="px-2 py-0.5 rounded-full bg-[#8D0D1D] text-white text-[10px] font-black shrink-0">
+                                            ✓ নির্বাচিত
+                                          </span>
+                                        ) : (
+                                          <span className="text-slate-400 text-xs font-bold shrink-0">সিলেক্ট</span>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              ) : (
+                                <div className="rounded-2xl border border-dashed border-[#E5E7EB] bg-[#F8F9FA] p-5 text-center space-y-2.5">
+                                  <p className="text-xs font-semibold text-[#64748B]">
+                                    {catPickerSearch.trim()
+                                      ? `"${catPickerSearch.trim()}" নামে কোনো ${activeMeta.label} পাওয়া যায়নি`
+                                      : `এখনো কোনো ${activeMeta.label} যোগ করা হয়নি`}
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (catPickerSearch.trim()) {
+                                        handleQuickCreateCategory(catPickerSearch.trim());
+                                      } else {
+                                        setCatPickerShowAdd(true);
+                                        setCatPickerNewIcon(activeMeta.defaultIcon);
+                                        setCatPickerNewParentId(getDefaultParentIdForTier(catPickerTab));
+                                      }
+                                    }}
+                                    className="min-h-[42px] px-4 py-2 rounded-xl bg-[#8D0D1D] hover:bg-[#730916] text-white text-xs font-extrabold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer"
+                                  >
+                                    <span>+</span>
+                                    <span>
+                                      {catPickerSearch.trim()
+                                        ? `"${catPickerSearch.trim()}" যুক্ত ও সিলেক্ট করুন`
+                                        : `নতুন ${activeMeta.label} যোগ করুন`}
+                                    </span>
+                                  </button>
+                                </div>
+                              )}
+
+                              {/* Quick Add Option When Searching With Partial/New Name */}
+                              {filteredTierCats.length > 0 && query && !exactMatchExists && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickCreateCategory(catPickerSearch.trim())}
+                                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FDF2F2] hover:bg-[#F2CFD3]/50 border border-[#F2CFD3] text-[#8D0D1D] text-xs font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                                >
+                                  <span>+</span>
+                                  <span>"{catPickerSearch.trim()}" নতুন {activeMeta.shortLabel} হিসেবে যুক্ত ও সিলেক্ট করুন</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Done Button */}
+                          <button
+                            type="button"
+                            onClick={() => setProductFormSubEditor(null)}
+                            className="w-full min-h-[48px] py-3 rounded-2xl bg-[#8D0D1D] hover:bg-[#730916] text-white text-sm font-extrabold shadow-xs transition flex items-center justify-center gap-2 cursor-pointer active:scale-99"
+                          >
+                            <span>✓</span>
+                            <span>ক্যাটাগরি নিশ্চিত করুন</span>
+                          </button>
                         </div>
-                      </div>
-                    )}
+                      );
+                    })()}
 
                     {/* SUB-EDITOR: BRAND */}
                     {productFormSubEditor === "brand" && (
@@ -47712,17 +48510,23 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       {/* 3. Category * */}
                       <button
                         type="button"
-                        onClick={() => setProductFormSubEditor("category")}
+                        onClick={() => {
+                          setCatPickerTab("main");
+                          setCatPickerSearch("");
+                          setCatPickerShowAdd(false);
+                          setCatPickerNewName("");
+                          setCatPickerNewIcon("🏷️");
+                          setCatPickerNewParentId("");
+                          setProductFormSubEditor("category");
+                        }}
                         className="w-full px-3.5 sm:px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 transition cursor-pointer"
                       >
                         <span style={apLabelStyle} className="min-w-0 leading-snug">
                           {ap.categoryLabel || "Category"} <span className="text-red-500">*</span>
                         </span>
-                        <span className="text-sm font-medium shrink-0 max-w-[52%] flex items-center justify-end gap-1" style={{ color: ap.subTextColor }}>
+                        <span className="text-sm font-medium shrink-0 max-w-[58%] flex items-center justify-end gap-1" style={{ color: ap.subTextColor }}>
                           <span className="truncate">
-                            {productForm.subCategory
-                              ? `${productForm.category || "শাড়ি"} > ${productForm.subCategory}`
-                              : (productForm.category || "শাড়ি")}
+                            {[productForm.parentCategory, productForm.category || "শাড়ি", productForm.subCategory, productForm.childCategory].filter(Boolean).join(" › ")}
                           </span>
                           <span className="font-bold text-base shrink-0">›</span>
                         </span>
