@@ -1,5 +1,5 @@
 // SAJGOJ FASHION - PWA Offline Service Worker with IndexedDB Catalog Cache & Order Background Sync
-const CACHE_NAME = 'sajgoj-offline-v5';
+const CACHE_NAME = 'sajgoj-offline-v6';
 const CATALOG_MEDIA_CACHE = 'sajgoj-catalog-media-v2';
 const IDB_NAME = 'sajgoj_fashion_db';
 const IDB_VERSION = 2;
@@ -386,8 +386,12 @@ self.addEventListener('fetch', (event) => {
 
   // Navigation requests (HTML documents)
   if (event.request.mode === 'navigate') {
+    const isPosNav = url.pathname.toLowerCase().startsWith('/pos');
+    const navFetch = isPosNav
+      ? fetch(event.request, { cache: 'no-cache' })
+      : fetch(event.request);
     event.respondWith(
-      fetch(event.request)
+      navFetch
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const responseClone = networkResponse.clone();

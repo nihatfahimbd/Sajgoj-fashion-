@@ -2410,7 +2410,7 @@
       address: "Shop 12, Eastern Plaza, Hatirpool, Dhaka-1205",
       showGoogleMap: true,
       googleMapQuery: "Eastern Plaza, Hatirpool, Dhaka-1205",
-      googleMapUrl: "https://www.google.com/maps/search/?api=1&query=Eastern+Plaza%2C+Hatirpool%2C+Dhaka-1205",
+      googleMapUrl: "",
       deliveryInsideDhaka: 60,
       deliveryOutsideDhaka: 120,
       freeDeliveryThreshold: 2000,
@@ -3026,6 +3026,146 @@
       }
     };
 
+    const DEFAULT_STORE_ADDRESS = "Shop 12, Eastern Plaza, Hatirpool, Dhaka-1205";
+    const DEFAULT_STORE_MAP_QUERY = "Eastern Plaza, Hatirpool, Dhaka-1205";
+    const isLegacyDefaultMapUrl = (u) => {
+      const s = String(u || "").trim();
+      if (!s) return true;
+      return s.includes("Eastern+Plaza%2C+Hatirpool%2C+Dhaka-1205") || s.includes("Eastern Plaza, Hatirpool, Dhaka-1205");
+    };
+    const isDefaultMapLocationData = (cfg) => {
+      if (!cfg || typeof cfg !== "object") return true;
+      const q = String(cfg.googleMapQuery || "").trim();
+      const addr = String(cfg.address || "").trim();
+      const url = String(cfg.googleMapUrl || "").trim();
+      const queryDefault = !q || q === DEFAULT_STORE_MAP_QUERY;
+      const addrDefault = !addr || addr === DEFAULT_STORE_ADDRESS;
+      const urlDefault = isLegacyDefaultMapUrl(url);
+      return queryDefault && addrDefault && urlDefault;
+    };
+    const readLocalMapPinOverride = () => {
+      try {
+        const raw = localStorage.getItem("sajgoj_map_pin_v1");
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : null;
+      } catch (e) {
+        return null;
+      }
+    };
+    const writeLocalMapPinOverride = (cfg) => {
+      try {
+        if (!cfg || typeof cfg !== "object") return;
+        const payload = {
+          address: String(cfg.address ?? ""),
+          showGoogleMap: cfg.showGoogleMap !== false,
+          googleMapQuery: String(cfg.googleMapQuery ?? ""),
+          googleMapUrl: String(cfg.googleMapUrl ?? ""),
+          mapLocationUpdatedAt: Number(cfg.mapLocationUpdatedAt) || Date.now()
+        };
+        localStorage.setItem("sajgoj_map_pin_v1", JSON.stringify(payload));
+      } catch (e) {}
+    };
+    const extractGoogleMapSource = (rawInput) => {
+      const raw = String(rawInput || "").trim();
+      if (!raw) return { cleanUrl: "", extractedQuery: "", isShortLink: false, isEmbedUrl: false };
+      let cleanUrl = raw;
+      if (/<iframe/i.test(raw)) {
+        const srcMatch = raw.match(/src\s*=\s*["']([^"']+)["']/i);
+        if (srcMatch && srcMatch[1]) {
+          cleanUrl = srcMatch[1].replace(/&amp;/g, "&").trim();
+        }
+      }
+      const isHttp = /^https?:\/\//i.test(cleanUrl);
+      const isShortLink = isHttp && /(?:maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(cleanUrl);
+      const isEmbedUrl = isHttp && (cleanUrl.includes("/maps/embed") || cleanUrl.includes("output=embed"));
+
+      let extractedQuery = "";
+      if (isHttp) {
+        const pinMatch = cleanUrl.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+        if (pinMatch) {
+          extractedQuery = `${pinMatch[1]}, ${pinMatch[2]}`;
+        }
+        if (!extractedQuery) {
+          try {
+            const u = new URL(cleanUrl);
+            const qParam = u.searchParams.get("query") || u.searchParams.get("q") || u.searchParams.get("ll") || u.searchParams.get("destination");
+            if (qParam && qParam.trim()) {
+              extractedQuery = qParam.trim();
+            }
+          } catch (e) {}
+        }
+        if (!extractedQuery) {
+          const atMatch = cleanUrl.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+          if (atMatch) {
+            extractedQuery = `${atMatch[1]}, ${atMatch[2]}`;
+          }
+        }
+        if (!extractedQuery) {
+          const placeMatch = cleanUrl.match(/\/maps\/(?:place|search)\/([^/@?#]+)/i);
+          if (placeMatch && placeMatch[1]) {
+            try {
+              extractedQuery = decodeURIComponent(placeMatch[1].replace(/\+/g, " ")).trim();
+            } catch (e) {
+              extractedQuery = placeMatch[1].replace(/\+/g, " ").trim();
+            }
+          }
+        }
+      }
+      return {
+        cleanUrl: isHttp ? cleanUrl : "",
+        extractedQuery,
+        isShortLink,
+        isEmbedUrl
+      };
+    };
+    const resolveStoreMapUrls = (cfg) => {
+      const targetCfg = cfg || initialStoreConfig;
+      const rawQueryInput = String(targetCfg.googleMapQuery || "").trim();
+      const rawAddrInput = String(targetCfg.address || "").trim();
+      const rawUrlInput = String(targetCfg.googleMapUrl || "").trim();
+
+      const parsedQueryField = extractGoogleMapSource(rawQueryInput);
+      const parsedUrlField = extractGoogleMapSource(rawUrlInput);
+
+      const hasCustomQuery = Boolean(rawQueryInput) && rawQueryInput !== DEFAULT_STORE_MAP_QUERY;
+      const hasCustomAddr = Boolean(rawAddrInput) && rawAddrInput !== DEFAULT_STORE_ADDRESS;
+      const ignoreLegacyUrl = isLegacyDefaultMapUrl(parsedUrlField.cleanUrl || rawUrlInput) && (hasCustomQuery || hasCustomAddr);
+      const effectiveUrl = ignoreLegacyUrl ? "" : (parsedUrlField.cleanUrl || "");
+
+      let rawQuery = "";
+      if (hasCustomQuery) {
+        rawQuery = parsedQueryField.extractedQuery || (!parsedQueryField.cleanUrl ? rawQueryInput : "");
+      }
+      if (!rawQuery && parsedUrlField.extractedQuery && !ignoreLegacyUrl) {
+        rawQuery = parsedUrlField.extractedQuery;
+      }
+      if (!rawQuery && hasCustomAddr) {
+        rawQuery = rawAddrInput;
+      }
+      if (!rawQuery) {
+        rawQuery = rawQueryInput || rawAddrInput || DEFAULT_STORE_MAP_QUERY;
+      }
+
+      const encodedQuery = encodeURIComponent(rawQuery);
+      const embedSrc = (effectiveUrl && parsedUrlField.isEmbedUrl)
+        ? effectiveUrl
+        : `https://maps.google.com/maps?q=${encodedQuery}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+      const openUrl = (effectiveUrl && !parsedUrlField.isEmbedUrl)
+        ? effectiveUrl
+        : (parsedQueryField.cleanUrl && !parsedQueryField.isEmbedUrl)
+          ? parsedQueryField.cleanUrl
+          : `https://www.google.com/maps/search/?api=1&query=${encodedQuery}`;
+      const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodedQuery}`;
+      return {
+        rawQuery,
+        embedSrc,
+        openUrl,
+        directionsUrl,
+        isShortLinkOnly: Boolean(effectiveUrl && parsedUrlField.isShortLink && !hasCustomQuery && !hasCustomAddr)
+      };
+    };
+
     const mergeStoreConfig = (baseCfg, incomingCfg) => {
       const b = baseCfg || initialStoreConfig;
       const r = incomingCfg || {};
@@ -3270,6 +3410,34 @@
         upgradeObj(mergedResult.shippingInfo, initialStoreConfig.shippingInfo);
         mergedResult.designThemeVersion = 2;
       }
+      const localPin = readLocalMapPinOverride();
+      const bMapTs = Number(b?.mapLocationUpdatedAt) || 0;
+      const rMapTs = Number(r?.mapLocationUpdatedAt) || 0;
+      const lMapTs = Number(localPin?.mapLocationUpdatedAt) || 0;
+      const bHasCustomMap = !isDefaultMapLocationData(b);
+      const rHasCustomMap = !isDefaultMapLocationData(r);
+
+      let resolvedMapSource = mergedResult;
+      if (lMapTs > Math.max(bMapTs, rMapTs) && localPin) {
+        resolvedMapSource = localPin;
+      } else if (bMapTs > rMapTs) {
+        resolvedMapSource = b;
+      } else if (bHasCustomMap && !rHasCustomMap && rMapTs === 0) {
+        resolvedMapSource = b;
+      } else if (localPin && !isDefaultMapLocationData(localPin) && !rHasCustomMap && rMapTs === 0) {
+        resolvedMapSource = localPin;
+      }
+      mergedResult.address = resolvedMapSource.address ?? mergedResult.address;
+      mergedResult.showGoogleMap = resolvedMapSource.showGoogleMap !== undefined ? resolvedMapSource.showGoogleMap !== false : mergedResult.showGoogleMap;
+      mergedResult.googleMapQuery = resolvedMapSource.googleMapQuery ?? mergedResult.googleMapQuery;
+      mergedResult.googleMapUrl = resolvedMapSource.googleMapUrl ?? mergedResult.googleMapUrl;
+      if (Number(resolvedMapSource.mapLocationUpdatedAt) > 0) {
+        mergedResult.mapLocationUpdatedAt = Number(resolvedMapSource.mapLocationUpdatedAt);
+      }
+      if (rMapTs > 0 && rMapTs >= lMapTs && rMapTs >= bMapTs) {
+        writeLocalMapPinOverride(mergedResult);
+      }
+
       return mergedResult;
     };
 
@@ -4593,7 +4761,7 @@
       const radiusPx = Math.max(0, Math.min(32, Number(hp.footerPageRadiusPx ?? 20)));
 
       const waDigits = String(config?.whatsapp || config?.phone || "8801805119888").replace(/[^0-9]/g, "");
-      const mapUrl = config?.googleMapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(config?.googleMapQuery || config?.address || "Faridganj, Chandpur, Bangladesh")}`;
+      const mapUrl = resolveStoreMapUrls(config).openUrl;
       const f = config?.footer || {};
       const activeCoupons = (coupons || []).filter(c => c && c.active !== false && c.isActive !== false);
       const q = trackingQuery.trim().toLowerCase();
@@ -7122,7 +7290,11 @@
         bannerLinkUrl: "",
         productIds: []
       });
-      const [config, setConfig] = useState(() => mergeStoreConfig(initialStoreConfig, getStored("config", initialStoreConfig)));
+      const [config, setConfig] = useState(() => {
+        const storedCfg = getStored("config", initialStoreConfig);
+        const localPin = readLocalMapPinOverride();
+        return mergeStoreConfig(storedCfg, localPin || {});
+      });
       const [courier, setCourier] = useState(() => getStored("courier", initialCourierConfig));
       const [pixel, setPixel] = useState(() => getStored("pixel", initialPixelConfig));
       const [seo, setSeo] = useState(() => getStored("seo", initialSeoConfig));
@@ -7467,8 +7639,24 @@
       const [newOrdersCount, setNewOrdersCount] = useState(0);
       const isInitialOrdersLoad = useRef(true);
 
+      const stripUndefinedForFirestore = (val) => {
+        if (Array.isArray(val)) {
+          return val.filter(v => v !== undefined).map(stripUndefinedForFirestore);
+        }
+        if (val && typeof val === "object" && Object.prototype.toString.call(val) === "[object Object]" && val.constructor === Object) {
+          const out = {};
+          Object.keys(val).forEach(k => {
+            if (val[k] !== undefined) {
+              out[k] = stripUndefinedForFirestore(val[k]);
+            }
+          });
+          return out;
+        }
+        return val;
+      };
+
       const syncDocToCloud = async (collectionName, docId, data) => {
-        if (!firestoreDb) return;
+        if (!firestoreDb) return { ok: false, code: "NO_FIRESTORE" };
         try {
           setCloudSyncStatus("syncing");
           // Resilient 20s timeout ensures slow mobile 3G/4G connections finish cloud commit without premature abort
@@ -7484,6 +7672,7 @@
               if (data.sizeChartLibrary) cloudPayload.sizeChartLibrary = serializeSizeChartLibraryForCloud(data.sizeChartLibrary);
             }
           }
+          cloudPayload = stripUndefinedForFirestore(cloudPayload);
           await Promise.race([
             firestoreDb.collection(collectionName).doc(docId).set(cloudPayload, { merge: true }),
             timeoutPromise
@@ -7494,6 +7683,7 @@
           } else {
             setLastCloudSyncTime(new Date().toLocaleTimeString("bn-BD"));
           }
+          return { ok: true };
         } catch(e) {
           console.warn(`Cloud sync notice [${collectionName}/${docId}]:`, e.message || e);
           if (collectionName === "products" || collectionName === "pos_inventory" || collectionName === "inventory_sync_events") {
@@ -7507,6 +7697,7 @@
           }
           // Keep connected indicator healthy; Firestore SDK continues retrying in background
           setCloudSyncStatus("connected");
+          return { ok: false, error: e, code: e?.code || "WRITE_FAILED" };
         }
       };
 
@@ -7695,6 +7886,16 @@
           if (!isMounted) return;
           if (doc.exists) {
             const remoteData = doc.data() || {};
+            const localPin = readLocalMapPinOverride();
+            const rMapTs = Number(remoteData.mapLocationUpdatedAt) || 0;
+            const lMapTs = Number(localPin?.mapLocationUpdatedAt) || 0;
+            if (localPin && lMapTs > rMapTs) {
+              const fbCur = firebaseAuth?.currentUser;
+              const isVerifiedAdminUser = Boolean(fbCur && (fbCur.email || "").toLowerCase() === "nihatfahimbd@gmail.com" && fbCur.emailVerified);
+              if (isVerifiedAdminUser) {
+                firestoreDb.collection("config").doc("store").set(localPin, { merge: true }).catch(() => {});
+              }
+            }
             setConfig(prev => {
               const prevCfg = prev || initialStoreConfig;
               const merged = mergeStoreConfig(prevCfg, remoteData);
@@ -7732,7 +7933,10 @@
             }
           } else {
             const currentConfig = getStored("config", initialStoreConfig);
-            firestoreDb.collection("config").doc("store").set(currentConfig);
+            const fbCur = firebaseAuth?.currentUser;
+            if (fbCur && (fbCur.email || "").toLowerCase() === "nihatfahimbd@gmail.com" && fbCur.emailVerified) {
+              firestoreDb.collection("config").doc("store").set(stripUndefinedForFirestore(currentConfig)).catch(() => {});
+            }
           }
         }, (err) => console.warn("Config sync error:", err));
 
@@ -8476,6 +8680,10 @@
             setAdminLoginForm(prev => ({ ...prev, email: user.email || "nihatfahimbd@gmail.com" }));
             setActiveTab("Dashboard");
             setAdminLoginError("");
+            const localPin = readLocalMapPinOverride();
+            if (localPin && Number(localPin.mapLocationUpdatedAt) > 0) {
+              syncDocToCloud("config", "store", localPin);
+            }
             notify("👑 স্বাগতম! ভেরিফায়েড অ্যাডমিন (nihatfahimbd@gmail.com) হিসেবে লগইন ও ক্লাউড সিঙ্ক সক্রিয় হয়েছে।");
           } else {
             try { await authInstance.signOut(); } catch (e) {}
@@ -8568,6 +8776,8 @@
       // =========================================================
       const [isCatMenuOpen, setIsCatMenuOpen] = useState(false);
       const [isSearchSuggestOpen, setIsSearchSuggestOpen] = useState(false);
+      const [mapSyncFeedback, setMapSyncFeedback] = useState(null); // { status: "saved" | "local_only" | "saving", msg: string }
+      const [isDetectingMapGps, setIsDetectingMapGps] = useState(false);
       const [isVoiceListening, setIsVoiceListening] = useState(false);
       const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
       const [voiceTranscript, setVoiceTranscript] = useState("");
@@ -18108,20 +18318,7 @@
         notify(`${labels[methodKey] || methodKey} ফুটারে ${enabledVal ? "চালু (ON)" : "বন্ধ (OFF)"} করা হয়েছে! ✅`);
       };
 
-      const getStoreMapUrls = (cfg) => {
-        const targetCfg = cfg || config || initialStoreConfig;
-        const rawQuery = String(targetCfg.googleMapQuery || targetCfg.address || "Eastern Plaza, Hatirpool, Dhaka-1205").trim();
-        const encodedQuery = encodeURIComponent(rawQuery);
-        const customUrl = String(targetCfg.googleMapUrl || "").trim();
-        const embedSrc = customUrl.includes("/maps/embed")
-          ? customUrl
-          : `https://maps.google.com/maps?q=${encodedQuery}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
-        const openUrl = customUrl.startsWith("http")
-          ? customUrl
-          : `https://www.google.com/maps/search/?api=1&query=${encodedQuery}`;
-        const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodedQuery}`;
-        return { rawQuery, embedSrc, openUrl, directionsUrl };
-      };
+      const getStoreMapUrls = (cfg) => resolveStoreMapUrls(cfg || config || initialStoreConfig);
 
       const bulkUpdateFooterPayments = async (enableAll) => {
         let updatedConfigSnapshot = null;
@@ -30744,7 +30941,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               if (frame && frame.requestFullscreen) {
                                 frame.requestFullscreen();
                               } else {
-                                window.open("./pos/", "_blank");
+                                window.open("./pos/?v=2", "_blank");
                               }
                             }}
                             className="cta-dark-pill px-3.5 py-2.5 rounded-2xl text-xs font-black transition flex items-center gap-1.5 shadow-md active:scale-95"
@@ -30755,7 +30952,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           </button>
 
                           <a
-                            href="./pos/"
+                            href="./pos/?v=2"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="red-black-tab-active px-4 py-2.5 font-black rounded-2xl text-xs transition flex items-center gap-2 shadow-lg hover:scale-105 active:scale-95"
@@ -31134,7 +31331,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         <div className="flex items-center gap-3">
                           <span className="text-emerald-400 text-[11px] font-semibold">● সিস্টেম অনলাইন ও সিঙ্কড</span>
                           <a
-                            href="./pos/"
+                            href="./pos/?v=2"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-amber-300 hover:text-white font-bold underline text-[11px]"
@@ -31146,7 +31343,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                       <iframe
                         id="sajgoj-fullpos-frame"
-                        src="./pos/"
+                        src="./pos/?v=2"
                         className="w-full h-[900px] border-0 bg-slate-900"
                         title="SAJGOJ FASHION POS & Inventory Management System"
                         allow="camera; microphone; clipboard-write; storage-access; fullscreen"
@@ -38934,13 +39131,76 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <label className="text-xs font-semibold text-[#000000]">দোকান / শোরুমের পূর্ণাঙ্গ ঠিকানা</label>
                       <input 
                         type="text" 
-                        value={config.address} 
-                        onChange={(e) => setConfig({ ...config, address: e.target.value })}
+                        value={config.address ?? ""} 
+                        onChange={(e) => {
+                          const nextAddr = e.target.value;
+                          setConfig(prev => ({
+                            ...prev,
+                            address: nextAddr,
+                            mapLocationUpdatedAt: Date.now()
+                          }));
+                          setMapSyncFeedback(null);
+                        }}
                         className="w-full bg-white border border-[#dc2626] text-[#000000] rounded-full px-4 py-2 text-xs outline-none mt-1" 
                       />
                     </div>
 
                     {/* Google Map Location Settings */}
+                    {(() => {
+                      const mapUrls = getStoreMapUrls(config);
+                      const saveMapSettingsNow = async (overridePatch = null) => {
+                        const nowTs = Date.now();
+                        const mergedMap = {
+                          address: overridePatch?.address ?? config.address ?? "",
+                          showGoogleMap: overridePatch?.showGoogleMap !== undefined ? overridePatch.showGoogleMap : (config.showGoogleMap !== false),
+                          googleMapQuery: overridePatch?.googleMapQuery ?? config.googleMapQuery ?? "",
+                          googleMapUrl: overridePatch?.googleMapUrl ?? config.googleMapUrl ?? "",
+                          mapLocationUpdatedAt: nowTs
+                        };
+                        const nextCfg = { ...config, ...mergedMap };
+                        setConfig(nextCfg);
+                        setStored("config", nextCfg);
+                        writeLocalMapPinOverride(mergedMap);
+                        setMapSyncFeedback({ status: "saving", msg: "সেভ ও ক্লাউডে সিঙ্ক হচ্ছে..." });
+
+                        const res = await syncDocToCloud("config", "store", mergedMap);
+                        if (res && res.ok) {
+                          setMapSyncFeedback({ status: "saved", msg: "✅ আপনার দোকানের Google Map লোকেশন ক্লাউড ও স্টোরফ্রন্টে স্থায়ীভাবে সেভ হয়েছে!" });
+                          notify("✅ Google Map লোকেশন স্থায়ীভাবে সেভ ও লাইভ হয়েছে!");
+                        } else {
+                          setMapSyncFeedback({
+                            status: "local_only",
+                            msg: "⚠️ এই ব্রাউজারে সেভ হয়েছে, তবে সব ডিভাইস/কাস্টমারের জন্য ক্লাউডে স্থায়ী করতে নিচের বাটন থেকে Google (nihatfahimbd@gmail.com) দিয়ে অ্যাডমিন ভেরিফাই করুন।"
+                          });
+                          notify("⚠️ লোকালে সেভ হয়েছে — ক্লাউড সিঙ্কের জন্য Google অ্যাডমিন ভেরিফাই প্রয়োজন!");
+                        }
+                      };
+
+                      const handleDetectCurrentGps = () => {
+                        if (!navigator.geolocation) {
+                          notify("আপনার ব্রাউজার GPS লোকেশন সাপোর্ট করে না।");
+                          return;
+                        }
+                        setIsDetectingMapGps(true);
+                        navigator.geolocation.getCurrentPosition(
+                          (pos) => {
+                            setIsDetectingMapGps(false);
+                            const coords = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+                            const clearedUrl = isLegacyDefaultMapUrl(config.googleMapUrl) ? "" : config.googleMapUrl;
+                            saveMapSettingsNow({
+                              googleMapQuery: coords,
+                              googleMapUrl: clearedUrl
+                            });
+                          },
+                          (err) => {
+                            setIsDetectingMapGps(false);
+                            notify("GPS লোকেশন পাওয়া যায়নি। ব্রাউজারে Location অনুমতি দিন অথবা ঠিকানা/লিংক লিখুন।");
+                          },
+                          { enableHighAccuracy: true, timeout: 12000 }
+                        );
+                      };
+
+                      return (
                     <div className="mt-3 p-4 rounded-2xl bg-[#fffaf5] border-2 border-[#dc2626] text-[#000000] space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -38949,14 +39209,17 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             <span>Google Map লোকেশন সেটিংস</span>
                           </p>
                           <p className="text-[11px] text-[#000000]">
-                            শোরুমের পিন লোকেশন বা Google Maps শেয়ার লিংক যুক্ত করলে স্টোরফ্রন্ট ও কন্টাক্ট পেজে লাইভ ম্যাপ দেখাবে।
+                            শোরুমের নাম/ঠিকানা, GPS কো-অর্ডিনেট অথবা Google Maps লিংক (বা Embed কোড) দিয়ে সরাসরি সেভ করুন।
                           </p>
                         </div>
                         <label className="flex items-center gap-2 text-xs font-bold text-[#000000] cursor-pointer">
                           <input
                             type="checkbox"
                             checked={config.showGoogleMap !== false}
-                            onChange={(e) => setConfig({ ...config, showGoogleMap: e.target.checked })}
+                            onChange={(e) => {
+                              setConfig(prev => ({ ...prev, showGoogleMap: e.target.checked, mapLocationUpdatedAt: Date.now() }));
+                              setMapSyncFeedback(null);
+                            }}
                             className="w-4 h-4 accent-[#dc2626]"
                           />
                           স্টোরফ্রন্টে ম্যাপ দেখান
@@ -38965,45 +39228,160 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                       <div className="grid md:grid-cols-2 gap-3">
                         <div>
-                          <div className="flex items-center justify-between">
-                            <label className="text-xs font-semibold text-[#000000]">Google Map পিন লোকেশন / কো-অর্ডিনেট (Address বা Lat,Lng)</label>
-                            <button
-                              type="button"
-                              onClick={() => setConfig({ ...config, googleMapQuery: config.address })}
-                              className="text-[10px] font-bold text-[#000000] underline cursor-pointer"
-                            >
-                              ঠিকানা থেকে কপি
-                            </button>
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <label className="text-xs font-semibold text-[#000000]">Google Map পিন লোকেশন / কো-অর্ডিনেট</label>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={isDetectingMapGps}
+                                onClick={handleDetectCurrentGps}
+                                className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-[#dc2626] text-[#dc2626] hover:bg-[#dc2626] hover:text-white transition cursor-pointer"
+                              >
+                                {isDetectingMapGps ? "⏳ লোকেশন খুঁজছে..." : "📡 বর্তমান GPS নিন"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfig(prev => ({
+                                    ...prev,
+                                    googleMapQuery: prev.address || "",
+                                    googleMapUrl: isLegacyDefaultMapUrl(prev.googleMapUrl) ? "" : prev.googleMapUrl,
+                                    mapLocationUpdatedAt: Date.now()
+                                  }));
+                                  setMapSyncFeedback(null);
+                                }}
+                                className="text-[10px] font-bold text-[#000000] underline cursor-pointer"
+                              >
+                                ঠিকানা থেকে কপি
+                              </button>
+                            </div>
                           </div>
                           <input
                             type="text"
-                            placeholder="যেমন: Eastern Plaza, Hatirpool, Dhaka অথবা 23.7465, 90.3911"
+                            placeholder="দোকানের ঠিকানা বা Lat,Lng (যেমন: 23.1897, 90.9854)"
                             value={config.googleMapQuery ?? ""}
-                            onChange={(e) => setConfig({ ...config, googleMapQuery: e.target.value })}
+                            onChange={(e) => {
+                              const nextQ = e.target.value;
+                              setConfig(prev => ({
+                                ...prev,
+                                googleMapQuery: nextQ,
+                                googleMapUrl: isLegacyDefaultMapUrl(prev.googleMapUrl) ? "" : prev.googleMapUrl,
+                                mapLocationUpdatedAt: Date.now()
+                              }));
+                              setMapSyncFeedback(null);
+                            }}
                             className="w-full bg-white border border-[#dc2626] text-[#000000] rounded-full px-4 py-2 text-xs outline-none mt-1"
                           />
                         </div>
                         <div>
-                          <label className="text-xs font-semibold text-[#000000]">Google Maps শেয়ার লিংক (ঐচ্ছিক URL)</label>
+                          <div className="flex items-center justify-between gap-2">
+                            <label className="text-xs font-semibold text-[#000000]">Google Maps লিংক / Embed কোড (ঐচ্ছিক)</label>
+                            {(config.googleMapUrl || config.googleMapQuery) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfig(prev => ({
+                                    ...prev,
+                                    googleMapQuery: prev.address && prev.address !== DEFAULT_STORE_ADDRESS ? prev.address : "",
+                                    googleMapUrl: "",
+                                    mapLocationUpdatedAt: Date.now()
+                                  }));
+                                  setMapSyncFeedback(null);
+                                }}
+                                className="text-[10px] font-bold text-[#dc2626] underline cursor-pointer"
+                              >
+                                রিসেট করুন
+                              </button>
+                            )}
+                          </div>
                           <input
-                            type="url"
-                            placeholder="https://maps.app.goo.gl/... বা https://www.google.com/maps/..."
+                            type="text"
+                            placeholder="https://maps.google.com/... বা <iframe src=...> পেস্ট করুন"
                             value={config.googleMapUrl ?? ""}
-                            onChange={(e) => setConfig({ ...config, googleMapUrl: e.target.value })}
+                            onChange={(e) => {
+                              const rawVal = e.target.value;
+                              const parsed = extractGoogleMapSource(rawVal);
+                              const nextCleanUrl = parsed.cleanUrl || rawVal;
+                              setConfig(prev => {
+                                const curQ = String(prev.googleMapQuery || "").trim();
+                                const canAutoFillQ = parsed.extractedQuery && (!curQ || curQ === DEFAULT_STORE_MAP_QUERY);
+                                return {
+                                  ...prev,
+                                  googleMapUrl: nextCleanUrl,
+                                  ...(canAutoFillQ ? { googleMapQuery: parsed.extractedQuery } : {}),
+                                  mapLocationUpdatedAt: Date.now()
+                                };
+                              });
+                              setMapSyncFeedback(null);
+                            }}
                             className="w-full bg-white border border-[#dc2626] text-[#000000] rounded-full px-4 py-2 text-xs outline-none mt-1"
                           />
                         </div>
                       </div>
 
+                      {mapUrls.isShortLinkOnly && (
+                        <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] font-semibold text-amber-950">
+                          ℹ️ শর্ট শেয়ার লিংক (maps.app.goo.gl) সরাসরি ম্যাপ প্রিভিউ বক্সে পিন দেখাতে পারে না — উপরের বক্সে আপনার দোকানের ঠিকানা লিখুন অথবা <b>"📡 বর্তমান GPS নিন"</b> বাটনে ক্লিক করুন, তাহলে ম্যাপ ও বাটন উভয় জায়গায় সঠিক লোকেশন দেখাবে।
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-[#dc2626]/30 text-[11px]">
+                        <span className="font-bold text-[#000000] truncate">
+                          📌 বর্তমান পিন: <span className="text-[#8D0D1D]">{mapUrls.rawQuery}</span>
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={mapUrls.openUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11px] font-bold text-[#8D0D1D] underline"
+                          >
+                            Google Maps-এ টেস্ট করুন ↗
+                          </a>
+                          <button
+                            type="button"
+                            data-hub-btn="primary"
+                            disabled={mapSyncFeedback?.status === "saving"}
+                            onClick={() => saveMapSettingsNow()}
+                            className="px-4 py-1.5 rounded-full bg-[#dc2626] text-white text-xs font-extrabold shadow-xs hover:opacity-95 active:scale-95 transition cursor-pointer"
+                          >
+                            {mapSyncFeedback?.status === "saving" ? "⏳ সেভ হচ্ছে..." : "💾 ম্যাপ লোকেশন সেভ করুন"}
+                          </button>
+                        </div>
+                      </div>
+
+                      {mapSyncFeedback && (
+                        <div className={`p-3 rounded-xl border text-xs font-bold flex flex-wrap items-center justify-between gap-2 ${
+                          mapSyncFeedback.status === "saved"
+                            ? "bg-emerald-50 border-emerald-300 text-emerald-900"
+                            : mapSyncFeedback.status === "local_only"
+                            ? "bg-amber-50 border-amber-300 text-amber-950"
+                            : "bg-slate-50 border-slate-200 text-slate-800"
+                        }`}>
+                          <span>{mapSyncFeedback.msg}</span>
+                          {mapSyncFeedback.status === "local_only" && (
+                            <button
+                              type="button"
+                              onClick={handleAdminGoogleSignIn}
+                              className="px-3 py-1.5 rounded-full bg-[#8D0D1D] text-white text-[11px] font-extrabold cursor-pointer shrink-0"
+                            >
+                              🔐 Google দিয়ে অ্যাডমিন ভেরিফাই করুন
+                            </button>
+                          )}
+                        </div>
+                      )}
+
                       <div className="keep-custom-preview rounded-xl overflow-hidden border border-[#dc2626] bg-white">
                         <iframe
                           title="Admin Google Map Preview"
-                          src={getStoreMapUrls(config).embedSrc}
+                          src={mapUrls.embedSrc}
                           loading="lazy"
                           className="w-full h-44 border-0"
                         />
                       </div>
                     </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Footer Settings */}
@@ -39078,9 +39456,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       type="button"
                       data-hub-btn="primary"
                       onClick={async () => {
-                        setStored("config", config);
-                        await syncDocToCloud("config", "store", config);
-                        notify("থিম ও স্টোর সেটিংস সফলভাবে ক্লাউডে সংরক্ষিত হয়েছে! ✅");
+                        const stampedCfg = { ...config, mapLocationUpdatedAt: Number(config.mapLocationUpdatedAt) || Date.now() };
+                        setConfig(stampedCfg);
+                        setStored("config", stampedCfg);
+                        writeLocalMapPinOverride(stampedCfg);
+                        const res = await syncDocToCloud("config", "store", stampedCfg);
+                        if (res && res.ok === false) {
+                          notify("⚠️ এই ব্রাউজারে সেভ হয়েছে, তবে ক্লাউড সিঙ্কের জন্য Google (nihatfahimbd@gmail.com) অ্যাডমিন লগইন প্রয়োজন!");
+                        } else {
+                          notify("থিম ও স্টোর সেটিংস সফলভাবে ক্লাউডে সংরক্ষিত হয়েছে! ✅");
+                        }
                       }} 
                       className="bg-[#dc2626] text-white px-8 py-3 rounded-full text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-2 cursor-pointer"
                     >

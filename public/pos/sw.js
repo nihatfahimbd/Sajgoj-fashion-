@@ -282,7 +282,7 @@ define(['./workbox-b1bafff1'], (function (workbox) { 'use strict';
     "revision": "31ec49b95f27eddbec2b5e34d0f09cfb"
   }], {});
   workbox.cleanupOutdatedCaches();
-  workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("/index.html"), {
+  workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html"), {
     denylist: [/^\/api\//, /^\/netlify-health-check/, /^\/healthz/]
   }));
   workbox.registerRoute(/^https:\/\/fonts\.googleapis\.com\/.*/i, new workbox.CacheFirst({

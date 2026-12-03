@@ -263,8 +263,8 @@ export default {
     }
 
     // 2. POS and Admin routes
-    if (normalizedPath === "/pos") {
-      return Response.redirect(`${url.origin}/pos/`, 301);
+    if (lowerPath === "/pos" || lowerPath === "/pos.html") {
+      return Response.redirect(`${url.origin}/pos/${url.search || ""}`, 302);
     }
     if (normalizedPath === "/admin" || normalizedPath === "/login" || normalizedPath === "/backend") {
       return Response.redirect(`${url.origin}/#admin`, 302);
