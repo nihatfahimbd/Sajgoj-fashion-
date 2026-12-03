@@ -18,7 +18,8 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('./sw.js').then(function(reg) {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg) {
+          try { reg.update(); } catch (e) {}
           console.log('✅ SAJGOJ PWA Service Worker Active:', reg.scope);
         }).catch(function(err) {
           console.log('Service Worker note:', err);
@@ -3852,11 +3853,19 @@
                     🔄 পেজ রিলোড করুন
                   </button>
                   <button
-                    onClick={() => {
+                    onClick={async () => {
                       try {
-                        localStorage.removeItem("sajgoj_store_customer_user");
+                        if ("caches" in window) {
+                          const keys = await caches.keys();
+                          await Promise.all(keys.map(k => caches.delete(k)));
+                        }
+                        if ("serviceWorker" in navigator) {
+                          const regs = await navigator.serviceWorker.getRegistrations();
+                          await Promise.all(regs.map(r => r.unregister()));
+                        }
                       } catch(e) {}
                       this.setState({ hasError: false });
+                      window.location.reload();
                     }}
                     className="bg-[#fff8f0] text-[#7a1c2b] border border-[#d4a574] px-4 py-2.5 rounded-full text-xs font-bold hover:bg-[#7a1c2b] hover:text-white transition"
                   >
@@ -10185,7 +10194,7 @@
         if (!SpeechRec) {
           setIsVoiceStudioOpen(true);
           setVoiceDictationError("এই ব্রাউজারে সরাসরি মাইক পাওয়া যায়নি। Chrome/Edge ব্যবহার করুন অথবা মোবাইল কীবোর্ডের মাইক দিয়ে লিখুন।");
-          notify("⚠️ এই ব্রাউজারে সরাসরি ভয়েস রিকগনিশন সাপোর্ট করে না — Chrome বা Edge ব্যবহার করুন।");
+          try { if (typeof notify === "function") notify("⚠️ এই ব্রাউজারে সরাসরি ভয়েস রিকগনিশন সাপোর্ট করে না — Chrome বা Edge ব্যবহার করুন।"); } catch (e) {}
           return;
         }
 
@@ -10285,7 +10294,7 @@
                   ? "ডিভাইসে মাইক্রোফোন পাওয়া যায়নি।"
                   : "মাইক্রোফোন অনুমতি দেওয়া হয়নি — ব্রাউজার সেটিংস থেকে Mic Allow করুন।";
                 setVoiceDictationError(msg);
-                notify(`🎙️ ${msg}`);
+                try { if (typeof notify === "function") notify(`🎙️ ${msg}`); } catch (e) {}
               } else if (errCode === "network") {
                 setVoiceDictationError("ইন্টারনেট সংযোগ দুর্বল হওয়ায় ভয়েস অনুবাদে সমস্যা হচ্ছে।");
               }
@@ -10318,7 +10327,7 @@
         };
 
         spawnRecognizer();
-      }, [voiceActiveFieldKey, resolveActiveVoiceTarget, insertVoiceTextIntoElement, stopUniversalVoiceDictation, notify]);
+      }, [voiceActiveFieldKey, resolveActiveVoiceTarget, insertVoiceTextIntoElement, stopUniversalVoiceDictation]);
 
       const triggerFieldVoiceDictation = (fieldSelector, fieldKey, fieldLabel) => {
         const el = document.querySelector(fieldSelector);

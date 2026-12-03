@@ -18,7 +18,8 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('./sw.js').then(function(reg) {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg) {
+          try { reg.update(); } catch (e) {}
           console.log('✅ SAJGOJ PWA Service Worker Active:', reg.scope);
         }).catch(function(err) {
           console.log('Service Worker note:', err);
