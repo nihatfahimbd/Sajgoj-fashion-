@@ -3437,6 +3437,16 @@
       if (rMapTs > 0 && rMapTs >= lMapTs && rMapTs >= bMapTs) {
         writeLocalMapPinOverride(mergedResult);
       }
+      if (!String(r.logo || "").trim() && String(b.logo || "").trim()) {
+        mergedResult.logo = b.logo;
+      }
+      if (!String(r.favicon || "").trim() && String(b.favicon || "").trim()) {
+        mergedResult.favicon = b.favicon;
+      }
+      const maxCfgTs = Math.max(Number(b?.configUpdatedAt) || 0, Number(r?.configUpdatedAt) || 0);
+      if (maxCfgTs > 0) {
+        mergedResult.configUpdatedAt = maxCfgTs;
+      }
 
       return mergedResult;
     };
@@ -6971,6 +6981,14 @@
         } catch(e) { return defaultVal; }
       };
 
+      const hasLocalStored = (key) => {
+        try {
+          return localStorage.getItem("sajgoj_store_" + key) !== null;
+        } catch (e) {
+          return false;
+        }
+      };
+
       const setStored = (key, val) => {
         try {
           localStorage.setItem("sajgoj_store_" + key, JSON.stringify(val));
@@ -7014,6 +7032,91 @@
           });
         } catch (e) {
           return baseList;
+        }
+      };
+
+      // Pending Cloud Sync Dirty Queue (prevents snapshots from wiping local unsynced edits)
+      const DIRTY_SYNC_STORAGE_KEY = "sajgoj_dirty_sync_v1";
+      const createEmptyDirtyMap = () => ({
+        products: {},
+        deletedProducts: {},
+        categories: {},
+        deletedCategories: {},
+        banners: {},
+        deletedBanners: {},
+        coupons: {},
+        deletedCoupons: {},
+        combos: {},
+        deletedCombos: {},
+        reviews: {},
+        deletedReviews: {},
+        reels: {},
+        deletedReels: {},
+        config: {}
+      });
+      const readDirtySyncMap = () => {
+        try {
+          const raw = localStorage.getItem(DIRTY_SYNC_STORAGE_KEY);
+          if (!raw) return createEmptyDirtyMap();
+          const parsed = JSON.parse(raw);
+          const base = createEmptyDirtyMap();
+          if (parsed && typeof parsed === "object") {
+            Object.keys(base).forEach(bucket => {
+              if (parsed[bucket] && typeof parsed[bucket] === "object" && !Array.isArray(parsed[bucket])) {
+                base[bucket] = { ...parsed[bucket] };
+              }
+            });
+          }
+          return base;
+        } catch (e) {
+          return createEmptyDirtyMap();
+        }
+      };
+      const countPendingDirtySync = (map) => {
+        const m = map || readDirtySyncMap();
+        return Object.keys(m).reduce((sum, bucket) => {
+          const obj = m[bucket];
+          return sum + (obj && typeof obj === "object" ? Object.keys(obj).length : 0);
+        }, 0);
+      };
+      const [pendingCloudSyncCount, setPendingCloudSyncCount] = useState(() => countPendingDirtySync());
+      const [isFlushingCloudSync, setIsFlushingCloudSync] = useState(false);
+      const pendingSyncCountTimerRef = useRef(null);
+      const scheduleRefreshPendingSyncCount = React.useCallback(() => {
+        if (pendingSyncCountTimerRef.current) clearTimeout(pendingSyncCountTimerRef.current);
+        pendingSyncCountTimerRef.current = setTimeout(() => {
+          setPendingCloudSyncCount(countPendingDirtySync());
+        }, 0);
+      }, []);
+      const writeDirtySyncMap = (nextMap) => {
+        try {
+          localStorage.setItem(DIRTY_SYNC_STORAGE_KEY, JSON.stringify(nextMap));
+        } catch (e) {}
+        scheduleRefreshPendingSyncCount();
+      };
+      const markDirtySync = (bucket, id, ts = Date.now()) => {
+        if (!bucket || !id) return;
+        const map = readDirtySyncMap();
+        if (!map[bucket]) map[bucket] = {};
+        map[bucket][String(id)] = Number(ts) || Date.now();
+        if (bucket === "products" && map.deletedProducts) delete map.deletedProducts[String(id)];
+        if (bucket === "deletedProducts" && map.products) delete map.products[String(id)];
+        if (bucket === "categories" && map.deletedCategories) delete map.deletedCategories[String(id)];
+        if (bucket === "deletedCategories" && map.categories) delete map.categories[String(id)];
+        if (bucket === "banners" && map.deletedBanners) delete map.deletedBanners[String(id)];
+        if (bucket === "deletedBanners" && map.banners) delete map.banners[String(id)];
+        if (bucket === "coupons" && map.deletedCoupons) delete map.deletedCoupons[String(id)];
+        if (bucket === "deletedCoupons" && map.coupons) delete map.coupons[String(id)];
+        if (bucket === "combos" && map.deletedCombos) delete map.deletedCombos[String(id)];
+        if (bucket === "deletedCombos" && map.combos) delete map.combos[String(id)];
+        writeDirtySyncMap(map);
+      };
+      const clearDirtySync = (bucket, id) => {
+        if (!bucket || !id) return;
+        const map = readDirtySyncMap();
+        if (map[bucket] && Object.prototype.hasOwnProperty.call(map[bucket], String(id))) {
+          delete map[bucket][String(id)];
+          writeDirtySyncMap(map);
         }
       };
 
@@ -7290,11 +7393,25 @@
         bannerLinkUrl: "",
         productIds: []
       });
-      const [config, setConfig] = useState(() => {
+      const [config, setConfigRaw] = useState(() => {
         const storedCfg = getStored("config", initialStoreConfig);
         const localPin = readLocalMapPinOverride();
         return mergeStoreConfig(storedCfg, localPin || {});
       });
+      const setConfig = React.useCallback((updater, { fromRemote = false } = {}) => {
+        setConfigRaw(prev => {
+          const next = typeof updater === "function" ? updater(prev) : updater;
+          if (!next || typeof next !== "object") return prev;
+          if (!fromRemote && next !== prev) {
+            const ts = Math.max(Number(next.configUpdatedAt) || 0, Date.now());
+            const stamped = { ...next, configUpdatedAt: ts };
+            markDirtySync("config", "store", ts);
+            setStored("config", stamped);
+            return stamped;
+          }
+          return next;
+        });
+      }, []);
       const [courier, setCourier] = useState(() => getStored("courier", initialCourierConfig));
       const [pixel, setPixel] = useState(() => getStored("pixel", initialPixelConfig));
       const [seo, setSeo] = useState(() => getStored("seo", initialSeoConfig));
@@ -7469,40 +7586,114 @@
       useEffect(() => {
         let isMounted = true;
         async function hydrateFromIndexedDB() {
+          const dirtySnap = readDirtySyncMap();
+          const deletedProdSet = new Set(Object.keys(dirtySnap.deletedProducts || {}));
           const keys = ["config", "banners", "home_sections", "products", "combos", "categories", "orders", "returns", "coupons", "vouchers", "collected_vouchers", "reviews", "product_questions", "courier", "pixel", "seo", "loyalty", "loyalty_customers", "customer_user", "users_registry", "reels", "spin_leads", "spin_prizes", "wishlist"];
           for (const k of keys) {
             try {
               const val = await idbStore.get(k);
-              if (val && isMounted) {
-                if (k === "config") setConfig(prev => mergeStoreConfig(prev, val));
-                else if (k === "banners") setBanners(val);
-                else if (k === "home_sections" && Array.isArray(val) && val.length > 0) {
-                  setHomeSections(normalizeHomeSectionsList(val));
+              if (!val || !isMounted) continue;
+              const localExists = hasLocalStored(k);
+              if (k === "config") {
+                const localPin = readLocalMapPinOverride();
+                setConfig(prev => {
+                  const prevCfg = prev || initialStoreConfig;
+                  const prevTs = Number(prevCfg?.configUpdatedAt) || 0;
+                  const idbTs = Number(val?.configUpdatedAt) || 0;
+                  const dirtyStore = Boolean(dirtySnap.config?.store);
+                  let merged = (localExists && (dirtyStore || prevTs >= idbTs))
+                    ? mergeStoreConfig(val, prevCfg)
+                    : mergeStoreConfig(prevCfg, val);
+                  if ((!merged.logo || !String(merged.logo).trim()) && prevCfg.logo) merged.logo = prevCfg.logo;
+                  if ((!merged.logo || !String(merged.logo).trim()) && val.logo) merged.logo = val.logo;
+                  if ((!merged.favicon || !String(merged.favicon).trim()) && prevCfg.favicon) merged.favicon = prevCfg.favicon;
+                  if ((!merged.favicon || !String(merged.favicon).trim()) && val.favicon) merged.favicon = val.favicon;
+                  if (localPin && Number(localPin.mapLocationUpdatedAt) > (Number(merged.mapLocationUpdatedAt) || 0)) {
+                    merged = mergeStoreConfig(merged, localPin);
+                  }
+                  return merged;
+                }, { fromRemote: true });
+              } else if (k === "products" && Array.isArray(val)) {
+                const idbList = normalizeProductsList(val).filter(p => p && p.id && !deletedProdSet.has(String(p.id)));
+                setProducts(prev => {
+                  const prevList = Array.isArray(prev) ? prev : [];
+                  const prevById = new Map(prevList.map(p => [String(p.id), p]));
+                  const idbById = new Map(idbList.map(p => [String(p.id), p]));
+                  const merged = [];
+                  prevList.forEach(lp => {
+                    if (!lp || !lp.id || deletedProdSet.has(String(lp.id))) return;
+                    const ip = idbById.get(String(lp.id));
+                    if (!ip) {
+                      merged.push(lp);
+                      return;
+                    }
+                    const lTs = Math.max(Number(lp.localUpdatedAt) || 0, Number(lp.stockUpdatedAt) || 0, Number(lp.createdAt) || 0);
+                    const iTs = Math.max(Number(ip.localUpdatedAt) || 0, Number(ip.stockUpdatedAt) || 0, Number(ip.createdAt) || 0);
+                    const isDirtyProd = Boolean(dirtySnap.products?.[String(lp.id)]);
+                    if (!localExists || (iTs > lTs && !isDirtyProd)) {
+                      merged.push({
+                        ...ip,
+                        images: (Array.isArray(ip.images) && ip.images.length > 0) ? ip.images : lp.images,
+                        sizeChart: ip.sizeChart || lp.sizeChart
+                      });
+                    } else {
+                      merged.push({
+                        ...lp,
+                        images: (Array.isArray(lp.images) && lp.images.length > 0) ? lp.images : ip.images,
+                        sizeChart: lp.sizeChart || ip.sizeChart
+                      });
+                    }
+                  });
+                  if (!localExists) {
+                    idbList.forEach(ip => {
+                      if (!prevById.has(String(ip.id))) merged.push(ip);
+                    });
+                  }
+                  return mergeWithPosLocalStorage(merged);
+                });
+              } else if (k === "banners" && Array.isArray(val)) {
+                if (!localExists) {
+                  setBanners(val);
+                } else {
+                  const idbById = new Map(val.map(b => [String(b.id), b]));
+                  setBanners(prev => (Array.isArray(prev) ? prev : []).map(lb => {
+                    const ib = idbById.get(String(lb.id));
+                    return (!lb.image && ib?.image) ? { ...lb, image: ib.image } : lb;
+                  }));
                 }
-                else if (k === "products") setProducts(mergeWithPosLocalStorage(normalizeProductsList(val)));
-                else if (k === "combos") setCombos(val);
-                else if (k === "categories") setCategories(val);
-                else if (k === "orders") setOrders(val);
-                else if (k === "returns") setReturns(val);
-                else if (k === "coupons") setCoupons(val);
-                else if (k === "vouchers") setVouchers(val);
-                else if (k === "collected_vouchers") setCollectedVouchers(val);
-                else if (k === "reviews") setReviews(val);
-                else if (k === "product_questions" && Array.isArray(val)) setProductQuestions(val);
-                else if (k === "courier") setCourier(val);
-                else if (k === "pixel") setPixel(val);
-                else if (k === "seo") setSeo(val);
-                else if (k === "loyalty") setLoyalty(prev => ({ ...prev, ...val }));
-                else if (k === "loyalty_customers") setLoyaltyCustomerMap(val);
-                else if (k === "reels") setReels(val);
-                else if (k === "spin_leads") setSpinLeads(val);
-                else if (k === "spin_prizes") setSpinPrizes(val);
-                else if (k === "wishlist") setWishlist(val);
-                else if (k === "users_registry" && Array.isArray(val)) setManagedUsers(val);
-                else if (k === "customer_user" && val) {
-                  const sanitized = { ...val, photoUrl: sanitizePhotoUrl(val.photoUrl) };
-                  setCurrentUser(sanitized);
+              } else if (k === "categories" && Array.isArray(val)) {
+                if (!localExists) {
+                  setCategories(val);
+                } else {
+                  const idbById = new Map(val.map(c => [String(c.id), c]));
+                  setCategories(prev => (Array.isArray(prev) ? prev : []).map(lc => {
+                    const ic = idbById.get(String(lc.id));
+                    return (!lc.imageUrl && ic?.imageUrl) ? { ...lc, imageUrl: ic.imageUrl } : lc;
+                  }));
                 }
+              } else if (k === "home_sections" && Array.isArray(val) && val.length > 0) {
+                if (!localExists) setHomeSections(normalizeHomeSectionsList(val));
+              } else if (k === "combos") { if (!localExists) setCombos(val); }
+              else if (k === "orders") { if (!localExists) setOrders(val); }
+              else if (k === "returns") { if (!localExists) setReturns(val); }
+              else if (k === "coupons") { if (!localExists) setCoupons(val); }
+              else if (k === "vouchers") { if (!localExists) setVouchers(val); }
+              else if (k === "collected_vouchers") { if (!localExists) setCollectedVouchers(val); }
+              else if (k === "reviews") { if (!localExists) setReviews(val); }
+              else if (k === "product_questions" && Array.isArray(val)) { if (!localExists) setProductQuestions(val); }
+              else if (k === "courier") { if (!localExists) setCourier(val); }
+              else if (k === "pixel") { if (!localExists) setPixel(val); }
+              else if (k === "seo") { if (!localExists) setSeo(val); }
+              else if (k === "loyalty") { if (!localExists) setLoyalty(prev => ({ ...prev, ...val })); }
+              else if (k === "loyalty_customers") { if (!localExists) setLoyaltyCustomerMap(val); }
+              else if (k === "reels") { if (!localExists) setReels(val); }
+              else if (k === "spin_leads") { if (!localExists) setSpinLeads(val); }
+              else if (k === "spin_prizes") { if (!localExists) setSpinPrizes(val); }
+              else if (k === "wishlist") { if (!localExists) setWishlist(val); }
+              else if (k === "users_registry" && Array.isArray(val)) { if (!localExists) setManagedUsers(val); }
+              else if (k === "customer_user" && val && !localExists) {
+                const sanitized = { ...val, photoUrl: sanitizePhotoUrl(val.photoUrl) };
+                setCurrentUser(sanitized);
               }
             } catch(e) {}
           }
@@ -7572,8 +7763,30 @@
       const syncChannelRef = useRef(null);
       const productsRef = useRef(products);
       const ordersRef = useRef(orders);
+      const configRef = useRef(config);
+      const categoriesRef = useRef(categories);
+      const bannersRef = useRef(banners);
+      const couponsRef = useRef(coupons);
+      const combosRef = useRef(combos);
+      const homeSectionsRef = useRef(homeSections);
+      const loyaltyRef = useRef(loyalty);
+      const loyaltyCustomerMapRef = useRef(loyaltyCustomerMap);
+      const seoRef = useRef(seo);
+      const courierRef = useRef(courier);
+      const pixelRef = useRef(pixel);
       useEffect(() => { productsRef.current = products; }, [products]);
       useEffect(() => { ordersRef.current = orders; }, [orders]);
+      useEffect(() => { configRef.current = config; }, [config]);
+      useEffect(() => { categoriesRef.current = categories; }, [categories]);
+      useEffect(() => { bannersRef.current = banners; }, [banners]);
+      useEffect(() => { couponsRef.current = coupons; }, [coupons]);
+      useEffect(() => { combosRef.current = combos; }, [combos]);
+      useEffect(() => { homeSectionsRef.current = homeSections; }, [homeSections]);
+      useEffect(() => { loyaltyRef.current = loyalty; }, [loyalty]);
+      useEffect(() => { loyaltyCustomerMapRef.current = loyaltyCustomerMap; }, [loyaltyCustomerMap]);
+      useEffect(() => { seoRef.current = seo; }, [seo]);
+      useEffect(() => { courierRef.current = courier; }, [courier]);
+      useEffect(() => { pixelRef.current = pixel; }, [pixel]);
       useEffect(() => {
         try { setStored("inventory_sync_events", (inventorySyncEvents || []).slice(0, 60)); } catch (e) {}
       }, [inventorySyncEvents]);
@@ -7655,17 +7868,279 @@
         return val;
       };
 
+      const isFirebaseVerifiedAdmin = () => {
+        try {
+          const u = firebaseAuth?.currentUser || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth().currentUser : null);
+          return Boolean(u && String(u.email || "").trim().toLowerCase() === "nihatfahimbd@gmail.com" && u.emailVerified);
+        } catch (e) {
+          return false;
+        }
+      };
+
+      const clipShortUrl = (val, maxLen = 1500) => {
+        const s = String(val || "").trim();
+        if (!s || s.length > maxLen) return "";
+        return s;
+      };
+
+      const toFirestoreInt = (val, maxVal = 10000000) => {
+        const n = Math.round(Number(val) || 0);
+        return Math.max(0, Math.min(maxVal, n));
+      };
+
+      const getFirestoreServerTimestamp = () => {
+        try {
+          if (typeof firebase !== "undefined" && firebase.firestore && firebase.firestore.FieldValue) {
+            return firebase.firestore.FieldValue.serverTimestamp();
+          }
+        } catch (e) {}
+        return new Date();
+      };
+
+      const buildFirestoreProductDoc = (p) => {
+        if (!p || typeof p !== "object") return null;
+        const serverTs = getFirestoreServerTimestamp();
+        if (!("name" in p) && ("rating" in p || "reviewsCount" in p) && !("price" in p)) {
+          return {
+            rating: Math.max(0, Math.min(5, Number(p.rating) || 0)),
+            reviewsCount: toFirestoreInt(p.reviewsCount, 1000000),
+            updatedAt: serverTs
+          };
+        }
+        if (!("name" in p) && ("stock" in p || "stockUpdatedAt" in p)) {
+          const outStock = { updatedAt: serverTs };
+          if ("stock" in p) outStock.stock = toFirestoreInt(p.stock, 1000000);
+          if ("variations" in p && Array.isArray(p.variations)) outStock.variations = p.variations.slice(0, 150);
+          if ("stockUpdatedAt" in p) outStock.stockUpdatedAt = Math.max(0, Math.round(Number(p.stockUpdatedAt) || 0));
+          if ("lastSyncSource" in p) outStock.lastSyncSource = String(p.lastSyncSource || "WEB").slice(0, 80);
+          return outStock;
+        }
+
+        const imgs = Array.isArray(p.images) ? p.images.map(x => String(x || "").trim()).filter(Boolean) : [];
+        const primaryUrl = clipShortUrl(p.imageUrl || imgs[0] || "", 1500);
+        const extraImgs = imgs.slice(1).map(u => clipShortUrl(u, 1500)).filter(Boolean).slice(0, 20);
+
+        const rawAttrs = (p.attributes && typeof p.attributes === "object" && !Array.isArray(p.attributes)) ? { ...p.attributes } : {};
+        if (p.subCategory && !rawAttrs.__subCategory) rawAttrs.__subCategory = String(p.subCategory).slice(0, 80);
+        if (p.parentCategory && !rawAttrs.__parentCategory) rawAttrs.__parentCategory = String(p.parentCategory).slice(0, 80);
+        if (p.childCategory && !rawAttrs.__childCategory) rawAttrs.__childCategory = String(p.childCategory).slice(0, 80);
+        const cleanAttrs = {};
+        Object.keys(rawAttrs).slice(0, 30).forEach(k => {
+          const ck = String(k || "").trim();
+          const cv = rawAttrs[k];
+          if (ck && cv !== undefined && cv !== null && String(cv).trim() !== "") {
+            cleanAttrs[ck] = typeof cv === "boolean" || typeof cv === "number" ? cv : String(cv).slice(0, 500);
+          }
+        });
+
+        const cleanVariantImages = {};
+        if (p.variantImages && typeof p.variantImages === "object" && !Array.isArray(p.variantImages)) {
+          Object.keys(p.variantImages).slice(0, 50).forEach(k => {
+            const url = clipShortUrl(p.variantImages[k], 1500);
+            if (k && url) cleanVariantImages[String(k)] = url;
+          });
+        }
+
+        const cleanVariations = Array.isArray(p.variations) ? p.variations.slice(0, 150).map((v, idx) => ({
+          id: String(v?.id || `var_${idx}`).slice(0, 80),
+          size: String(v?.size || "").slice(0, 60),
+          color: String(v?.color || "").slice(0, 60),
+          ageGroup: String(v?.ageGroup || "").slice(0, 60),
+          price: toFirestoreInt(v?.price),
+          specialPrice: toFirestoreInt(v?.specialPrice),
+          specialPriceStart: String(v?.specialPriceStart || "").slice(0, 40),
+          specialPriceEnd: String(v?.specialPriceEnd || "").slice(0, 40),
+          stock: toFirestoreInt(v?.stock, 1000000),
+          enabled: v?.enabled !== false,
+          sku: String(v?.sku || "").slice(0, 80)
+        })) : [];
+
+        const cleanStrList = (arr, limit) => (Array.isArray(arr) ? arr.map(x => String(x || "").trim()).filter(Boolean).slice(0, limit) : []);
+
+        return {
+          name: String(p.name || "Untitled Product").trim().slice(0, 200) || "Untitled Product",
+          price: toFirestoreInt(p.price),
+          stock: toFirestoreInt(p.stock, 1000000),
+          category: String(p.category || "শাড়ি").trim().slice(0, 80) || "শাড়ি",
+          imageUrl: primaryUrl,
+          sku: String(p.sku || "").trim().slice(0, 80),
+          description: String(p.description || "").trim().slice(0, 5000),
+          colors: cleanStrList(p.colors, 30),
+          sizes: cleanStrList(p.sizes, 30),
+          ageGroups: cleanStrList(p.ageGroups, 30),
+          stockUpdatedAt: Math.max(0, Math.round(Number(p.stockUpdatedAt) || 0)),
+          lastSyncSource: String(p.lastSyncSource || "WEB").trim().slice(0, 80),
+          isHotSale: Boolean(p.isHotSale),
+          isBestDeal: Boolean(p.isBestDeal),
+          isB2G1: Boolean(p.isB2G1),
+          regularPrice: toFirestoreInt(p.regularPrice || p.price),
+          offerPrice: toFirestoreInt(p.offerPrice),
+          videoEnabled: Boolean(p.videoEnabled && clipShortUrl(p.videoUrl, 1500)),
+          videoType: String(p.videoType || "upload").slice(0, 40),
+          videoUrl: clipShortUrl(p.videoUrl, 1500),
+          videoThumbUrl: clipShortUrl(p.videoThumbUrl, 1500),
+          additionalImages: extraImgs,
+          brand: String(p.brand || "").trim().slice(0, 120),
+          attributes: cleanAttrs,
+          isAvailable: p.isAvailable !== false,
+          isDraft: p.isDraft === true || p.isDraft === "true" || String(p.status || "").toLowerCase() === "draft",
+          specialPriceEnabled: Boolean(p.specialPriceEnabled),
+          specialPriceStart: String(p.specialPriceStart || "").slice(0, 40),
+          specialPriceEnd: String(p.specialPriceEnd || "").slice(0, 40),
+          shippingWeightKg: String(p.shippingWeightKg || "").slice(0, 40),
+          shippingDimensions: String(p.shippingDimensions || "").slice(0, 80),
+          shippingDangerousGoods: String(p.shippingDangerousGoods || "").slice(0, 40),
+          shippingExpressChandpur: Boolean(p.shippingExpressChandpur),
+          shippingNote: String(p.shippingNote || "").slice(0, 400),
+          warrantyType: String(p.warrantyType || "").slice(0, 80),
+          warrantyPeriod: String(p.warrantyPeriod || "").slice(0, 80),
+          warrantyPolicy: String(p.warrantyPolicy || "").slice(0, 500),
+          highlights: cleanStrList(p.highlights, 20),
+          enabledForWeb: p.enabledForWeb !== false,
+          enabledForPos: p.enabledForPos !== false,
+          bogo: Boolean(p.bogo),
+          bogoText: String(p.bogoText || "").slice(0, 120),
+          sourceUrl: clipShortUrl(p.sourceUrl, 1500),
+          variations: cleanVariations,
+          variantImages: cleanVariantImages,
+          variantOrder: cleanStrList(p.variantOrder && p.variantOrder.length ? p.variantOrder : ["Size", "Color Family"], 10),
+          variantImageType: String(p.variantImageType || "Color Family").slice(0, 40),
+          updatedAt: serverTs
+        };
+      };
+
+      const buildFirestoreCategoryDoc = (c) => ({
+        name: String(c?.name || "ক্যাটাগরি").trim().slice(0, 80) || "ক্যাটাগরি",
+        icon: String(c?.icon || "✨").trim().slice(0, 40),
+        type: String(c?.type || "main").trim().slice(0, 40),
+        parentId: String(c?.parentId || "").trim().slice(0, 128),
+        badge: String(c?.badge || "").trim().slice(0, 40),
+        showInSlider: c?.showInSlider !== false
+      });
+
+      const buildFirestoreBannerDoc = (b) => ({
+        title: (String(b?.title || "").trim() || "__NO_TITLE__").slice(0, 160),
+        subtitle: String(b?.subtitle || "").trim().slice(0, 300),
+        buttonText: String(b?.buttonText || "").trim().slice(0, 60),
+        imageUrl: clipShortUrl(b?.imageUrl || b?.image || "", 1500),
+        isActive: b?.isActive !== undefined ? Boolean(b.isActive) : (b?.active !== false)
+      });
+
+      const buildFirestoreCouponDoc = (cp) => ({
+        code: String(cp?.code || "SAVE10").trim().toUpperCase().slice(0, 40) || "SAVE10",
+        type: String(cp?.type || "%").trim().slice(0, 20) || "%",
+        value: toFirestoreInt(cp?.value),
+        minSpend: toFirestoreInt(cp?.minSpend ?? cp?.minOrder),
+        expiry: String(cp?.expiry || "").trim().slice(0, 40),
+        isActive: cp?.isActive !== undefined ? Boolean(cp.isActive) : (cp?.active !== false)
+      });
+
+      const buildFirestoreComboDoc = (c) => ({
+        title: String(c?.title || "কম্বো প্যাক").trim().slice(0, 200) || "কম্বো প্যাক",
+        subtitle: String(c?.subtitle || "").trim(),
+        description: String(c?.description || "").trim(),
+        badge: String(c?.badge || "").trim(),
+        imageUrl: clipShortUrl(c?.imageUrl || c?.image || "", 1500),
+        productIds: Array.isArray(c?.productIds) ? c.productIds.map(String) : [],
+        regularPrice: toFirestoreInt(c?.regularPrice ?? c?.originalPrice),
+        comboPrice: toFirestoreInt(c?.comboPrice),
+        savings: toFirestoreInt(c?.savings),
+        isActive: c?.isActive !== undefined ? Boolean(c.isActive) : (c?.active !== false),
+        stock: toFirestoreInt(c?.stock, 1000000)
+      });
+
+      const buildFirestoreStoreConfigDoc = (cfg) => {
+        const src = cfg && typeof cfg === "object" ? cfg : {};
+        const priorityKeys = [
+          "storeName", "primaryColor", "designThemeVersion", "logo", "favicon",
+          "tagline", "whatsapp", "email", "phone", "address",
+          "showGoogleMap", "googleMapQuery", "googleMapUrl",
+          "deliveryInsideDhaka", "deliveryOutsideDhaka", "freeDeliveryThreshold",
+          "returnPolicyDays", "returnPolicyEnabled", "smsGatewayDeviceEnabled",
+          "smsAutoSendOnOrderStatus", "smsDelaySeconds",
+          "announcement", "b2g1", "offerPage", "header", "design",
+          "pageConfig", "footer", "shippingInfo", "sizeChartLibrary",
+          "adminPassword", "mapLocationUpdatedAt", "configUpdatedAt", "productQuestions"
+        ];
+        const out = {};
+        priorityKeys.forEach(k => {
+          if (src[k] !== undefined) out[k] = src[k];
+        });
+        Object.keys(src).forEach(k => {
+          if (Object.keys(out).length >= 39) return;
+          if (!Object.prototype.hasOwnProperty.call(out, k) && src[k] !== undefined) {
+            out[k] = src[k];
+          }
+        });
+        if (out.sizeChartLibrary) {
+          out.sizeChartLibrary = serializeSizeChartLibraryForCloud(out.sizeChartLibrary);
+        }
+        const cleaned = stripUndefinedForFirestore(out);
+        try {
+          if (JSON.stringify(cleaned).length > 850000) {
+            if (typeof cleaned.logo === "string" && cleaned.logo.length > 50000) delete cleaned.logo;
+            if (typeof cleaned.favicon === "string" && cleaned.favicon.length > 50000) delete cleaned.favicon;
+            if (Array.isArray(cleaned.productQuestions) && cleaned.productQuestions.length > 80) {
+              cleaned.productQuestions = cleaned.productQuestions.slice(0, 80);
+            }
+          }
+        } catch (e) {}
+        return cleaned;
+      };
+
+      const CLOUD_BUCKET_BY_COLLECTION = {
+        products: "products",
+        categories: "categories",
+        banners: "banners",
+        coupons: "coupons",
+        combos: "combos",
+        config: "config"
+      };
+      const CLOUD_DELETE_BUCKET_BY_COLLECTION = {
+        products: "deletedProducts",
+        categories: "deletedCategories",
+        banners: "deletedBanners",
+        coupons: "deletedCoupons",
+        combos: "deletedCombos"
+      };
+      const ADMIN_ONLY_WRITE_COLLECTIONS = new Set([
+        "products", "categories", "banners", "coupons", "combos", "config", "pos_inventory", "returns", "sms_queue"
+      ]);
+
       const syncDocToCloud = async (collectionName, docId, data) => {
+        const cleanDocId = String(docId || "").trim();
+        const dirtyBucket = CLOUD_BUCKET_BY_COLLECTION[collectionName];
+        if (dirtyBucket && cleanDocId) {
+          markDirtySync(dirtyBucket, cleanDocId, Date.now());
+        }
         if (!firestoreDb) return { ok: false, code: "NO_FIRESTORE" };
+        if (!cleanDocId || !/^[a-zA-Z0-9_\-]+$/.test(cleanDocId)) {
+          return { ok: false, code: "INVALID_DOC_ID" };
+        }
+        if (ADMIN_ONLY_WRITE_COLLECTIONS.has(collectionName) && !isFirebaseVerifiedAdmin()) {
+          setCloudSyncStatus("connected");
+          return { ok: false, code: "ADMIN_AUTH_REQUIRED", needsAdminAuth: true };
+        }
         try {
           setCloudSyncStatus("syncing");
-          // Resilient 20s timeout ensures slow mobile 3G/4G connections finish cloud commit without premature abort
-          const timeoutPromise = new Promise((_, reject) => 
+          const timeoutPromise = new Promise((_, reject) =>
             setTimeout(() => reject(new Error("Cloud sync queued in background")), 20000)
           );
-          
+
           let cloudPayload = data;
-          if (data && typeof data === "object" && !Array.isArray(data)) {
+          if (collectionName === "products") {
+            cloudPayload = buildFirestoreProductDoc(data);
+          } else if (collectionName === "categories") {
+            cloudPayload = buildFirestoreCategoryDoc(data);
+          } else if (collectionName === "banners") {
+            cloudPayload = buildFirestoreBannerDoc(data);
+          } else if (collectionName === "coupons") {
+            cloudPayload = buildFirestoreCouponDoc(data);
+          } else if (collectionName === "combos") {
+            cloudPayload = buildFirestoreComboDoc(data);
+          } else if (collectionName === "config" && cleanDocId === "store") {
+            cloudPayload = buildFirestoreStoreConfigDoc(data);
+          } else if (data && typeof data === "object" && !Array.isArray(data)) {
             if (data.sizeChart || data.sizeChartLibrary) {
               cloudPayload = { ...data };
               if (data.sizeChart) cloudPayload.sizeChart = serializeSizeChartForCloud(data.sizeChart);
@@ -7674,9 +8149,12 @@
           }
           cloudPayload = stripUndefinedForFirestore(cloudPayload);
           await Promise.race([
-            firestoreDb.collection(collectionName).doc(docId).set(cloudPayload, { merge: true }),
+            firestoreDb.collection(collectionName).doc(cleanDocId).set(cloudPayload, { merge: true }),
             timeoutPromise
           ]);
+          if (dirtyBucket && cleanDocId) {
+            clearDirtySync(dirtyBucket, cleanDocId);
+          }
           setCloudSyncStatus("connected");
           if (collectionName === "products" || collectionName === "pos_inventory" || collectionName === "inventory_sync_events") {
             markFirestorePosSync(Date.now());
@@ -7685,45 +8163,204 @@
           }
           return { ok: true };
         } catch(e) {
-          console.warn(`Cloud sync notice [${collectionName}/${docId}]:`, e.message || e);
+          console.warn(`Cloud sync notice [${collectionName}/${cleanDocId}]:`, e.message || e);
           if (collectionName === "products" || collectionName === "pos_inventory" || collectionName === "inventory_sync_events") {
             recordPosSyncError({
               source: "FIRESTORE_WRITE",
               severity: "ERROR",
               code: e.code || "WRITE_FAILED",
               message: e.message || `Firestore ${collectionName} ডকুমেন্ট আপডেট ব্যর্থ হয়েছে`,
-              details: `collection=${collectionName} doc=${docId}`
+              details: `collection=${collectionName} doc=${cleanDocId}`
             });
           }
-          // Keep connected indicator healthy; Firestore SDK continues retrying in background
           setCloudSyncStatus("connected");
           return { ok: false, error: e, code: e?.code || "WRITE_FAILED" };
         }
       };
 
+      const syncBannerWithExtrasToCloud = async (bannerObj) => {
+        if (!bannerObj || !bannerObj.id) return { ok: false };
+        const res = await syncDocToCloud("banners", bannerObj.id, bannerObj);
+        let nextCfgSnapshot = null;
+        setConfig(prev => {
+          const base = prev || initialStoreConfig;
+          const prevPg = base.pageConfig || initialStoreConfig.pageConfig;
+          const prevHp = prevPg.homePage || initialStoreConfig.pageConfig.homePage;
+          const nextExtras = {
+            ...(prevHp.bannerExtras || {}),
+            [bannerObj.id]: {
+              link: String(bannerObj.link || "").trim(),
+              showOverlay: bannerObj.showOverlay !== false
+            }
+          };
+          const nextCfg = mergeStoreConfig(base, {
+            pageConfig: {
+              ...prevPg,
+              homePage: { ...prevHp, bannerExtras: nextExtras }
+            }
+          });
+          nextCfgSnapshot = nextCfg;
+          setStored("config", nextCfg);
+          return nextCfg;
+        });
+        if (nextCfgSnapshot) {
+          await syncDocToCloud("config", "store", nextCfgSnapshot);
+        }
+        return res;
+      };
+
       const deleteDocFromCloud = async (collectionName, docId) => {
-        if (!firestoreDb) return;
+        const cleanDocId = String(docId || "").trim();
+        const delBucket = CLOUD_DELETE_BUCKET_BY_COLLECTION[collectionName];
+        if (delBucket && cleanDocId) {
+          markDirtySync(delBucket, cleanDocId, Date.now());
+        }
+        if (!firestoreDb) return { ok: false, code: "NO_FIRESTORE" };
+        if (!cleanDocId || !/^[a-zA-Z0-9_\-]+$/.test(cleanDocId)) return { ok: false, code: "INVALID_DOC_ID" };
+        if (ADMIN_ONLY_WRITE_COLLECTIONS.has(collectionName) && !isFirebaseVerifiedAdmin()) {
+          return { ok: false, code: "ADMIN_AUTH_REQUIRED", needsAdminAuth: true };
+        }
         try {
           setCloudSyncStatus("syncing");
-          await firestoreDb.collection(collectionName).doc(docId).delete();
+          await firestoreDb.collection(collectionName).doc(cleanDocId).delete();
+          if (delBucket && cleanDocId) {
+            clearDirtySync(delBucket, cleanDocId);
+          }
           setCloudSyncStatus("connected");
           if (collectionName === "products" || collectionName === "pos_inventory") {
             markFirestorePosSync(Date.now());
           } else {
             setLastCloudSyncTime(new Date().toLocaleTimeString("bn-BD"));
           }
+          return { ok: true };
         } catch(e) {
-          console.error(`Cloud delete error [${collectionName}/${docId}]:`, e);
+          console.error(`Cloud delete error [${collectionName}/${cleanDocId}]:`, e);
           if (collectionName === "products" || collectionName === "pos_inventory") {
             recordPosSyncError({
               source: "FIRESTORE_WRITE",
               severity: "ERROR",
               code: e.code || "DELETE_FAILED",
               message: e.message || `Firestore ${collectionName} থেকে মুছতে ব্যর্থ হয়েছে`,
-              details: `collection=${collectionName} doc=${docId}`
+              details: `collection=${collectionName} doc=${cleanDocId}`
             });
           }
           setCloudSyncStatus("offline");
+          return { ok: false, error: e, code: e?.code || "DELETE_FAILED" };
+        }
+      };
+
+      const flushPendingCloudSyncs = async ({ forceAll = false } = {}) => {
+        if (!firestoreDb) return { ok: false, reason: "NO_FIRESTORE", syncedCount: 0, failedCount: 0 };
+        if (!isFirebaseVerifiedAdmin()) {
+          return { ok: false, needsAdminAuth: true, syncedCount: 0, failedCount: 0 };
+        }
+        setIsFlushingCloudSync(true);
+        let syncedCount = 0;
+        let failedCount = 0;
+        let lastError = "";
+        try {
+          const dirty = readDirtySyncMap();
+          const curProds = productsRef.current || [];
+          const curCats = categoriesRef.current || [];
+          const curBanners = bannersRef.current || [];
+          const curCoupons = couponsRef.current || [];
+          const curCombos = combosRef.current || [];
+          const prodIdsToPush = forceAll ? curProds.map(p => String(p.id)) : Object.keys(dirty.products || {});
+          const catIdsToPush = forceAll ? curCats.map(c => String(c.id)) : Object.keys(dirty.categories || {});
+          const bannerIdsToPush = forceAll ? curBanners.map(b => String(b.id)) : Object.keys(dirty.banners || {});
+          const couponIdsToPush = forceAll ? curCoupons.map(c => String(c.id)) : Object.keys(dirty.coupons || {});
+          const comboIdsToPush = forceAll ? curCombos.map(c => String(c.id)) : Object.keys(dirty.combos || {});
+
+          const runPut = async (col, id, obj) => {
+            if (!obj) {
+              const bucket = CLOUD_BUCKET_BY_COLLECTION[col];
+              if (bucket) clearDirtySync(bucket, id);
+              return;
+            }
+            const r = await syncDocToCloud(col, id, obj);
+            if (r?.ok) syncedCount++;
+            else {
+              failedCount++;
+              lastError = r?.error?.message || r?.code || "WRITE_FAILED";
+            }
+          };
+          const runDel = async (col, id, bucket) => {
+            const r = await deleteDocFromCloud(col, id);
+            if (r?.ok) syncedCount++;
+            else {
+              failedCount++;
+              lastError = r?.error?.message || r?.code || "DELETE_FAILED";
+              if (r?.code === "not-found" && bucket) clearDirtySync(bucket, id);
+            }
+          };
+
+          for (const pid of prodIdsToPush) {
+            await runPut("products", pid, curProds.find(p => String(p.id) === String(pid)));
+          }
+          for (const pid of Object.keys(dirty.deletedProducts || {})) {
+            await runDel("products", pid, "deletedProducts");
+          }
+          for (const cid of catIdsToPush) {
+            await runPut("categories", cid, curCats.find(c => String(c.id) === String(cid)));
+          }
+          for (const cid of Object.keys(dirty.deletedCategories || {})) {
+            await runDel("categories", cid, "deletedCategories");
+          }
+          for (const bid of bannerIdsToPush) {
+            await runPut("banners", bid, curBanners.find(b => String(b.id) === String(bid)));
+          }
+          for (const bid of Object.keys(dirty.deletedBanners || {})) {
+            await runDel("banners", bid, "deletedBanners");
+          }
+          for (const cpId of couponIdsToPush) {
+            await runPut("coupons", cpId, curCoupons.find(c => String(c.id) === String(cpId)));
+          }
+          for (const cpId of Object.keys(dirty.deletedCoupons || {})) {
+            await runDel("coupons", cpId, "deletedCoupons");
+          }
+          for (const cbId of comboIdsToPush) {
+            await runPut("combos", cbId, curCombos.find(c => String(c.id) === String(cbId)));
+          }
+          for (const cbId of Object.keys(dirty.deletedCombos || {})) {
+            await runDel("combos", cbId, "deletedCombos");
+          }
+
+          if (forceAll || dirty.config?.store) {
+            const localPin = readLocalMapPinOverride();
+            const mergedCfg = mergeStoreConfig(configRef.current || initialStoreConfig, localPin || {});
+            await runPut("config", "store", mergedCfg);
+          }
+          if (forceAll || dirty.config?.home_sections) {
+            await runPut("config", "home_sections", { sections: homeSectionsRef.current || initialHomeSections, updatedAt: Date.now() });
+          }
+          if (forceAll || dirty.config?.loyalty) {
+            await runPut("config", "loyalty", loyaltyRef.current || initialLoyaltyConfig);
+          }
+          if (forceAll || dirty.config?.loyalty_customers) {
+            await runPut("config", "loyalty_customers", loyaltyCustomerMapRef.current || {});
+          }
+          if (forceAll || dirty.config?.courier) {
+            await runPut("config", "courier", courierRef.current || initialCourierConfig);
+          }
+          if (forceAll || dirty.config?.pixel) {
+            await runPut("config", "pixel", pixelRef.current || initialPixelConfig);
+          }
+          if (forceAll || dirty.config?.seo) {
+            await runPut("config", "seo", seoRef.current || initialSeoConfig);
+          }
+
+          if (forceAll) {
+            ["reviews", "deletedReviews", "reels", "deletedReels"].forEach(b => {
+              const m = readDirtySyncMap();
+              if (m[b] && Object.keys(m[b]).length > 0) {
+                m[b] = {};
+                writeDirtySyncMap(m);
+              }
+            });
+          }
+          return { ok: failedCount === 0, syncedCount, failedCount, lastError };
+        } finally {
+          setIsFlushingCloudSync(false);
         }
       };
 
@@ -7737,21 +8374,77 @@
         let isMounted = true;
         setCloudSyncStatus("connecting");
 
-        // 1. Products Subscription
+        // 1. Products Subscription (dirty-aware merge preserves unsynced local edits & deletions)
         const unsubProducts = firestoreDb.collection("products").onSnapshot((snapshot) => {
           if (!isMounted) return;
           if (!snapshot.empty) {
+            const dirty = readDirtySyncMap();
+            const deletedSet = new Set(Object.keys(dirty.deletedProducts || {}));
+            const dirtyProds = dirty.products || {};
+            const prevList = Array.isArray(productsRef.current) ? productsRef.current : getStored("products", initialProducts);
+            const prevById = new Map(prevList.map(p => [String(p.id), p]));
+            const remoteIds = new Set();
             const list = [];
-            snapshot.forEach(doc => list.push(doc.data()));
-            const normalized = normalizeProductsList(list);
+
+            snapshot.forEach(doc => {
+              const d = doc.data() || {};
+              const pid = String(d.id || doc.id);
+              if (deletedSet.has(pid)) return;
+              remoteIds.add(pid);
+              const prevLocal = prevById.get(pid);
+              if (dirtyProds[pid] && prevLocal) {
+                list.push(prevLocal);
+                return;
+              }
+              const rawAttrs = (d.attributes && typeof d.attributes === "object" && !Array.isArray(d.attributes)) ? { ...d.attributes } : {};
+              const subCategory = d.subCategory || rawAttrs.__subCategory || prevLocal?.subCategory || "";
+              const parentCategory = d.parentCategory || rawAttrs.__parentCategory || prevLocal?.parentCategory || "";
+              const childCategory = d.childCategory || rawAttrs.__childCategory || prevLocal?.childCategory || "";
+              delete rawAttrs.__subCategory;
+              delete rawAttrs.__parentCategory;
+              delete rawAttrs.__childCategory;
+
+              const remoteImgs = Array.isArray(d.images) && d.images.length > 0
+                ? d.images.filter(Boolean)
+                : [d.imageUrl, ...(Array.isArray(d.additionalImages) ? d.additionalImages : [])].filter(Boolean);
+              const finalImgs = remoteImgs.length > 0 ? remoteImgs : (Array.isArray(prevLocal?.images) ? prevLocal.images : []);
+
+              const remoteVarImgs = (d.variantImages && typeof d.variantImages === "object" && !Array.isArray(d.variantImages)) ? d.variantImages : {};
+              const mergedVarImgs = Object.keys(remoteVarImgs).length > 0 ? { ...(prevLocal?.variantImages || {}), ...remoteVarImgs } : (prevLocal?.variantImages || {});
+
+              list.push({
+                ...d,
+                id: pid,
+                subCategory,
+                parentCategory,
+                childCategory,
+                attributes: rawAttrs,
+                images: finalImgs,
+                variantImages: mergedVarImgs,
+                sizeChart: d.sizeChart || prevLocal?.sizeChart,
+                videoFileName: d.videoFileName || prevLocal?.videoFileName || ""
+              });
+            });
+
+            prevList.forEach(lp => {
+              if (!lp || !lp.id) return;
+              const lid = String(lp.id);
+              if (!remoteIds.has(lid) && !deletedSet.has(lid) && dirtyProds[lid]) {
+                list.unshift(lp);
+              }
+            });
+
+            const normalized = mergeWithPosLocalStorage(normalizeProductsList(list));
             setProducts(normalized);
             setStored("products", normalized);
             setCloudSyncStatus("connected");
             markFirestorePosSync(Date.now());
-          } else {
+          } else if (isFirebaseVerifiedAdmin()) {
             console.log("Seeding products to Firestore from local state...");
             const currentProds = getStored("products", initialProducts);
-            currentProds.forEach(p => firestoreDb.collection("products").doc(p.id).set(p));
+            currentProds.forEach(p => {
+              firestoreDb.collection("products").doc(String(p.id)).set(stripUndefinedForFirestore(buildFirestoreProductDoc(p)), { merge: true }).catch(() => {});
+            });
             setCloudSyncStatus("connected");
             markFirestorePosSync(Date.now());
           }
@@ -7771,13 +8464,36 @@
         const unsubCategories = firestoreDb.collection("categories").onSnapshot((snapshot) => {
           if (!isMounted) return;
           if (!snapshot.empty) {
+            const dirty = readDirtySyncMap();
+            const deletedSet = new Set(Object.keys(dirty.deletedCategories || {}));
+            const dirtyCats = dirty.categories || {};
+            const prevList = Array.isArray(categoriesRef.current) ? categoriesRef.current : getStored("categories", initialCategories);
+            const prevById = new Map(prevList.map(c => [String(c.id), c]));
+            const remoteIds = new Set();
             const list = [];
-            snapshot.forEach(doc => list.push(doc.data()));
+
+            snapshot.forEach(doc => {
+              const d = doc.data() || {};
+              const cid = String(d.id || doc.id);
+              if (deletedSet.has(cid)) return;
+              remoteIds.add(cid);
+              const prevLocal = prevById.get(cid);
+              if (dirtyCats[cid] && prevLocal) {
+                list.push(prevLocal);
+              } else {
+                list.push({ ...d, id: cid, imageUrl: d.imageUrl || prevLocal?.imageUrl || "" });
+              }
+            });
+            prevList.forEach(lc => {
+              if (lc?.id && !remoteIds.has(String(lc.id)) && !deletedSet.has(String(lc.id)) && dirtyCats[String(lc.id)]) {
+                list.push(lc);
+              }
+            });
             setCategories(list);
             setStored("categories", list);
-          } else {
+          } else if (isFirebaseVerifiedAdmin()) {
             const currentCats = getStored("categories", initialCategories);
-            currentCats.forEach(c => firestoreDb.collection("categories").doc(c.id).set(c));
+            currentCats.forEach(c => firestoreDb.collection("categories").doc(String(c.id)).set(buildFirestoreCategoryDoc(c)).catch(() => {}));
           }
         }, (err) => console.warn("Categories sync error:", err));
 
@@ -7812,8 +8528,6 @@
               isInitialOrdersLoad.current = false;
             }
           } else {
-            const currentOrders = getStored("orders", initialOrders);
-            currentOrders.forEach(o => firestoreDb.collection("orders").doc(o.id).set(o));
             isInitialOrdersLoad.current = false;
           }
         }, (err) => {
@@ -7831,13 +8545,40 @@
         const unsubCoupons = firestoreDb.collection("coupons").onSnapshot((snapshot) => {
           if (!isMounted) return;
           if (!snapshot.empty) {
+            const dirty = readDirtySyncMap();
+            const deletedSet = new Set(Object.keys(dirty.deletedCoupons || {}));
+            const dirtyCoupons = dirty.coupons || {};
+            const prevList = Array.isArray(couponsRef.current) ? couponsRef.current : getStored("coupons", initialCoupons);
+            const prevById = new Map(prevList.map(c => [String(c.id), c]));
+            const remoteIds = new Set();
             const list = [];
-            snapshot.forEach(doc => list.push(doc.data()));
+            snapshot.forEach(doc => {
+              const d = doc.data() || {};
+              const cpId = String(d.id || doc.id);
+              if (deletedSet.has(cpId)) return;
+              remoteIds.add(cpId);
+              const prevLocal = prevById.get(cpId);
+              if (dirtyCoupons[cpId] && prevLocal) {
+                list.push(prevLocal);
+              } else {
+                list.push({
+                  ...d,
+                  id: cpId,
+                  minOrder: d.minOrder !== undefined ? Number(d.minOrder) : (d.minSpend !== undefined ? Number(d.minSpend) : (prevLocal?.minOrder || 0)),
+                  active: d.active !== undefined ? Boolean(d.active) : (d.isActive !== undefined ? Boolean(d.isActive) : true)
+                });
+              }
+            });
+            prevList.forEach(lc => {
+              if (lc?.id && !remoteIds.has(String(lc.id)) && !deletedSet.has(String(lc.id)) && dirtyCoupons[String(lc.id)]) {
+                list.push(lc);
+              }
+            });
             setCoupons(list);
             setStored("coupons", list);
-          } else {
+          } else if (isFirebaseVerifiedAdmin()) {
             const currentCoupons = getStored("coupons", initialCoupons);
-            currentCoupons.forEach(c => firestoreDb.collection("coupons").doc(c.id).set(c));
+            currentCoupons.forEach(c => firestoreDb.collection("coupons").doc(String(c.id)).set(buildFirestoreCouponDoc(c)).catch(() => {}));
           }
         }, (err) => console.warn("Coupons sync error:", err));
 
@@ -7845,14 +8586,26 @@
         const unsubBanners = firestoreDb.collection("banners").onSnapshot((snapshot) => {
           if (!isMounted) return;
           if (!snapshot.empty) {
-            const localBanners = getStored("banners", initialBanners);
+            const dirty = readDirtySyncMap();
+            const deletedSet = new Set(Object.keys(dirty.deletedBanners || {}));
+            const dirtyBanners = dirty.banners || {};
+            const localBanners = Array.isArray(bannersRef.current) ? bannersRef.current : getStored("banners", initialBanners);
             const localById = {};
-            (Array.isArray(localBanners) ? localBanners : []).forEach(lb => { if (lb?.id) localById[lb.id] = lb; });
+            (Array.isArray(localBanners) ? localBanners : []).forEach(lb => { if (lb?.id) localById[String(lb.id)] = lb; });
+            const cfgExtras = configRef.current?.pageConfig?.homePage?.bannerExtras || {};
+            const remoteIds = new Set();
             const list = [];
             snapshot.forEach(doc => {
               const d = doc.data() || {};
-              const bid = d.id || doc.id;
+              const bid = String(d.id || doc.id);
+              if (deletedSet.has(bid)) return;
+              remoteIds.add(bid);
               const prevLocal = localById[bid] || {};
+              if (dirtyBanners[bid] && localById[bid]) {
+                list.push(localById[bid]);
+                return;
+              }
+              const extra = cfgExtras[bid] || {};
               const rawTitle = d.title === "__NO_TITLE__" ? "" : (d.title ?? prevLocal.title ?? "");
               list.push({
                 id: bid,
@@ -7860,28 +8613,27 @@
                 subtitle: d.subtitle !== undefined ? d.subtitle : (prevLocal.subtitle || ""),
                 buttonText: d.buttonText !== undefined ? d.buttonText : (prevLocal.buttonText || ""),
                 image: d.image || d.imageUrl || prevLocal.image || banner1,
-                link: d.link !== undefined ? d.link : (prevLocal.link || ""),
-                showOverlay: d.showOverlay !== undefined ? d.showOverlay : (prevLocal.showOverlay !== undefined ? prevLocal.showOverlay : true),
+                link: d.link !== undefined ? d.link : (extra.link !== undefined ? extra.link : (prevLocal.link || "")),
+                showOverlay: d.showOverlay !== undefined ? d.showOverlay : (extra.showOverlay !== undefined ? extra.showOverlay : (prevLocal.showOverlay !== undefined ? prevLocal.showOverlay : true)),
                 active: d.active !== undefined ? d.active : (d.isActive !== undefined ? d.isActive : true),
                 order: d.order || prevLocal.order || 0
               });
             });
+            (Array.isArray(localBanners) ? localBanners : []).forEach(lb => {
+              if (lb?.id && !remoteIds.has(String(lb.id)) && !deletedSet.has(String(lb.id)) && dirtyBanners[String(lb.id)]) {
+                list.push(lb);
+              }
+            });
             list.sort((a,b) => (a.order || 0) - (b.order || 0));
             setBanners(list);
             setStored("banners", list);
-          } else {
+          } else if (isFirebaseVerifiedAdmin()) {
             const currentBanners = getStored("banners", initialBanners);
-            currentBanners.forEach(b => firestoreDb.collection("banners").doc(b.id).set({
-              title: (b.title || "").trim() || "__NO_TITLE__",
-              subtitle: b.subtitle || "",
-              buttonText: b.buttonText || "",
-              imageUrl: b.image || "",
-              isActive: b.active !== false
-            }));
+            currentBanners.forEach(b => firestoreDb.collection("banners").doc(String(b.id)).set(buildFirestoreBannerDoc(b)).catch(() => {}));
           }
         }, (err) => console.warn("Banners sync error:", err));
 
-        // 6. Configs Subscription
+        // 6. Configs Subscription (protects local unsynced/newer store config from stale remote overwrites)
         const unsubStore = firestoreDb.collection("config").doc("store").onSnapshot((doc) => {
           if (!isMounted) return;
           if (doc.exists) {
@@ -7889,24 +8641,32 @@
             const localPin = readLocalMapPinOverride();
             const rMapTs = Number(remoteData.mapLocationUpdatedAt) || 0;
             const lMapTs = Number(localPin?.mapLocationUpdatedAt) || 0;
-            if (localPin && lMapTs > rMapTs) {
-              const fbCur = firebaseAuth?.currentUser;
-              const isVerifiedAdminUser = Boolean(fbCur && (fbCur.email || "").toLowerCase() === "nihatfahimbd@gmail.com" && fbCur.emailVerified);
-              if (isVerifiedAdminUser) {
-                firestoreDb.collection("config").doc("store").set(localPin, { merge: true }).catch(() => {});
-              }
+            if (localPin && lMapTs > rMapTs && isFirebaseVerifiedAdmin()) {
+              firestoreDb.collection("config").doc("store").set(localPin, { merge: true }).catch(() => {});
             }
-            setConfig(prev => {
-              const prevCfg = prev || initialStoreConfig;
-              const merged = mergeStoreConfig(prevCfg, remoteData);
-              return {
-                ...merged,
-                logo: (remoteData.logo && remoteData.logo.trim()) ? remoteData.logo : (prevCfg.logo || ""),
-                favicon: (remoteData.favicon && remoteData.favicon.trim()) ? remoteData.favicon : (prevCfg.favicon || ""),
-                primaryColor: remoteData.primaryColor || prevCfg.primaryColor || initialStoreConfig.primaryColor
-              };
-            });
-            setStored("config", mergeStoreConfig(getStored("config", initialStoreConfig), remoteData));
+
+            const dirty = readDirtySyncMap();
+            const isStoreDirty = Boolean(dirty.config?.store);
+            const prevCfg = configRef.current || getStored("config", initialStoreConfig);
+            const prevTs = Number(prevCfg?.configUpdatedAt) || 0;
+            const remoteTs = Number(remoteData?.configUpdatedAt) || 0;
+            const preferLocal = isStoreDirty || (prevTs > 0 && prevTs > remoteTs);
+
+            const nextMerged = preferLocal
+              ? mergeStoreConfig(remoteData, prevCfg)
+              : mergeStoreConfig(prevCfg, remoteData);
+
+            if ((!nextMerged.logo || !String(nextMerged.logo).trim()) && prevCfg.logo) nextMerged.logo = prevCfg.logo;
+            if ((!nextMerged.favicon || !String(nextMerged.favicon).trim()) && prevCfg.favicon) nextMerged.favicon = prevCfg.favicon;
+            if (!nextMerged.primaryColor) nextMerged.primaryColor = prevCfg.primaryColor || initialStoreConfig.primaryColor;
+
+            setConfig(nextMerged, { fromRemote: true });
+            setStored("config", nextMerged);
+
+            if (isStoreDirty && isFirebaseVerifiedAdmin()) {
+              syncDocToCloud("config", "store", nextMerged);
+            }
+
             if (Array.isArray(remoteData.productQuestions)) {
               setProductQuestions(prev => {
                 const map = new Map();
@@ -7931,56 +8691,51 @@
                 return mergedQa;
               });
             }
-          } else {
-            const currentConfig = getStored("config", initialStoreConfig);
-            const fbCur = firebaseAuth?.currentUser;
-            if (fbCur && (fbCur.email || "").toLowerCase() === "nihatfahimbd@gmail.com" && fbCur.emailVerified) {
-              firestoreDb.collection("config").doc("store").set(stripUndefinedForFirestore(currentConfig)).catch(() => {});
-            }
+          } else if (isFirebaseVerifiedAdmin()) {
+            const currentConfig = configRef.current || getStored("config", initialStoreConfig);
+            firestoreDb.collection("config").doc("store").set(buildFirestoreStoreConfigDoc(currentConfig)).catch(() => {});
           }
         }, (err) => console.warn("Config sync error:", err));
 
-        const isAdminSessionActive = () => {
-          try {
-            return sessionStorage.getItem("sajgoj_admin_auth") === "true" || localStorage.getItem("sajgoj_admin_auth") === "true";
-          } catch (e) {
-            return false;
-          }
-        };
-
         const unsubCourier = firestoreDb.collection("config").doc("courier").onSnapshot((doc) => {
           if (!isMounted) return;
+          const dirty = readDirtySyncMap();
           if (doc.exists) {
+            if (dirty.config?.courier) return;
             const remoteData = doc.data();
             setCourier(prev => ({ ...prev, ...remoteData }));
             setStored("courier", { ...getStored("courier", initialCourierConfig), ...remoteData });
-          } else if (isAdminSessionActive() && firebaseAuth?.currentUser) {
+          } else if (isFirebaseVerifiedAdmin()) {
             const currentCourier = getStored("courier", initialCourierConfig);
-            firestoreDb.collection("config").doc("courier").set(currentCourier).catch(() => {});
+            firestoreDb.collection("config").doc("courier").set(stripUndefinedForFirestore(currentCourier)).catch(() => {});
           }
         }, (err) => console.warn("Courier sync note:", err?.code || err));
 
         const unsubPixel = firestoreDb.collection("config").doc("pixel").onSnapshot((doc) => {
           if (!isMounted) return;
+          const dirty = readDirtySyncMap();
           if (doc.exists) {
+            if (dirty.config?.pixel) return;
             const remoteData = doc.data();
             setPixel(prev => ({ ...prev, ...remoteData }));
             setStored("pixel", { ...getStored("pixel", initialPixelConfig), ...remoteData });
-          } else if (isAdminSessionActive() && firebaseAuth?.currentUser) {
+          } else if (isFirebaseVerifiedAdmin()) {
             const currentPixel = getStored("pixel", initialPixelConfig);
-            firestoreDb.collection("config").doc("pixel").set(currentPixel).catch(() => {});
+            firestoreDb.collection("config").doc("pixel").set(stripUndefinedForFirestore(currentPixel)).catch(() => {});
           }
         }, (err) => console.warn("Pixel sync note:", err?.code || err));
 
         const unsubSeo = firestoreDb.collection("config").doc("seo").onSnapshot((doc) => {
           if (!isMounted) return;
+          const dirty = readDirtySyncMap();
           if (doc.exists) {
+            if (dirty.config?.seo) return;
             const remoteData = doc.data();
             setSeo(prev => ({ ...prev, ...remoteData }));
             setStored("seo", { ...getStored("seo", initialSeoConfig), ...remoteData });
-          } else {
+          } else if (isFirebaseVerifiedAdmin()) {
             const currentSeo = getStored("seo", initialSeoConfig);
-            firestoreDb.collection("config").doc("seo").set(currentSeo);
+            firestoreDb.collection("config").doc("seo").set(stripUndefinedForFirestore(currentSeo)).catch(() => {});
           }
         }, (err) => console.warn("Seo sync error:", err));
 
@@ -7989,13 +8744,10 @@
           if (!isMounted) return;
           if (!snapshot.empty) {
             const list = [];
-            snapshot.forEach(doc => list.push(doc.data()));
+            snapshot.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
             list.sort((a,b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
             setReviews(list);
             setStored("reviews", list);
-          } else {
-            const currentReviews = getStored("reviews", initialReviews);
-            currentReviews.forEach(r => firestoreDb.collection("reviews").doc(r.id).set(r));
           }
         }, (err) => console.warn("Reviews sync error:", err));
 
@@ -8003,22 +8755,52 @@
         const unsubCombos = firestoreDb.collection("combos").onSnapshot((snapshot) => {
           if (!isMounted) return;
           if (!snapshot.empty) {
+            const dirty = readDirtySyncMap();
+            const deletedSet = new Set(Object.keys(dirty.deletedCombos || {}));
+            const dirtyCombos = dirty.combos || {};
+            const prevList = Array.isArray(combosRef.current) ? combosRef.current : getStored("combos", initialCombos);
+            const prevById = new Map(prevList.map(c => [String(c.id), c]));
+            const remoteIds = new Set();
             const list = [];
-            snapshot.forEach(doc => list.push(doc.data()));
+            snapshot.forEach(doc => {
+              const d = doc.data() || {};
+              const cbId = String(d.id || doc.id);
+              if (deletedSet.has(cbId)) return;
+              remoteIds.add(cbId);
+              const prevLocal = prevById.get(cbId);
+              if (dirtyCombos[cbId] && prevLocal) {
+                list.push(prevLocal);
+              } else {
+                list.push({
+                  ...d,
+                  id: cbId,
+                  originalPrice: d.originalPrice !== undefined ? Number(d.originalPrice) : (d.regularPrice !== undefined ? Number(d.regularPrice) : (prevLocal?.originalPrice || 0)),
+                  image: d.image || d.imageUrl || prevLocal?.image || banner1,
+                  active: d.active !== undefined ? Boolean(d.active) : (d.isActive !== undefined ? Boolean(d.isActive) : true)
+                });
+              }
+            });
+            prevList.forEach(lc => {
+              if (lc?.id && !remoteIds.has(String(lc.id)) && !deletedSet.has(String(lc.id)) && dirtyCombos[String(lc.id)]) {
+                list.push(lc);
+              }
+            });
             list.sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
             setCombos(list);
             setStored("combos", list);
-          } else {
+          } else if (isFirebaseVerifiedAdmin()) {
             console.log("Seeding combos to Firestore from local state...");
             const currentCombos = getStored("combos", initialCombos);
-            currentCombos.forEach(c => firestoreDb.collection("combos").doc(c.id).set(c));
+            currentCombos.forEach(c => firestoreDb.collection("combos").doc(String(c.id)).set(buildFirestoreComboDoc(c)).catch(() => {}));
           }
         }, (err) => console.warn("Combos sync error:", err));
 
         // 9. Loyalty & VIP Membership Subscription
         const unsubLoyalty = firestoreDb.collection("config").doc("loyalty").onSnapshot((doc) => {
           if (!isMounted) return;
+          const dirty = readDirtySyncMap();
           if (doc.exists) {
+            if (dirty.config?.loyalty) return;
             const remoteData = doc.data() || {};
             setLoyalty(prev => {
               const merged = { ...initialLoyaltyConfig, ...prev, ...remoteData };
@@ -8028,15 +8810,17 @@
               return merged;
             });
             setStored("loyalty", { ...getStored("loyalty", initialLoyaltyConfig), ...remoteData });
-          } else {
+          } else if (isFirebaseVerifiedAdmin()) {
             const currentLoyalty = getStored("loyalty", initialLoyaltyConfig);
-            firestoreDb.collection("config").doc("loyalty").set(currentLoyalty);
+            firestoreDb.collection("config").doc("loyalty").set(stripUndefinedForFirestore(currentLoyalty)).catch(() => {});
           }
         }, (err) => console.warn("Loyalty sync error:", err));
 
         const unsubLoyaltyCust = firestoreDb.collection("config").doc("loyalty_customers").onSnapshot((doc) => {
           if (!isMounted) return;
+          const dirty = readDirtySyncMap();
           if (doc.exists) {
+            if (dirty.config?.loyalty_customers) return;
             const remoteData = doc.data();
             setLoyaltyCustomerMap(prev => ({ ...prev, ...remoteData }));
             setStored("loyalty_customers", remoteData);
@@ -8103,10 +8887,11 @@
               setStored("products", nextList);
               nextList.forEach(np => {
                 const matched = posUpdates.find(u => String(u.productId) === String(np.id));
-                if (matched && Number(matched.updatedAt || 0) === Number(np.stockUpdatedAt || 0)) {
+                if (matched && Number(matched.updatedAt || 0) === Number(np.stockUpdatedAt || 0) && isFirebaseVerifiedAdmin()) {
                   firestoreDb.collection("products").doc(String(np.id)).set({
-                    stock: np.stock,
-                    stockUpdatedAt: np.stockUpdatedAt
+                    stock: toFirestoreInt(np.stock, 1000000),
+                    stockUpdatedAt: Math.max(0, Math.round(Number(np.stockUpdatedAt) || 0)),
+                    updatedAt: getFirestoreServerTimestamp()
                   }, { merge: true }).catch((err) => {
                     recordPosSyncError({
                       source: "FIRESTORE_WRITE",
@@ -8118,7 +8903,6 @@
                   });
                 }
               });
-              // Push clean updated list to POS iframe/localStorage without echoing back
               setTimeout(() => {
                 suppressPosPushRef.current = false;
                 syncProductsToPos(nextList, { syncCloud: false });
@@ -8163,13 +8947,20 @@
         // 13. Home Page Sections Layout Subscription
         const unsubHomeSections = firestoreDb.collection("config").doc("home_sections").onSnapshot((doc) => {
           if (!isMounted) return;
+          const dirty = readDirtySyncMap();
+          if (dirty.config?.home_sections) {
+            if (isFirebaseVerifiedAdmin()) {
+              syncDocToCloud("config", "home_sections", { sections: homeSectionsRef.current || initialHomeSections, updatedAt: Date.now() });
+            }
+            return;
+          }
           if (doc.exists && Array.isArray(doc.data()?.sections) && doc.data().sections.length > 0) {
             const list = normalizeHomeSectionsList(doc.data().sections);
             setHomeSections(list);
             setStored("home_sections", list);
-          } else {
+          } else if (isFirebaseVerifiedAdmin()) {
             const localSections = normalizeHomeSectionsList(getStored("home_sections", initialHomeSections));
-            firestoreDb.collection("config").doc("home_sections").set({ sections: localSections }).catch(() => {});
+            firestoreDb.collection("config").doc("home_sections").set({ sections: localSections, updatedAt: Date.now() }).catch(() => {});
           }
         }, (err) => console.warn("Home sections sync error:", err));
 
@@ -8232,7 +9023,7 @@
         fbAuthUser.emailVerified
       );
 
-      // 14. Admin-only Real-time SIM SMS Gateway Queue Subscription
+      // 14. Admin-only Real-time SIM SMS Gateway Queue Subscription & Auto-Flush Pending Cloud Edits
       useEffect(() => {
         if (!firestoreDb) return;
         let isMounted = true;
@@ -8245,6 +9036,11 @@
           }
           const email = (user?.email || "").trim().toLowerCase();
           if (user && email === "nihatfahimbd@gmail.com" && user.emailVerified) {
+            setTimeout(() => {
+              if (countPendingDirtySync() > 0) {
+                flushPendingCloudSyncs({ forceAll: false });
+              }
+            }, 250);
             unsubSms = firestoreDb.collection("sms_queue").onSnapshot((snapshot) => {
               if (!isMounted) return;
               const list = [];
@@ -8678,13 +9474,20 @@
               localStorage.setItem("sajgoj_admin_auth", "true");
             }
             setAdminLoginForm(prev => ({ ...prev, email: user.email || "nihatfahimbd@gmail.com" }));
-            setActiveTab("Dashboard");
+            if (activeTab === "AdminLogin") {
+              setActiveTab("Dashboard");
+            }
             setAdminLoginError("");
             const localPin = readLocalMapPinOverride();
             if (localPin && Number(localPin.mapLocationUpdatedAt) > 0) {
-              syncDocToCloud("config", "store", localPin);
+              await syncDocToCloud("config", "store", localPin);
             }
-            notify("👑 স্বাগতম! ভেরিফায়েড অ্যাডমিন (nihatfahimbd@gmail.com) হিসেবে লগইন ও ক্লাউড সিঙ্ক সক্রিয় হয়েছে।");
+            const flushRes = await flushPendingCloudSyncs({ forceAll: false });
+            if (flushRes && flushRes.syncedCount > 0) {
+              notify(`👑 ভেরিফায়েড অ্যাডমিন সেশন চালু! ${flushRes.syncedCount}টি লোকাল পরিবর্তন ক্লাউডে সিঙ্ক হয়েছে।`);
+            } else {
+              notify("👑 স্বাগতম! ভেরিফায়েড অ্যাডমিন (nihatfahimbd@gmail.com) হিসেবে লগইন ও ক্লাউড সিঙ্ক সক্রিয় হয়েছে।");
+            }
           } else {
             try { await authInstance.signOut(); } catch (e) {}
             setAdminLoginError(`শুধুমাত্র অনুমোদিত অ্যাডমিন ইমেইল (nihatfahimbd@gmail.com) অনুমোদিত। আপনি লগইন করেছেন: ${signedEmail || "অজানা"}`);
@@ -8787,6 +9590,48 @@
       const voiceRecognitionRef = useRef(null);
       const desktopCatMenuRef = useRef(null);
       const mobileCatMenuRef = useRef(null);
+
+      // =========================================================
+      // UNIVERSAL BENGALI VOICE-TO-TEXT ENGINE (ADMIN + STOREFRONT)
+      // =========================================================
+      const [voiceDictationActive, setVoiceDictationActive] = useState(false);
+      const [voiceDictationLang, setVoiceDictationLang] = useState(() => {
+        try { return localStorage.getItem("sajgoj_voice_dictation_lang") || "bn-BD"; } catch (e) { return "bn-BD"; }
+      });
+      const [voiceSmartPunct, setVoiceSmartPunct] = useState(() => {
+        try { return localStorage.getItem("sajgoj_voice_smart_punct") !== "false"; } catch (e) { return true; }
+      });
+      const [voiceInterimText, setVoiceInterimText] = useState("");
+      const [voiceBufferText, setVoiceBufferText] = useState("");
+      const [voiceTargetLabel, setVoiceTargetLabel] = useState("");
+      const [voiceActiveFieldKey, setVoiceActiveFieldKey] = useState("");
+      const [isVoiceStudioOpen, setIsVoiceStudioOpen] = useState(false);
+      const [voiceDictationError, setVoiceDictationError] = useState("");
+      const [isVoiceApiSupported] = useState(() =>
+        typeof window !== "undefined" && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
+      );
+      const voiceDictationRef = useRef(null);
+      const voiceShouldContinueRef = useRef(false);
+      const voiceLastInsertedIdxRef = useRef(0);
+      const voiceLastFinalTextRef = useRef("");
+      const voiceLastFinalTsRef = useRef(0);
+      const voiceLastEditableElRef = useRef(null);
+      const voiceSelectionTargetRef = useRef(null);
+      const voiceSelectionRangeRef = useRef(null);
+      const voiceRestartTimerRef = useRef(null);
+      const voiceInterimRef = useRef("");
+      const voiceLangRef = useRef(voiceDictationLang);
+      const voiceSmartPunctRef = useRef(voiceSmartPunct);
+
+      useEffect(() => {
+        voiceLangRef.current = voiceDictationLang;
+        try { localStorage.setItem("sajgoj_voice_dictation_lang", voiceDictationLang); } catch (e) {}
+      }, [voiceDictationLang]);
+
+      useEffect(() => {
+        voiceSmartPunctRef.current = voiceSmartPunct;
+        try { localStorage.setItem("sajgoj_voice_smart_punct", String(voiceSmartPunct)); } catch (e) {}
+      }, [voiceSmartPunct]);
 
       useEffect(() => {
         const handleOutsideCatClick = (ev) => {
@@ -9066,12 +9911,471 @@
         notify(`🎙️ ভয়েস সার্চ: "${clean}"`);
       };
 
+      const stopUniversalVoiceDictation = React.useCallback((flushInterim = false) => {
+        voiceShouldContinueRef.current = false;
+        if (voiceRestartTimerRef.current) {
+          clearTimeout(voiceRestartTimerRef.current);
+          voiceRestartTimerRef.current = null;
+        }
+        const pendingInterim = (voiceInterimRef.current || "").trim();
+        if (voiceDictationRef.current) {
+          try { voiceDictationRef.current.onresult = null; } catch (e) {}
+          try { voiceDictationRef.current.onerror = null; } catch (e) {}
+          try { voiceDictationRef.current.onend = null; } catch (e) {}
+          try { voiceDictationRef.current.stop(); } catch (e) {}
+          voiceDictationRef.current = null;
+        }
+        if (flushInterim && pendingInterim) {
+          // Handled inside insertVoiceTextIntoActiveTarget if needed via ref
+          voiceLastFinalTextRef.current = pendingInterim;
+        }
+        voiceInterimRef.current = "";
+        setVoiceInterimText("");
+        setVoiceDictationActive(false);
+        setVoiceActiveFieldKey("");
+      }, []);
+
+      const isSupportedVoiceInputEl = (el) => {
+        if (!el || el.nodeType !== 1) return false;
+        if (el.closest && el.closest('[data-voice-studio-ui="true"]')) return false;
+        if (el.disabled || el.readOnly) return false;
+        if (el.tagName === "TEXTAREA") return true;
+        if (el.tagName === "INPUT") {
+          const t = String(el.type || "text").toLowerCase();
+          return ["text", "search", "email", "url", "tel", "number", ""].includes(t);
+        }
+        if (el.isContentEditable) return true;
+        return false;
+      };
+
+      const resolveVoiceTargetLabel = (el) => {
+        if (!el) return "";
+        const customLabel = el.getAttribute("data-voice-label") || el.getAttribute("aria-label") || el.getAttribute("placeholder");
+        if (customLabel && String(customLabel).trim()) {
+          return String(customLabel).trim().slice(0, 42);
+        }
+        if (el.tagName === "TEXTAREA") return "বিবরণ / টেক্সট বক্স";
+        return "সক্রিয় ইনপুট বক্স";
+      };
+
+      const formatSpokenBengaliText = (rawText, isMultiline, useSmartPunct) => {
+        let txt = String(rawText || "").replace(/\s+/g, " ").trim();
+        if (!txt) return "";
+        if (useSmartPunct) {
+          txt = txt
+            .replace(/(^|\s)(দাঁড়ি|দাড়ি|পূর্ণচ্ছেদ)(?=\s|$|[.,।?!])/g, "।")
+            .replace(/(^|\s)কমা(?=\s|$|[.,।?!])/g, ",")
+            .replace(/(^|\s)(প্রশ্নবোধক চিহ্ন|প্রশ্নবোধক)(?=\s|$|[.,।?!])/g, "?")
+            .replace(/(^|\s)(আশ্চর্যবোধক চিহ্ন|আশ্চর্যবোধক)(?=\s|$|[.,।?!])/g, "!")
+            .replace(/(^|\s)(নতুন লাইন|নিউ লাইন|পরের লাইন)(?=\s|$)/g, isMultiline ? "\n" : " ")
+            .replace(/(^|\s)(হাইফেন|ড্যাশ)(?=\s|$)/g, "-");
+          txt = txt.replace(/\s+([।,?!])/g, "$1").replace(/([।,?!])(?=[^\s\n।,?!])/g, "$1 ");
+        }
+        return txt;
+      };
+
+      const toAsciiDigits = (s) =>
+        String(s || "").replace(/[০-৯]/g, (ch) => {
+          const idx = "০১২৩৪৫৬৭৮৯".indexOf(ch);
+          return idx >= 0 ? String(idx) : ch;
+        });
+
+      const insertVoiceTextIntoElement = React.useCallback((el, rawSpoken, options = {}) => {
+        const rawStr = String(rawSpoken || "");
+        if (!rawStr.trim() && options.rawLiteral !== true) return false;
+
+        if (!el || !document.contains(el) || !isSupportedVoiceInputEl(el)) {
+          const fallbackPiece = options.rawLiteral
+            ? rawStr
+            : formatSpokenBengaliText(rawStr, true, voiceSmartPunctRef.current);
+          if (!fallbackPiece) return false;
+          setVoiceBufferText(prev => {
+            if (!prev) return fallbackPiece;
+            if (/^[।,?!\n]/.test(fallbackPiece) || /[\s\n]$/.test(prev)) return prev + fallbackPiece;
+            return prev + " " + fallbackPiece;
+          });
+          return false;
+        }
+
+        const isTextarea = el.tagName === "TEXTAREA";
+        const isInput = el.tagName === "INPUT";
+        const inputType = isInput ? String(el.type || "text").toLowerCase() : "";
+        const isNumeric = isInput && (inputType === "number" || inputType === "tel");
+
+        let piece = options.rawLiteral
+          ? rawStr
+          : formatSpokenBengaliText(rawStr, isTextarea || el.isContentEditable, voiceSmartPunctRef.current);
+
+        if (!piece && options.rawLiteral !== true) return false;
+
+        if (isNumeric) {
+          piece = toAsciiDigits(piece);
+          if (inputType === "number") {
+            piece = piece.replace(/[^0-9.]/g, "");
+            if (!piece) return false;
+          } else {
+            piece = piece.replace(/[^0-9+\-\s]/g, "");
+            if (!piece.trim()) return false;
+          }
+        }
+
+        if (el.isContentEditable) {
+          try {
+            el.focus({ preventScroll: true });
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0) {
+              const range = sel.getRangeAt(0);
+              range.deleteContents();
+              const textNode = document.createTextNode(piece);
+              range.insertNode(textNode);
+              range.setStartAfter(textNode);
+              range.collapse(true);
+              sel.removeAllRanges();
+              sel.addRange(range);
+            } else {
+              el.textContent = (el.textContent || "") + piece;
+            }
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+          } catch (e) {
+            return false;
+          }
+          setVoiceBufferText(prev => (prev ? `${prev} ${piece}`.trim() : piece).slice(-240));
+          return true;
+        }
+
+        const curVal = String(el.value ?? "");
+        const supportsSelection = isTextarea || (isInput && !["number", "email", "url"].includes(inputType));
+        let start = curVal.length;
+        let end = curVal.length;
+
+        if (supportsSelection) {
+          try {
+            if (typeof el.selectionStart === "number" && typeof el.selectionEnd === "number") {
+              if (document.activeElement === el) {
+                start = el.selectionStart;
+                end = el.selectionEnd;
+              } else if (voiceSelectionTargetRef.current === el && voiceSelectionRangeRef.current) {
+                start = Math.min(curVal.length, Math.max(0, voiceSelectionRangeRef.current.start));
+                end = Math.min(curVal.length, Math.max(start, voiceSelectionRangeRef.current.end));
+              }
+            }
+          } catch (e) {
+            start = curVal.length;
+            end = curVal.length;
+          }
+        }
+
+        const before = curVal.slice(0, start);
+        const after = curVal.slice(end);
+
+        let prefixSpace = "";
+        let suffixSpace = "";
+        if (!isNumeric && options.rawLiteral !== true) {
+          if (before.length > 0 && !/[\s(\[{"'“‘\n]$/.test(before) && !/^[।,?!.;:)\]}"'”’\n]/.test(piece)) {
+            prefixSpace = " ";
+          }
+          if (after.length > 0 && !/^[\s.,?!;:)।\]}"']/.test(after) && !/[\s\n]$/.test(piece)) {
+            suffixSpace = " ";
+          }
+        }
+
+        let insertBlock = `${prefixSpace}${piece}${suffixSpace}`;
+        let nextVal = `${before}${insertBlock}${after}`;
+        if (inputType === "number") {
+          // Ensure valid single decimal point
+          const dotParts = nextVal.split(".");
+          if (dotParts.length > 2) {
+            nextVal = `${dotParts[0]}.${dotParts.slice(1).join("")}`;
+          }
+        }
+
+        const proto = isTextarea ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+        const descriptor = Object.getOwnPropertyDescriptor(proto, "value");
+        if (descriptor && descriptor.set) {
+          descriptor.set.call(el, nextVal);
+        } else {
+          el.value = nextVal;
+        }
+
+        const newCaret = Math.min(nextVal.length, before.length + insertBlock.length);
+        voiceSelectionTargetRef.current = el;
+        voiceSelectionRangeRef.current = { start: newCaret, end: newCaret };
+
+        if (supportsSelection) {
+          try {
+            if (typeof el.setSelectionRange === "function") {
+              el.setSelectionRange(newCaret, newCaret);
+            }
+          } catch (e) {}
+        }
+
+        try {
+          if (el._valueTracker && typeof el._valueTracker.setValue === "function") {
+            el._valueTracker.setValue(curVal);
+          }
+        } catch (e) {}
+
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+        if (!options.skipBufferUpdate) {
+          setVoiceBufferText(prev => (prev ? `${prev} ${piece}`.trim() : piece).slice(-240));
+        }
+        return true;
+      }, []);
+
+      const resolveActiveVoiceTarget = React.useCallback((overrideEl = null) => {
+        if (overrideEl && document.contains(overrideEl) && isSupportedVoiceInputEl(overrideEl)) {
+          return overrideEl;
+        }
+        const activeEl = document.activeElement;
+        if (activeEl && isSupportedVoiceInputEl(activeEl)) {
+          return activeEl;
+        }
+        const savedEl = voiceLastEditableElRef.current;
+        if (savedEl && document.contains(savedEl) && isSupportedVoiceInputEl(savedEl)) {
+          return savedEl;
+        }
+        return null;
+      }, []);
+
+      // Track every editable input/textarea globally across Storefront & Admin Panel
+      useEffect(() => {
+        const recordTarget = (evTarget) => {
+          if (!isSupportedVoiceInputEl(evTarget)) return;
+          voiceLastEditableElRef.current = evTarget;
+          setVoiceTargetLabel(resolveVoiceTargetLabel(evTarget));
+          try {
+            if (typeof evTarget.selectionStart === "number") {
+              voiceSelectionTargetRef.current = evTarget;
+              voiceSelectionRangeRef.current = {
+                start: evTarget.selectionStart,
+                end: evTarget.selectionEnd ?? evTarget.selectionStart
+              };
+            }
+          } catch (e) {}
+        };
+        const handleFocusIn = (e) => recordTarget(e.target);
+        const handleSelectionSync = () => {
+          const active = document.activeElement;
+          if (!isSupportedVoiceInputEl(active)) return;
+          try {
+            if (typeof active.selectionStart === "number") {
+              voiceSelectionTargetRef.current = active;
+              voiceSelectionRangeRef.current = {
+                start: active.selectionStart,
+                end: active.selectionEnd ?? active.selectionStart
+              };
+            }
+          } catch (e) {}
+        };
+        document.addEventListener("focusin", handleFocusIn, true);
+        document.addEventListener("keyup", handleSelectionSync, true);
+        document.addEventListener("mouseup", handleSelectionSync, true);
+        document.addEventListener("selectionchange", handleSelectionSync);
+        return () => {
+          document.removeEventListener("focusin", handleFocusIn, true);
+          document.removeEventListener("keyup", handleSelectionSync, true);
+          document.removeEventListener("mouseup", handleSelectionSync, true);
+          document.removeEventListener("selectionchange", handleSelectionSync);
+        };
+      }, []);
+
+      const startUniversalVoiceDictation = React.useCallback((options = {}) => {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          setIsVoiceStudioOpen(true);
+          setVoiceDictationError("এই ব্রাউজারে সরাসরি মাইক পাওয়া যায়নি। Chrome/Edge ব্যবহার করুন অথবা মোবাইল কীবোর্ডের মাইক দিয়ে লিখুন।");
+          notify("⚠️ এই ব্রাউজারে সরাসরি ভয়েস রিকগনিশন সাপোর্ট করে না — Chrome বা Edge ব্যবহার করুন।");
+          return;
+        }
+
+        // Stop Storefront search-modal voice recognizer if active to prevent mic conflict
+        if (voiceRecognitionRef.current) {
+          try { voiceRecognitionRef.current.stop(); } catch (e) {}
+          setIsVoiceListening(false);
+        }
+
+        const requestedFieldKey = options.fieldKey || "";
+        let targetEl = null;
+        if (options.targetSelector) {
+          targetEl = document.querySelector(options.targetSelector);
+        } else if (options.targetEl) {
+          targetEl = options.targetEl;
+        } else {
+          targetEl = resolveActiveVoiceTarget();
+        }
+
+        // Toggle off if clicking the same active field mic or main stop button
+        if (voiceShouldContinueRef.current && (!requestedFieldKey || requestedFieldKey === voiceActiveFieldKey)) {
+          const pending = (voiceInterimRef.current || "").trim();
+          stopUniversalVoiceDictation(false);
+          if (pending) {
+            const targetNow = resolveActiveVoiceTarget(targetEl);
+            insertVoiceTextIntoElement(targetNow, pending);
+          }
+          return;
+        }
+
+        // Switching target field while already recording
+        if (voiceShouldContinueRef.current) {
+          stopUniversalVoiceDictation(false);
+        }
+
+        if (targetEl && isSupportedVoiceInputEl(targetEl)) {
+          voiceLastEditableElRef.current = targetEl;
+          setVoiceTargetLabel(resolveVoiceTargetLabel(targetEl));
+          try {
+            targetEl.focus({ preventScroll: true });
+          } catch (e) {}
+        }
+
+        setVoiceDictationError("");
+        setVoiceActiveFieldKey(requestedFieldKey || "__global__");
+        setIsVoiceStudioOpen(true);
+        voiceShouldContinueRef.current = true;
+        setVoiceDictationActive(true);
+
+        const spawnRecognizer = () => {
+          if (!voiceShouldContinueRef.current) return;
+          try {
+            const rec = new SpeechRec();
+            voiceRecognitionRef.current = null;
+            voiceDictationRef.current = rec;
+            rec.lang = voiceLangRef.current || "bn-BD";
+            rec.continuous = true;
+            rec.interimResults = true;
+            rec.maxAlternatives = 1;
+            voiceLastInsertedIdxRef.current = 0;
+
+            rec.onresult = (event) => {
+              let liveInterim = "";
+              for (let i = event.resultIndex; i < event.results.length; i++) {
+                const res = event.results[i];
+                const transcript = String(res?.[0]?.transcript || "");
+                if (res.isFinal) {
+                  if (i >= voiceLastInsertedIdxRef.current) {
+                    voiceLastInsertedIdxRef.current = i + 1;
+                    const cleaned = transcript.trim();
+                    const nowTs = Date.now();
+                    // Guard against duplicate cumulative events on some Android Chrome builds
+                    if (cleaned && !(cleaned === voiceLastFinalTextRef.current && nowTs - voiceLastFinalTsRef.current < 900)) {
+                      voiceLastFinalTextRef.current = cleaned;
+                      voiceLastFinalTsRef.current = nowTs;
+                      const currentTarget = resolveActiveVoiceTarget();
+                      insertVoiceTextIntoElement(currentTarget, cleaned);
+                    }
+                  }
+                } else {
+                  liveInterim += transcript;
+                }
+              }
+              voiceInterimRef.current = liveInterim.trim();
+              setVoiceInterimText(voiceInterimRef.current);
+            };
+
+            rec.onerror = (ev) => {
+              const errCode = ev?.error || "";
+              if (errCode === "not-allowed" || errCode === "service-not-allowed" || errCode === "audio-capture") {
+                voiceShouldContinueRef.current = false;
+                setVoiceDictationActive(false);
+                setVoiceActiveFieldKey("");
+                setVoiceInterimText("");
+                voiceInterimRef.current = "";
+                const msg = errCode === "audio-capture"
+                  ? "ডিভাইসে মাইক্রোফোন পাওয়া যায়নি।"
+                  : "মাইক্রোফোন অনুমতি দেওয়া হয়নি — ব্রাউজার সেটিংস থেকে Mic Allow করুন।";
+                setVoiceDictationError(msg);
+                notify(`🎙️ ${msg}`);
+              } else if (errCode === "network") {
+                setVoiceDictationError("ইন্টারনেট সংযোগ দুর্বল হওয়ায় ভয়েস অনুবাদে সমস্যা হচ্ছে।");
+              }
+            };
+
+            rec.onend = () => {
+              const leftover = (voiceInterimRef.current || "").trim();
+              if (leftover && !voiceShouldContinueRef.current) {
+                insertVoiceTextIntoElement(resolveActiveVoiceTarget(), leftover);
+              }
+              voiceInterimRef.current = "";
+              setVoiceInterimText("");
+              if (voiceShouldContinueRef.current) {
+                voiceRestartTimerRef.current = setTimeout(() => {
+                  spawnRecognizer();
+                }, 180);
+              } else {
+                setVoiceDictationActive(false);
+                setVoiceActiveFieldKey("");
+              }
+            };
+
+            rec.start();
+          } catch (err) {
+            voiceShouldContinueRef.current = false;
+            setVoiceDictationActive(false);
+            setVoiceActiveFieldKey("");
+            setVoiceDictationError("ভয়েস টাইপিং চালু করা যায়নি। আবার চেষ্টা করুন।");
+          }
+        };
+
+        spawnRecognizer();
+      }, [voiceActiveFieldKey, resolveActiveVoiceTarget, insertVoiceTextIntoElement, stopUniversalVoiceDictation, notify]);
+
+      const triggerFieldVoiceDictation = (fieldSelector, fieldKey, fieldLabel) => {
+        const el = document.querySelector(fieldSelector);
+        if (el && fieldLabel) {
+          el.setAttribute("data-voice-label", fieldLabel);
+        }
+        startUniversalVoiceDictation({
+          targetSelector: fieldSelector,
+          targetEl: el,
+          fieldKey
+        });
+      };
+
+      const handleVoiceLangSwitch = (nextLang) => {
+        setVoiceDictationLang(nextLang);
+        voiceLangRef.current = nextLang;
+        if (voiceShouldContinueRef.current && voiceDictationRef.current) {
+          try { voiceDictationRef.current.stop(); } catch (e) {}
+        }
+      };
+
+      const backspaceLastVoiceWord = () => {
+        const el = resolveActiveVoiceTarget();
+        if (!el || el.isContentEditable) return;
+        const cur = String(el.value ?? "");
+        if (!cur) return;
+        const nextVal = cur.replace(/\s*\S+\s*$/, "");
+        const proto = el.tagName === "TEXTAREA" ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+        const desc = Object.getOwnPropertyDescriptor(proto, "value");
+        if (desc && desc.set) desc.set.call(el, nextVal);
+        else el.value = nextVal;
+        try {
+          if (el._valueTracker) el._valueTracker.setValue(cur);
+        } catch (e) {}
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      };
+
+      useEffect(() => {
+        return () => {
+          voiceShouldContinueRef.current = false;
+          if (voiceRestartTimerRef.current) clearTimeout(voiceRestartTimerRef.current);
+          if (voiceDictationRef.current) {
+            try { voiceDictationRef.current.stop(); } catch (e) {}
+          }
+        };
+      }, []);
+
       const startVoiceProductSearch = () => {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRec) {
           setVoiceTranscript("");
           setIsVoiceModalOpen(true);
           return;
+        }
+        if (voiceShouldContinueRef.current) {
+          stopUniversalVoiceDictation(false);
         }
         if (isVoiceListening && voiceRecognitionRef.current) {
           try { voiceRecognitionRef.current.stop(); } catch (e) {}
@@ -9081,7 +10385,7 @@
         try {
           const recognition = new SpeechRec();
           voiceRecognitionRef.current = recognition;
-          recognition.lang = "bn-BD";
+          recognition.lang = voiceLangRef.current || "bn-BD";
           recognition.interimResults = true;
           recognition.maxAlternatives = 2;
           setVoiceTranscript("");
@@ -17792,7 +19096,12 @@
 
         // Sync with Firestore Cloud
         await syncDocToCloud("reviews", newReview.id, newReview);
-        await syncDocToCloud("products", targetProduct.id, updatedProduct);
+        if (isFirebaseVerifiedAdmin()) {
+          await syncDocToCloud("products", targetProduct.id, {
+            rating: updatedProduct.rating,
+            reviewsCount: updatedProduct.reviewsCount
+          });
+        }
 
         playScannerBeep();
         setIsSubmittingReview(false);
@@ -18290,6 +19599,7 @@
         try { localStorage.removeItem("sajgoj_store_home_sections_customized"); } catch (e) {}
         setHomeSections(initialHomeSections);
         setStored("home_sections", initialHomeSections);
+        markDirtySync("config", "home_sections", Date.now());
         syncDocToCloud("config", "home_sections", { sections: initialHomeSections, updatedAt: Date.now() });
         notify("হোম পেজ ব্লক লেআউট ডিফল্ট অবস্থায় রিসেট হয়েছে! ✅");
       };
@@ -22833,7 +24143,7 @@
         const updatedCombos = combos.map(c => c.id === combo.id ? updated : c);
         setCombos(updatedCombos);
         setStored("combos", updatedCombos);
-        await syncDocToCloud("combos", combo.id, { active: updated.active });
+        await syncDocToCloud("combos", combo.id, updated);
         notify(`কম্বো প্যাক "${combo.title}" ${updated.active ? "সক্রিয় (Active)" : "নিষ্ক্রিয় (Inactive)"} করা হয়েছে!`);
       };
 
@@ -30698,6 +32008,59 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                       {/* Main Admin Content Body */}
                       <main className="flex-1 p-3.5 sm:p-6 pb-24 lg:pb-8 max-w-7xl w-full mx-auto overflow-y-auto space-y-5">
+                        {/* ADMIN CLOUD SYNC & AUTH STATUS BANNER */}
+                        {(!isAdminFbVerified || pendingCloudSyncCount > 0) && (
+                          <div className="bg-[#FDF2F2] border border-[#F2CFD3] rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                            <div className="flex items-start gap-3 min-w-0">
+                              <span className="w-9 h-9 rounded-xl bg-white border border-[#F2CFD3] text-[#8D0D1D] flex items-center justify-center text-base shrink-0">
+                                {!isAdminFbVerified ? "☁️" : "🔄"}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-extrabold text-[#111827]">
+                                  {!isAdminFbVerified
+                                    ? (pendingCloudSyncCount > 0
+                                        ? `${pendingCloudSyncCount}টি পরিবর্তন লোকালভাবে সংরক্ষিত আছে (ক্লাউড সিঙ্ক অপেক্ষায়)`
+                                        : "লোকাল সেশন সক্রিয় — ক্লাউড সিঙ্কের জন্য Google অ্যাডমিন ভেরিফাই করুন")
+                                    : `${pendingCloudSyncCount}টি পরিবর্তন ক্লাউডে সিঙ্কের অপেক্ষায় আছে`}
+                                </p>
+                                <p className="text-[11px] text-[#64748B] mt-0.5 leading-relaxed">
+                                  {!isAdminFbVerified
+                                    ? "আপনার করা সব এডিট ও নতুন প্রোডাক্ট এই ব্রাউজারে সেভ আছে। তবে সব ডিভাইসে স্থায়ীভাবে Firestore-এ সিঙ্ক করতে অনুমোদিত Google (nihatfahimbd@gmail.com) দিয়ে একবার সাইন-ইন করুন।"
+                                    : "ক্লাউডে পাঠাতে ডানপাশের বাটনে ক্লিক করুন — এরপর সব ডিভাইসে পরিবর্তন স্থায়ী হয়ে যাবে।"}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              {!isAdminFbVerified ? (
+                                <button
+                                  type="button"
+                                  disabled={isAdminLoggingIn}
+                                  onClick={handleAdminGoogleSignIn}
+                                  className="px-4 py-2 rounded-full bg-[#8D0D1D] hover:bg-[#730916] disabled:opacity-60 text-white text-xs font-bold shadow-xs transition cursor-pointer whitespace-nowrap"
+                                >
+                                  {isAdminLoggingIn ? "সংযুক্ত হচ্ছে..." : "🔐 Google দিয়ে ক্লাউড সিঙ্ক চালু করুন"}
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={isFlushingCloudSync}
+                                  onClick={async () => {
+                                    const res = await flushPendingCloudSyncs({ forceAll: false });
+                                    if (res?.ok) {
+                                      notify(`✅ ${res.syncedCount || 0}টি পরিবর্তন সফলভাবে ক্লাউডে সিঙ্ক হয়েছে!`);
+                                    } else {
+                                      notify(`⚠️ সিঙ্ক আংশিক/ব্যর্থ: ${res?.lastError || "আবার চেষ্টা করুন"}`);
+                                    }
+                                  }}
+                                  className="px-4 py-2 rounded-full bg-[#8D0D1D] hover:bg-[#730916] disabled:opacity-60 text-white text-xs font-bold shadow-xs transition cursor-pointer whitespace-nowrap"
+                                >
+                                  {isFlushingCloudSync ? "সিঙ্ক হচ্ছে..." : "🔄 এখনই ক্লাউডে সিঙ্ক করুন"}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
                         {/* CONTEXTUAL MASTER HUB SUB-NAV: PRODUCT & INVENTORY HUB */}
                         {["Products", "Categories"].includes(activeTab) && (
                           <div className="bg-white border border-[#E5E7EB] rounded-2xl p-2 flex items-center gap-2 overflow-x-auto scrollbar-hide text-xs font-bold v2-animate-in shadow-xs">
@@ -32789,10 +34152,14 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <button
                                 type="button"
-                                onClick={() => {
-                                  const updated = { ...p, bogo: !p.bogo, bogoText: p.bogoText || "১টি কিনলে ১টি ফ্রি" };
-                                  setProducts(prev => prev.map(item => item.id === p.id ? updated : item));
-                                  syncDocToCloud("products", p.id, updated);
+                                onClick={async () => {
+                                  const updated = { ...p, bogo: !p.bogo, bogoText: p.bogoText || "১টি কিনলে ১টি ফ্রি", localUpdatedAt: Date.now() };
+                                  setProducts(prev => {
+                                    const next = prev.map(item => item.id === p.id ? updated : item);
+                                    setStored("products", next);
+                                    return next;
+                                  });
+                                  await syncDocToCloud("products", p.id, updated);
                                   notify(updated.bogo ? `"${p.name}"-এ Buy 1 Get 1 Free অফার চালু করা হয়েছে! 🎁` : `"${p.name}"-এ BOGO অফার বন্ধ করা হয়েছে`);
                                 }}
                                 className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold transition flex items-center gap-1 ${
@@ -32905,11 +34272,15 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 ✏️ এডিট
                               </button>
                               <button 
-                                onClick={() => {
+                                onClick={async () => {
                                   if (confirm(`আপনি কি "${p.name}" মুছে ফেলতে চান?`)) {
-                                    setProducts(prev => prev.filter(item => item.id !== p.id));
-                                    deleteDocFromCloud("products", p.id);
-                                    deleteDocFromCloud("pos_inventory", String(p.id));
+                                    setProducts(prev => {
+                                      const next = prev.filter(item => item.id !== p.id);
+                                      setStored("products", next);
+                                      return next;
+                                    });
+                                    await deleteDocFromCloud("products", p.id);
+                                    await deleteDocFromCloud("pos_inventory", String(p.id));
                                     try {
                                       const posRaw = localStorage.getItem("sajgoj_products");
                                       if (posRaw) {
@@ -35112,7 +36483,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                     const newAvg = newCount > 0 ? parseFloat((prodReviews.reduce((sum, r) => sum + (Number(r.rating) || 5), 0) / newCount).toFixed(1)) : 5.0;
                                     const updatedProd = { ...prod, rating: newAvg, reviewsCount: newCount };
                                     setProducts(prev => prev.map(p => p.id === prod.id ? updatedProd : p));
-                                    await syncDocToCloud("products", prod.id, updatedProd);
+                                    await syncDocToCloud("products", prod.id, { rating: newAvg, reviewsCount: newCount });
                                   }
                                   notify("রিভিউ মুছে ফেলা হয়েছে এবং পণ্যের গড় রেটিং আপডেট করা হয়েছে!");
                                 }
@@ -39950,23 +41321,21 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   <div className="flex flex-wrap gap-3">
                     <button 
                       type="button"
-                      data-hub-btn="primary"
-                      onClick={() => {
-                        products.forEach(p => syncDocToCloud("products", p.id, p));
-                        categories.forEach(c => syncDocToCloud("categories", c.id, c));
-                        orders.forEach(o => syncDocToCloud("orders", o.id, o));
-                        coupons.forEach(cp => syncDocToCloud("coupons", cp.id, cp));
-                        banners.forEach(b => syncDocToCloud("banners", b.id, buildFirestoreBannerDoc(b)));
-                        syncDocToCloud("config", "store", config);
-                        syncDocToCloud("config", "courier", courier);
-                        syncDocToCloud("config", "pixel", pixel);
-                        syncDocToCloud("config", "seo", seo);
-                        notify("ক্লাউডে সমস্ত ডাটা ফোর্স সিঙ্ক সম্পন্ন হয়েছে! 🚀");
+                      disabled={isFlushingCloudSync}
+                      onClick={async () => {
+                        const res = await flushPendingCloudSyncs({ forceAll: true });
+                        if (res?.needsAdminAuth) {
+                          notify("⚠️ ক্লাউড ফোর্স সিঙ্কের জন্য ভেরিফায়েড Google অ্যাডমিন (nihatfahimbd@gmail.com) দিয়ে সাইন-ইন প্রয়োজন!");
+                        } else if (res?.ok) {
+                          notify(`🚀 ক্লাউডে সমস্ত ডাটা (${res.syncedCount}টি আইটেম) ফোর্স সিঙ্ক সম্পন্ন হয়েছে!`);
+                        } else {
+                          notify(`⚠️ আংশিক সিঙ্ক: ${res?.syncedCount || 0}টি সফল, ${res?.failedCount || 0}টি ব্যর্থ (${res?.lastError || "ত্রুটি"})`);
+                        }
                       }}
-                      className="bg-[#dc2626] text-white px-6 py-2.5 rounded-full text-xs font-bold shadow transition flex items-center gap-2 cursor-pointer"
+                      className="bg-[#dc2626] disabled:opacity-60 text-white px-6 py-2.5 rounded-full text-xs font-bold shadow transition flex items-center gap-2 cursor-pointer"
                     >
                       <span>🔄</span>
-                      <span>সম্পূর্ণ ডাটা ক্লাউডে ফোর্স সিঙ্ক করুন</span>
+                      <span>{isFlushingCloudSync ? "ক্লাউডে সিঙ্ক হচ্ছে..." : "সম্পূর্ণ ডাটা ক্লাউডে ফোর্স সিঙ্ক করুন"}</span>
                     </button>
                   </div>
                 </div>
@@ -46225,18 +47594,34 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         : (editingProduct ? (ap.editTitle || "Edit Product") : (ap.addTitle || "Add Product"))}
                     </h3>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setProductFormSubEditor(prev => prev === "url" ? null : "url")}
-                    className={`w-9 h-9 rounded-full flex items-center justify-center text-base transition cursor-pointer ${
-                      productFormSubEditor === "url"
-                        ? "bg-orange-100 text-[#f97316]"
-                        : "hover:bg-slate-100 text-slate-700"
-                    }`}
-                    title="লিংক থেকে প্রোডাক্ট বা ছবি ইম্পোর্ট করুন"
-                  >
-                    📝
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => startUniversalVoiceDictation({})}
+                      className={`h-9 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-extrabold border transition cursor-pointer ${
+                        voiceDictationActive
+                          ? "bg-[#8D0D1D] text-white border-[#8D0D1D] animate-pulse shadow-sm"
+                          : "bg-[#FDF2F2] text-[#8D0D1D] border-[#F2CFD3] hover:bg-[#FCE7E9]"
+                      }`}
+                      title="বাংলা ভয়েস-টু-টেক্সট (যেকোনো ঘরে ট্যাপ করে মুখে বললেই লেখা হবে)"
+                    >
+                      <span>🎙️</span>
+                      <span className="hidden sm:inline">{voiceDictationActive ? "শুনছি..." : "ভয়েস"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setProductFormSubEditor(prev => prev === "url" ? null : "url")}
+                      className={`w-9 h-9 rounded-full flex items-center justify-center text-base transition cursor-pointer ${
+                        productFormSubEditor === "url"
+                          ? "bg-orange-100 text-[#f97316]"
+                          : "hover:bg-slate-100 text-slate-700"
+                      }`}
+                      title="লিংক থেকে প্রোডাক্ট বা ছবি ইম্পোর্ট করুন"
+                    >
+                      📝
+                    </button>
+                  </div>
                 </div>
 
                 {/* BODY: EITHER SUB-EDITOR OR MAIN SERIALIZED SELLER FORM */}
@@ -46912,6 +48297,21 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     {/* SUB-EDITOR: ATTRIBUTES */}
                     {productFormSubEditor === "attributes" && (
                       <div className="space-y-3">
+                        <div className="bg-white rounded-2xl p-3 border border-[#E5E7EB] flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#111827]">যেকোনো ঘরে ট্যাপ করে মুখে বললেই বাংলায় এট্রিবিউট লেখা হবে</span>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => startUniversalVoiceDictation({})}
+                            className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold border shrink-0 cursor-pointer transition ${
+                              voiceDictationActive
+                                ? "bg-[#8D0D1D] text-white border-[#8D0D1D] animate-pulse"
+                                : "bg-[#FDF2F2] text-[#8D0D1D] border-[#F2CFD3] hover:bg-[#FCE7E9]"
+                            }`}
+                          >
+                            {voiceDictationActive ? "🎙️ শুনছি..." : "🎙️ বাংলা ভয়েস"}
+                          </button>
+                        </div>
                         <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
                           {[
                             { key: "Material", label: "Material / Fabric", placeholder: "Cotton, Silk, Muslin, Georgette..." },
@@ -46923,6 +48323,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               <label className="text-xs font-bold text-slate-700 block mb-1">{attr.label}</label>
                               <input
                                 type="text"
+                                data-voice-label={attr.label}
                                 value={(productForm.attributes || {})[attr.key] || ""}
                                 onChange={(e) => {
                                   const v = e.target.value;
@@ -46945,6 +48346,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           <div className="grid grid-cols-2 gap-2">
                             <input
                               type="text"
+                              data-voice-label="কাস্টম এট্রিবিউট নাম"
                               value={productSubTempKey}
                               onChange={(e) => setProductSubTempKey(e.target.value)}
                               placeholder="নাম (যেমন: Fit)"
@@ -46952,6 +48354,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             />
                             <input
                               type="text"
+                              data-voice-label="কাস্টম এট্রিবিউট মান"
                               value={productSubTempVal}
                               onChange={(e) => setProductSubTempVal(e.target.value)}
                               placeholder="মান (যেমন: Regular)"
@@ -48456,13 +49859,27 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <label className="text-xs font-extrabold text-slate-800">পণ্যের বিস্তারিত বিবরণ (বাংলায়) *</label>
-                          <button
-                            type="button"
-                            onClick={() => setShowAiContentCustomize(prev => !prev)}
-                            className="text-[11px] font-bold text-[#ea580c] bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-full cursor-pointer"
-                          >
-                            {showAiContentCustomize ? "▲ সেটিংস বন্ধ করুন" : "⚙️ কনটেন্ট কাস্টমাইজ"}
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => triggerFieldVoiceDictation('[data-voice-field="add_product_desc"]', "add_product_desc", "পণ্যের বিস্তারিত বিবরণ")}
+                              className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full border cursor-pointer transition ${
+                                voiceDictationActive && voiceActiveFieldKey === "add_product_desc"
+                                  ? "bg-[#8D0D1D] text-white border-[#8D0D1D] animate-pulse"
+                                  : "bg-[#FDF2F2] text-[#8D0D1D] border-[#F2CFD3] hover:bg-[#FCE7E9]"
+                              }`}
+                            >
+                              {voiceDictationActive && voiceActiveFieldKey === "add_product_desc" ? "🎙️ শুনছি... থামান" : "🎙️ মুখে বলুন (বাংলা)"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setShowAiContentCustomize(prev => !prev)}
+                              className="text-[11px] font-bold text-[#ea580c] bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-full cursor-pointer"
+                            >
+                              {showAiContentCustomize ? "▲ সেটিংস বন্ধ করুন" : "⚙️ কনটেন্ট কাস্টমাইজ"}
+                            </button>
+                          </div>
                         </div>
 
                         {ap.enableAiHelper !== false && (
@@ -48613,6 +50030,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         </p>
                         <textarea
                           rows="9"
+                          data-voice-field="add_product_desc"
+                          data-voice-label="পণ্যের বিস্তারিত বিবরণ"
                           value={productForm.description || ""}
                           onChange={(e) => setProductForm(prev => ({ ...prev, description: e.target.value }))}
                           placeholder="পণ্যের কাপড়, ডিজাইন, সাইজ, ব্যবহারবিধি ও কেন কিনবেন বিস্তারিত লিখুন অথবা উপরের Gemini AI বাটনে চাপ দিন..."
@@ -48640,6 +50059,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         <div className="flex gap-2 min-w-0">
                           <input
                             type="text"
+                            data-voice-field="add_product_highlight"
+                            data-voice-label="প্রোডাক্ট হাইলাইটস"
                             value={productSubHighlightInput}
                             onChange={(e) => setProductSubHighlightInput(e.target.value)}
                             onKeyDown={(e) => {
@@ -48655,6 +50076,19 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             placeholder="একটি পয়েন্ট লিখুন (যেমন: ১০০% কটন ফেব্রিক)..."
                             className="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs outline-none focus:border-[#f97316]"
                           />
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => triggerFieldVoiceDictation('[data-voice-field="add_product_highlight"]', "add_product_highlight", "প্রোডাক্ট হাইলাইটস")}
+                            className={`px-3 py-2 rounded-xl text-xs font-extrabold border shrink-0 cursor-pointer transition ${
+                              voiceDictationActive && voiceActiveFieldKey === "add_product_highlight"
+                                ? "bg-[#8D0D1D] text-white border-[#8D0D1D] animate-pulse"
+                                : "bg-[#FDF2F2] text-[#8D0D1D] border-[#F2CFD3] hover:bg-[#FCE7E9]"
+                            }`}
+                            title="মুখে বলে হাইলাইট লিখুন (বাংলা)"
+                          >
+                            🎙️
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
@@ -48875,15 +50309,33 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </div>
 
                       {/* 2. Product Name (Any Language: Bangla / English) * */}
-                      <div className="p-3.5 sm:p-4 space-y-1">
+                      <div className="p-3.5 sm:p-4 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <label style={apLabelStyle}>
                             {ap.nameLabel || "প্রোডাক্টের নাম / Product Name"} <span className="text-red-500">*</span>
                           </label>
-                          <span className="text-[10px] font-semibold" style={{ color: ap.subTextColor }}>বাংলা / English</span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => triggerFieldVoiceDictation('[data-voice-field="add_product_name"]', "add_product_name", "প্রোডাক্টের নাম")}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold border flex items-center gap-1 cursor-pointer transition ${
+                                voiceDictationActive && voiceActiveFieldKey === "add_product_name"
+                                  ? "bg-[#8D0D1D] text-white border-[#8D0D1D] animate-pulse"
+                                  : "bg-[#FDF2F2] text-[#8D0D1D] border-[#F2CFD3] hover:bg-[#FCE7E9]"
+                              }`}
+                              title="মুখে বলুন — বাংলায় প্রোডাক্টের নাম লেখা হবে"
+                            >
+                              <span>🎙️</span>
+                              <span>{voiceDictationActive && voiceActiveFieldKey === "add_product_name" ? "শুনছি..." : "মুখে বলুন"}</span>
+                            </button>
+                            <span className="text-[10px] font-semibold" style={{ color: ap.subTextColor }}>বাংলা / EN</span>
+                          </div>
                         </div>
                         <input
                           type="text"
+                          data-voice-field="add_product_name"
+                          data-voice-label="প্রোডাক্টের নাম"
                           value={productForm.name}
                           onChange={(e) => setProductForm(prev => ({ ...prev, name: e.target.value }))}
                           placeholder="যেমন: এক্সক্লুসিভ জামদানি শাড়ি / Bridal Choker Set"
@@ -49579,7 +51031,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                 {/* BOTTOM STICKY ACTION BAR */}
                 {!productFormSubEditor && (() => {
-                  const handleSaveSellerProduct = (saveAsDraft) => {
+                  const handleSaveSellerProduct = async (saveAsDraft) => {
                     if (!productForm.name?.trim()) {
                       return notify("প্রোডাক্টের নাম লিখুন!");
                     }
@@ -49645,6 +51097,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       ? (productForm.videoThumbUrl || parsedSavedVideo.thumbUrl || finalImages[0] || "")
                       : "";
 
+                    const saveTs = Date.now();
                     const payloadFields = {
                       ...productForm,
                       attributes: nextAttributes,
@@ -49673,13 +51126,24 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       specialPriceEnd: (hasFinalVars ? varSummary.specialPriceEnd : productForm.specialPriceEnd) || "",
                       enabledForPos: productForm.enabledForPos !== false,
                       enabledForWeb: productForm.enabledForWeb !== false,
-                      sizeChart: serializeSizeChartForCloud(productForm.sizeChart)
+                      sizeChart: serializeSizeChartForCloud(productForm.sizeChart),
+                      localUpdatedAt: saveTs
                     };
+
+                    setProductSubTempKey("");
+                    setProductSubTempVal("");
+                    setProductFormSubEditor(null);
+                    setIsProductModalOpen(false);
+                    setImageUrlInput("");
+                    setExternalLinkInput("");
 
                     if (editingProduct) {
                       const updated = { ...editingProduct, ...payloadFields };
-                      setProducts(prev => prev.map(p => p.id === editingProduct.id ? updated : p));
-                      syncDocToCloud("products", editingProduct.id, updated);
+                      setProducts(prev => {
+                        const nextList = prev.map(p => p.id === editingProduct.id ? updated : p);
+                        setStored("products", nextList);
+                        return nextList;
+                      });
                       if (!updated.isDraft && updated.enabledForPos !== false) {
                         syncProductsToPos([updated]);
                       }
@@ -49700,18 +51164,28 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         return s;
                       });
                       saveHomeSections(syncedSections);
-                      notify(saveAsDraft ? "📝 খসড়া (Draft) হিসেবে সেভ করা হয়েছে!" : "প্রোডাক্ট সফলভাবে আপডেট ও পাবলিশ হয়েছে! ✅");
+                      const cloudRes = await syncDocToCloud("products", editingProduct.id, updated);
+                      if (cloudRes?.needsAdminAuth) {
+                        notify(saveAsDraft ? "📝 খসড়া লোকালভাবে সেভ হয়েছে (ক্লাউড সিঙ্কের জন্য Google অ্যাডমিন চালু করুন)।" : "✅ প্রোডাক্ট লোকালভাবে সেভ হয়েছে! সব ডিভাইসে সিঙ্ক করতে উপরে Google দিয়ে ক্লাউড সিঙ্ক চালু করুন।");
+                      } else if (cloudRes && cloudRes.ok === false) {
+                        notify("⚠️ প্রোডাক্ট লোকালভাবে সেভ হয়েছে, তবে ক্লাউড সিঙ্ক বাকি আছে — পরে ফোর্স সিঙ্ক করুন।");
+                      } else {
+                        notify(saveAsDraft ? "📝 খসড়া (Draft) হিসেবে ক্লাউডে সেভ করা হয়েছে!" : "প্রোডাক্ট সফলভাবে আপডেট ও ক্লাউডে পাবলিশ হয়েছে! ✅");
+                      }
                     } else {
                       const newP = {
-                        id: "p" + Date.now(),
+                        id: "p" + saveTs,
                         ...payloadFields,
                         sku: productForm.sku || `SAJ-${Math.floor(100 + Math.random() * 900)}`,
                         rating: 4.8,
                         reviewsCount: 1,
-                        createdAt: Date.now()
+                        createdAt: saveTs
                       };
-                      setProducts(prev => [newP, ...prev]);
-                      syncDocToCloud("products", newP.id, newP);
+                      setProducts(prev => {
+                        const nextList = [newP, ...prev];
+                        setStored("products", nextList);
+                        return nextList;
+                      });
                       if (!newP.isDraft && newP.enabledForPos !== false) {
                         syncProductsToPos([newP]);
                       }
@@ -49728,14 +51202,15 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         });
                         saveHomeSections(syncedSections);
                       }
-                      notify(saveAsDraft ? "📝 প্রোডাক্টটি খসড়া (Draft) হিসেবে সেভ হয়েছে!" : "নতুন প্রোডাক্ট সফলভাবে পাবলিশ হয়েছে! ✨");
+                      const cloudRes = await syncDocToCloud("products", newP.id, newP);
+                      if (cloudRes?.needsAdminAuth) {
+                        notify(saveAsDraft ? "📝 খসড়া লোকালভাবে সেভ হয়েছে (ক্লাউড সিঙ্কের জন্য Google অ্যাডমিন চালু করুন)।" : "✨ নতুন প্রোডাক্ট লোকালভাবে সেভ হয়েছে! সব ডিভাইসে সিঙ্ক করতে উপরে Google দিয়ে ক্লাউড সিঙ্ক চালু করুন।");
+                      } else if (cloudRes && cloudRes.ok === false) {
+                        notify("⚠️ প্রোডাক্ট লোকালভাবে সেভ হয়েছে, তবে ক্লাউড সিঙ্ক বাকি আছে — পরে ফোর্স সিঙ্ক করুন।");
+                      } else {
+                        notify(saveAsDraft ? "📝 প্রোডাক্টটি খসড়া (Draft) হিসেবে ক্লাউডে সেভ হয়েছে!" : "নতুন প্রোডাক্ট সফলভাবে পাবলিশ ও ক্লাউডে সিঙ্ক হয়েছে! ✨");
+                      }
                     }
-                    setProductSubTempKey("");
-                    setProductSubTempVal("");
-                    setProductFormSubEditor(null);
-                    setIsProductModalOpen(false);
-                    setImageUrlInput("");
-                    setExternalLinkInput("");
                   };
 
                   return (
@@ -52102,6 +53577,217 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
               </nav>
             );
           })()}
+
+          {/* UNIVERSAL BENGALI VOICE-TO-TEXT STUDIO DOCK (ADMIN + STOREFRONT) */}
+          <div
+            data-voice-studio-ui="true"
+            className={`fixed ${activeTab === "Storefront" ? "bottom-20 left-3 sm:bottom-5 sm:left-5" : "bottom-20 lg:bottom-5 left-3 sm:left-5"} z-[115] flex flex-col items-start`}
+          >
+            {isVoiceStudioOpen && (
+              <div className="mb-2 w-[300px] sm:w-[340px] max-w-[calc(100vw-24px)] bg-white rounded-2xl border border-[#E5E7EB] shadow-2xl overflow-hidden animate-fadeIn">
+                <div className="bg-[#FDF2F2] border-b border-[#F2CFD3] px-3.5 py-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`w-2 h-2 rounded-full ${voiceDictationActive ? "bg-[#8D0D1D] animate-ping" : "bg-emerald-500"}`} />
+                      <span className="text-xs font-extrabold text-[#111827] truncate">বাংলা ভয়েস-টু-টেক্সট স্টুডিও</span>
+                    </div>
+                    <p className="text-[10px] font-semibold text-[#64748B] truncate mt-0.5">
+                      {voiceTargetLabel ? `লক্ষ্য: ${voiceTargetLabel}` : "যেকোনো লেখার বক্সে ট্যাপ করে মাইক চাপুন"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => setIsVoiceStudioOpen(false)}
+                    className="w-7 h-7 rounded-full bg-white border border-[#E5E7EB] text-[#111827] hover:bg-slate-100 text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer"
+                    title="প্যানেল ছোট করুন"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div className="p-3 space-y-2.5">
+                  {/* Language Selector & Smart Punctuation */}
+                  <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                    <div className="flex items-center gap-1">
+                      {[
+                        { code: "bn-BD", label: "বাংলা (BD)" },
+                        { code: "bn-IN", label: "বাংলা (IN)" },
+                        { code: "en-US", label: "EN" }
+                      ].map(l => (
+                        <button
+                          key={l.code}
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => handleVoiceLangSwitch(l.code)}
+                          className={`px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition ${
+                            voiceDictationLang === l.code
+                              ? "bg-[#8D0D1D] text-white border-[#8D0D1D]"
+                              : "bg-[#F8F9FA] text-[#111827] border-[#E5E7EB] hover:bg-slate-100"
+                          }`}
+                        >
+                          {l.label}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setVoiceSmartPunct(prev => !prev)}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition ${
+                        voiceSmartPunct
+                          ? "bg-[#FDF2F2] text-[#8D0D1D] border-[#F2CFD3]"
+                          : "bg-[#F8F9FA] text-[#64748B] border-[#E5E7EB]"
+                      }`}
+                      title="মুখে 'দাঁড়ি', 'কমা', 'প্রশ্নবোধক', 'নতুন লাইন' বললে অটো চিহ্ন বসবে"
+                    >
+                      {voiceSmartPunct ? "✓ অটো দাঁড়ি/কমা" : "অটো চিহ্ন বন্ধ"}
+                    </button>
+                  </div>
+
+                  {/* Live Interim Transcript / Error Feedback */}
+                  {voiceDictationActive && (
+                    <div className="rounded-xl bg-[#FDF2F2] border border-[#F2CFD3] px-3 py-2 text-xs text-[#111827]">
+                      <div className="flex items-center justify-between mb-0.5">
+                        <span className="text-[10px] font-extrabold text-[#8D0D1D]">🎙️ শুনছি... এখন বাংলায় কথা বলুন</span>
+                        <span className="text-[10px] font-semibold text-[#64748B]">{voiceDictationLang}</span>
+                      </div>
+                      <p className="text-xs font-semibold text-[#111827] min-h-[18px] break-words">
+                        {voiceInterimText || "কথা বলার সাথে সাথে সরাসরি বক্সে লেখা উঠবে..."}
+                      </p>
+                    </div>
+                  )}
+
+                  {voiceDictationError && (
+                    <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-[11px] font-semibold text-red-700 leading-snug">
+                      {voiceDictationError}
+                    </div>
+                  )}
+
+                  {/* Quick Punctuation & Caret Helpers (Works on any keyboard) */}
+                  <div className="flex items-center gap-1 flex-wrap">
+                    {[
+                      { label: "।", val: "।" },
+                      { label: ",", val: ", " },
+                      { label: "?", val: "? " },
+                      { label: "Space", val: " " },
+                      { label: "↵ লাইন", val: "\n" }
+                    ].map(p => (
+                      <button
+                        key={p.label}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => insertVoiceTextIntoElement(resolveActiveVoiceTarget(), p.val, { rawLiteral: true })}
+                        className="px-2 py-1 rounded-lg bg-[#F8F9FA] hover:bg-[#FDF2F2] text-[#111827] border border-[#E5E7EB] text-[11px] font-bold cursor-pointer"
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={backspaceLastVoiceWord}
+                      className="px-2 py-1 rounded-lg bg-[#F8F9FA] hover:bg-red-50 text-[#8D0D1D] border border-[#E5E7EB] text-[11px] font-bold cursor-pointer ml-auto"
+                      title="শেষ শব্দ মুছুন"
+                    >
+                      ⌫ শব্দ
+                    </button>
+                  </div>
+
+                  {/* Scratchpad / Buffer Box (Fallback & Copy/Paste) */}
+                  <div className="space-y-1.5">
+                    <textarea
+                      rows="2"
+                      value={voiceBufferText}
+                      onChange={(e) => setVoiceBufferText(e.target.value)}
+                      placeholder="বলা টেক্সট এখানেও জমা থাকে — চাইলে কপি বা বক্সে বসাতে পারবেন..."
+                      className="w-full bg-[#F8F9FA] border border-[#E5E7EB] rounded-xl px-2.5 py-1.5 text-xs text-[#111827] placeholder-[#64748B] outline-none focus:border-[#8D0D1D] resize-none"
+                    />
+                    <div className="flex items-center justify-between gap-1.5">
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        disabled={!voiceBufferText.trim()}
+                        onClick={() => {
+                          const txt = voiceBufferText.trim();
+                          if (!txt) return;
+                          const target = resolveActiveVoiceTarget();
+                          if (insertVoiceTextIntoElement(target, txt, { rawLiteral: true, skipBufferUpdate: true })) {
+                            notify("✓ সক্রিয় বক্সে বসানো হয়েছে!");
+                          } else {
+                            notify("ℹ️ আগে যেকোনো লেখার বক্সে ট্যাপ করুন, তারপর আবার চাপুন।");
+                          }
+                        }}
+                        className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#8D0D1D] hover:bg-[#730916] text-white text-[11px] font-bold disabled:opacity-40 cursor-pointer"
+                      >
+                        ↘️ সক্রিয় বক্সে বসান
+                      </button>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        disabled={!voiceBufferText.trim()}
+                        onClick={() => {
+                          try {
+                            navigator.clipboard?.writeText(voiceBufferText.trim());
+                            notify("📋 টেক্সট কপি করা হয়েছে!");
+                          } catch (e) {}
+                        }}
+                        className="py-1.5 px-2.5 rounded-xl bg-white border border-[#E5E7EB] text-[#111827] hover:bg-slate-50 text-[11px] font-bold disabled:opacity-40 cursor-pointer"
+                      >
+                        📋 কপি
+                      </button>
+                      {voiceBufferText && (
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => setVoiceBufferText("")}
+                          className="py-1.5 px-2 rounded-xl bg-white border border-[#E5E7EB] text-[#64748B] hover:text-red-600 text-[11px] font-bold cursor-pointer"
+                          title="মুছুন"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Main Compact Floating Mic Pill */}
+            <div className="flex items-center gap-1 bg-white/95 backdrop-blur-md rounded-full p-1 border border-[#E5E7EB] shadow-xl">
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => startUniversalVoiceDictation({})}
+                className={`min-h-[40px] px-3 rounded-full flex items-center gap-1.5 text-xs font-extrabold transition cursor-pointer active:scale-95 ${
+                  voiceDictationActive
+                    ? "bg-[#8D0D1D] text-white shadow-sm animate-pulse"
+                    : isVoiceApiSupported
+                      ? "bg-[#FDF2F2] text-[#8D0D1D] hover:bg-[#FCE7E9]"
+                      : "bg-slate-100 text-[#64748B]"
+                }`}
+                title="যেকোনো লেখার বক্সে ট্যাপ করে বাংলায় মুখে বলে টাইপ করুন"
+                aria-label="বাংলা ভয়েস-টু-টেক্সট মাইক"
+              >
+                <span className="text-sm leading-none">{voiceDictationActive ? "⏹" : "🎙️"}</span>
+                <span>{voiceDictationActive ? "শুনছি..." : "ভয়েস টেক্সট"}</span>
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => setIsVoiceStudioOpen(prev => !prev)}
+                className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition cursor-pointer ${
+                  isVoiceStudioOpen
+                    ? "bg-[#8D0D1D] text-white"
+                    : "bg-[#F8F9FA] text-[#111827] hover:bg-slate-200"
+                }`}
+                title="ভয়েস-টু-টেক্সট সেটিংস ও ভাষা"
+                aria-label="ভয়েস স্টুডিও সেটিংস"
+              >
+                {isVoiceStudioOpen ? "▾" : "▴"}
+              </button>
+            </div>
+          </div>
 
           {/* Toast Notification */}
           {toast && (
