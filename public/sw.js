@@ -1,5 +1,5 @@
 // SAJGOJ FASHION - PWA Offline Service Worker with IndexedDB Catalog Cache & Order Background Sync
-const CACHE_NAME = 'sajgoj-offline-v7';
+const CACHE_NAME = 'sajgoj-offline-v8';
 const CATALOG_MEDIA_CACHE = 'sajgoj-catalog-media-v2';
 const IDB_NAME = 'sajgoj_fashion_db';
 const IDB_VERSION = 2;
@@ -358,6 +358,16 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
   if (!url.protocol.startsWith('http')) return;
+  if (
+    url.pathname.startsWith('/__/') ||
+    url.hostname === 'accounts.google.com' ||
+    url.hostname.endsWith('.firebaseapp.com') ||
+    url.hostname === 'identitytoolkit.googleapis.com' ||
+    url.hostname === 'securetoken.googleapis.com' ||
+    url.hostname === 'firestore.googleapis.com'
+  ) {
+    return;
+  }
 
   // Serve cached product catalog directly from IndexedDB when queried
   if (url.pathname.endsWith('/offline-catalog.json') || url.searchParams.get('offline-catalog') === '1') {

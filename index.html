@@ -3772,6 +3772,9 @@
         try {
           if (typeof firebase.auth === "function") {
             firebaseAuth = firebase.auth(firebaseApp);
+            if (firebaseAuth && typeof firebaseAuth.setPersistence === "function" && firebase.auth?.Auth?.Persistence?.LOCAL) {
+              firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+            }
           }
         } catch(eAuth) {
           console.warn("Firebase Auth init note:", eAuth);
@@ -9032,6 +9035,77 @@
         fbAuthUser.emailVerified
       );
 
+      const googleRedirectCallbackRef = useRef(null);
+      const googleRedirectClaimedRef = useRef(false);
+      const PENDING_GOOGLE_AUTH_KEY = "sajgoj_pending_google_auth";
+
+      const isEmbeddedIframe = () => {
+        try { return window.self !== window.top; } catch (e) { return true; }
+      };
+
+      const isMobileOrStandaloneBrowser = () => {
+        try {
+          const ua = typeof navigator !== "undefined" ? String(navigator.userAgent || "") : "";
+          const standalone = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
+          return /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua) || standalone;
+        } catch (e) {
+          return false;
+        }
+      };
+
+      const readPendingGoogleAuth = () => {
+        try {
+          const raw = sessionStorage.getItem(PENDING_GOOGLE_AUTH_KEY) || localStorage.getItem(PENDING_GOOGLE_AUTH_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || (Date.now() - Number(parsed.ts || 0)) > 10 * 60 * 1000) {
+            sessionStorage.removeItem(PENDING_GOOGLE_AUTH_KEY);
+            localStorage.removeItem(PENDING_GOOGLE_AUTH_KEY);
+            return null;
+          }
+          return parsed;
+        } catch (e) {
+          return null;
+        }
+      };
+
+      const writePendingGoogleAuth = (role) => {
+        const payload = JSON.stringify({
+          role: role || "customer",
+          returnHash: typeof window !== "undefined" ? (window.location.hash || "") : "",
+          ts: Date.now()
+        });
+        try { sessionStorage.setItem(PENDING_GOOGLE_AUTH_KEY, payload); } catch (e) {}
+        try { localStorage.setItem(PENDING_GOOGLE_AUTH_KEY, payload); } catch (e) {}
+      };
+
+      const clearPendingGoogleAuth = () => {
+        try { sessionStorage.removeItem(PENDING_GOOGLE_AUTH_KEY); } catch (e) {}
+        try { localStorage.removeItem(PENDING_GOOGLE_AUTH_KEY); } catch (e) {}
+      };
+
+      const formatGoogleAuthErrorBn = (err, fallbackMsg = "Google সাইন-ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।") => {
+        const code = String(err?.code || "");
+        const msg = String(err?.message || "");
+        if (code === "auth/unauthorized-domain") {
+          const host = typeof window !== "undefined" ? window.location.hostname : "";
+          return `এই ডোমেইন (${host}) Firebase Authorized Domains-এ যুক্ত নেই। Firebase Console থেকে ডোমেইন অনুমোদন দিন।`;
+        }
+        if (code === "auth/popup-blocked") {
+          return "ব্রাউজারে পপআপ ব্লক করা আছে। নিচের 'রিডাইরেক্ট দিয়ে Google সাইন-ইন' বাটনে ট্যাপ করুন।";
+        }
+        if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+          return "মোবাইল বা ব্রাউজারে পপআপ সাইন-ইন বন্ধ হয়ে গেছে। নিচের 'রিডাইরেক্ট দিয়ে Google সাইন-ইন' বাটনে ট্যাপ করুন।";
+        }
+        if (code === "auth/network-request-failed") {
+          return "ইন্টারনেট সংযোগের সমস্যার কারণে Google সাইন-ইন হয়নি। সংযোগ যাচাই করে আবার চেষ্টা করুন।";
+        }
+        if (code === "auth/operation-not-supported-in-this-environment") {
+          return "এই ব্রাউজারে পপআপ সাপোর্ট করছে না। 'রিডাইরেক্ট দিয়ে Google সাইন-ইন' ব্যবহার করুন।";
+        }
+        return msg || fallbackMsg;
+      };
+
       // 14. Admin-only Real-time SIM SMS Gateway Queue Subscription & Auto-Flush Pending Cloud Edits
       useEffect(() => {
         if (!firestoreDb) return;
@@ -9063,10 +9137,61 @@
 
         const authInstance = firebaseAuth || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth() : null);
         let unsubAuth = null;
+        if (authInstance && typeof authInstance.getRedirectResult === "function") {
+          authInstance.getRedirectResult()
+            .then((res) => {
+              if (!isMounted) return;
+              const pending = readPendingGoogleAuth();
+              if (res && res.user) {
+                googleRedirectClaimedRef.current = true;
+                const role = pending?.role || ((window.location.hash || "").toLowerCase().includes("admin") ? "admin" : "customer");
+                clearPendingGoogleAuth();
+                if (typeof googleRedirectCallbackRef.current === "function") {
+                  googleRedirectCallbackRef.current(res.user, role, null);
+                }
+              } else if (pending) {
+                setTimeout(() => {
+                  if (!isMounted || googleRedirectClaimedRef.current) return;
+                  const curUser = authInstance.currentUser;
+                  if (curUser) {
+                    googleRedirectClaimedRef.current = true;
+                    clearPendingGoogleAuth();
+                    if (typeof googleRedirectCallbackRef.current === "function") {
+                      googleRedirectCallbackRef.current(curUser, pending.role, null);
+                    }
+                  } else if (pending.role === "admin" && (Date.now() - Number(pending.ts || 0)) < 120000) {
+                    clearPendingGoogleAuth();
+                    if (typeof googleRedirectCallbackRef.current === "function") {
+                      googleRedirectCallbackRef.current(null, "admin", { code: "auth/redirect-blocked" });
+                    }
+                  }
+                }, 700);
+              }
+            })
+            .catch((err) => {
+              if (!isMounted) return;
+              const pending = readPendingGoogleAuth();
+              clearPendingGoogleAuth();
+              const role = pending?.role || ((window.location.hash || "").toLowerCase().includes("admin") ? "admin" : "customer");
+              if (typeof googleRedirectCallbackRef.current === "function") {
+                googleRedirectCallbackRef.current(null, role, err);
+              }
+            });
+        }
         if (authInstance && typeof authInstance.onAuthStateChanged === "function") {
           unsubAuth = authInstance.onAuthStateChanged((user) => {
             setFbAuthUser(user || null);
             attachSmsListener(user);
+            if (user && !googleRedirectClaimedRef.current) {
+              const pending = readPendingGoogleAuth();
+              if (pending && (Date.now() - Number(pending.ts || 0)) < 180000) {
+                googleRedirectClaimedRef.current = true;
+                clearPendingGoogleAuth();
+                if (typeof googleRedirectCallbackRef.current === "function") {
+                  googleRedirectCallbackRef.current(user, pending.role, null);
+                }
+              }
+            }
           });
         }
         return () => {
@@ -9253,43 +9378,82 @@
         };
       }, [isAdminLoggedIn, isAdminFbVerified, adminSelectedSupportChatId]);
 
-      const handleLiveChatGoogleConnect = async () => {
+      const finalizeChatGoogleUser = async (u) => {
+        if (!u) return;
+        setFbAuthUser(u);
+        if (!currentUser) {
+          const normPh = u.phoneNumber ? normalizePhone(u.phoneNumber) : "";
+          const matchedExisting = findExistingManagedUser({ id: `google_${u.uid}`, phone: normPh, email: u.email || "" });
+          if (matchedExisting?.accountStatus !== "blocked" && !matchedExisting?.loginLocked) {
+            const nowIso = new Date().toISOString();
+            const custData = {
+              ...matchedExisting,
+              id: matchedExisting?.id || `google_${u.uid}`,
+              uid: u.uid,
+              name: matchedExisting?.name || u.displayName || "সাজগোজ গ্রাহক",
+              email: u.email || matchedExisting?.email || "",
+              photoUrl: sanitizePhotoUrl(u.photoURL) || matchedExisting?.photoUrl || "",
+              phone: normPh || matchedExisting?.phone || "",
+              authProvider: "google",
+              lastLoginAt: nowIso,
+              createdAt: matchedExisting?.createdAt || nowIso
+            };
+            await saveCustomerProfile(custData);
+            upsertManagedUserRecord(custData);
+          }
+        }
+        notify("✅ লাইভ চ্যাটের সাথে সফলভাবে সংযুক্ত হয়েছে!");
+      };
+
+      const handleLiveChatGoogleConnect = async (opts = {}) => {
+        const forceRedirect = Boolean(opts && opts.forceRedirect);
         setIsChatGoogleSigningIn(true);
         try {
           const authInstance = firebaseAuth || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth() : null);
           if (!authInstance) throw new Error("Firebase Auth প্রস্তুত নয়।");
+          if (!forceRedirect && authInstance.currentUser) {
+            await finalizeChatGoogleUser(authInstance.currentUser);
+            return;
+          }
           const provider = new firebase.auth.GoogleAuthProvider();
           provider.setCustomParameters({ prompt: "select_account" });
-          const res = await authInstance.signInWithPopup(provider);
-          const u = res?.user;
-          if (u) {
-            setFbAuthUser(u);
-            if (!currentUser) {
-              const normPh = u.phoneNumber ? normalizePhone(u.phoneNumber) : "";
-              const matchedExisting = findExistingManagedUser({ id: `google_${u.uid}`, phone: normPh, email: u.email || "" });
-              if (matchedExisting?.accountStatus !== "blocked" && !matchedExisting?.loginLocked) {
-                const nowIso = new Date().toISOString();
-                const custData = {
-                  ...matchedExisting,
-                  id: matchedExisting?.id || `google_${u.uid}`,
-                  uid: u.uid,
-                  name: matchedExisting?.name || u.displayName || "সাজগোজ গ্রাহক",
-                  email: u.email || matchedExisting?.email || "",
-                  photoUrl: sanitizePhotoUrl(u.photoURL) || matchedExisting?.photoUrl || "",
-                  phone: normPh || matchedExisting?.phone || "",
-                  authProvider: "google",
-                  lastLoginAt: nowIso,
-                  createdAt: matchedExisting?.createdAt || nowIso
-                };
-                await saveCustomerProfile(custData);
-                upsertManagedUserRecord(custData);
-              }
+          if (forceRedirect) {
+            if (isEmbeddedIframe()) {
+              notify("⚠️ প্রিভিউ ফ্রেমে রিডাইরেক্ট সাপোর্ট করে না; সরাসরি ব্রাউজার ট্যাবে খুলুন।");
+              return;
             }
-            notify("✅ লাইভ চ্যাটের সাথে সফলভাবে সংযুক্ত হয়েছে!");
+            writePendingGoogleAuth("chat");
+            try { sessionStorage.setItem("sajgoj_auto_redirect_tried", String(Date.now())); } catch (e) {}
+            await authInstance.signInWithRedirect(provider);
+            return;
+          }
+          const popupStart = Date.now();
+          try {
+            const res = await authInstance.signInWithPopup(provider);
+            if (res?.user) {
+              await finalizeChatGoogleUser(res.user);
+            }
+          } catch (popupErr) {
+            const code = String(popupErr?.code || "");
+            const elapsed = Date.now() - popupStart;
+            const lastRedirectTs = Number((() => { try { return sessionStorage.getItem("sajgoj_auto_redirect_tried"); } catch (e) { return 0; } })() || 0);
+            const canAutoRedirect = !isEmbeddedIframe() && (Date.now() - lastRedirectTs > 15000) && (
+              code === "auth/popup-blocked" ||
+              code === "auth/operation-not-supported-in-this-environment" ||
+              code === "auth/cancelled-popup-request" ||
+              (code === "auth/popup-closed-by-user" && (isMobileOrStandaloneBrowser() || elapsed < 2500))
+            );
+            if (canAutoRedirect) {
+              writePendingGoogleAuth("chat");
+              try { sessionStorage.setItem("sajgoj_auto_redirect_tried", String(Date.now())); } catch (e) {}
+              await authInstance.signInWithRedirect(provider);
+              return;
+            }
+            throw popupErr;
           }
         } catch (err) {
           console.warn("Live chat Google connect note:", err?.message || err);
-          notify("⚠️ Google সাইন-ইন সম্পন্ন হয়নি। পপআপ ব্লক করা থাকলে অনুমতি দিন।");
+          notify(`⚠️ ${formatGoogleAuthErrorBn(err, "Google সাইন-ইন সম্পন্ন হয়নি।")}`);
         } finally {
           setIsChatGoogleSigningIn(false);
         }
@@ -9463,7 +9627,39 @@
         }, 350);
       };
 
-      const handleAdminGoogleSignIn = async () => {
+      const finalizeAdminGoogleUser = async (user, authInstance) => {
+        const signedEmail = (user && user.email ? user.email : "").trim().toLowerCase();
+        if (user && signedEmail === "nihatfahimbd@gmail.com" && user.emailVerified) {
+          setFbAuthUser(user);
+          setIsAdminLoggedIn(true);
+          sessionStorage.setItem("sajgoj_admin_auth", "true");
+          if (adminLoginForm.remember) {
+            localStorage.setItem("sajgoj_admin_auth", "true");
+          }
+          setAdminLoginForm(prev => ({ ...prev, email: user.email || "nihatfahimbd@gmail.com" }));
+          if (activeTab === "AdminLogin" || activeTab === "Storefront") {
+            setActiveTab("Dashboard");
+          }
+          setAdminLoginError("");
+          const localPin = readLocalMapPinOverride();
+          if (localPin && Number(localPin.mapLocationUpdatedAt) > 0) {
+            await syncDocToCloud("config", "store", localPin);
+          }
+          const flushRes = await flushPendingCloudSyncs({ forceAll: false });
+          if (flushRes && flushRes.syncedCount > 0) {
+            notify(`👑 ভেরিফায়েড অ্যাডমিন সেশন চালু! ${flushRes.syncedCount}টি লোকাল পরিবর্তন ক্লাউডে সিঙ্ক হয়েছে।`);
+          } else {
+            notify("👑 স্বাগতম! ভেরিফায়েড অ্যাডমিন (nihatfahimbd@gmail.com) হিসেবে লগইন ও ক্লাউড সিঙ্ক সক্রিয় হয়েছে।");
+          }
+          return true;
+        }
+        try { if (authInstance) await authInstance.signOut(); } catch (e) {}
+        setAdminLoginError(`শুধুমাত্র অনুমোদিত অ্যাডমিন ইমেইল (nihatfahimbd@gmail.com) অনুমোদিত। আপনি লগইন করেছেন: ${signedEmail || "অজানা"}`);
+        return false;
+      };
+
+      const handleAdminGoogleSignIn = async (opts = {}) => {
+        const forceRedirect = Boolean(opts && opts.forceRedirect);
         setAdminLoginError("");
         setIsAdminLoggingIn(true);
         try {
@@ -9471,39 +9667,50 @@
           if (!authInstance) {
             throw new Error("Firebase Auth এখনো প্রস্তুত নয়। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।");
           }
+          if (!forceRedirect && authInstance.currentUser) {
+            const existingEmail = (authInstance.currentUser.email || "").trim().toLowerCase();
+            if (existingEmail === "nihatfahimbd@gmail.com" && authInstance.currentUser.emailVerified) {
+              await finalizeAdminGoogleUser(authInstance.currentUser, authInstance);
+              return;
+            }
+          }
           const provider = new firebase.auth.GoogleAuthProvider();
           provider.setCustomParameters({ prompt: "select_account" });
-          const result = await authInstance.signInWithPopup(provider);
-          const user = result && result.user;
-          const signedEmail = (user && user.email ? user.email : "").trim().toLowerCase();
-          if (user && signedEmail === "nihatfahimbd@gmail.com" && user.emailVerified) {
-            setIsAdminLoggedIn(true);
-            sessionStorage.setItem("sajgoj_admin_auth", "true");
-            if (adminLoginForm.remember) {
-              localStorage.setItem("sajgoj_admin_auth", "true");
+          if (forceRedirect) {
+            if (isEmbeddedIframe()) {
+              setAdminLoginError("প্রিভিউ ফ্রেমের ভেতর Google রিডাইরেক্ট সাপোর্ট করে না। নতুন ব্রাউজার ট্যাবে খুলুন অথবা অ্যাডমিন পাসওয়ার্ড দিয়ে লগইন করুন।");
+              return;
             }
-            setAdminLoginForm(prev => ({ ...prev, email: user.email || "nihatfahimbd@gmail.com" }));
-            if (activeTab === "AdminLogin") {
-              setActiveTab("Dashboard");
+            writePendingGoogleAuth("admin");
+            try { sessionStorage.setItem("sajgoj_auto_redirect_tried", String(Date.now())); } catch (e) {}
+            await authInstance.signInWithRedirect(provider);
+            return;
+          }
+          const popupStart = Date.now();
+          try {
+            const result = await authInstance.signInWithPopup(provider);
+            await finalizeAdminGoogleUser(result && result.user, authInstance);
+          } catch (popupErr) {
+            const code = String(popupErr?.code || "");
+            const elapsed = Date.now() - popupStart;
+            const lastRedirectTs = Number((() => { try { return sessionStorage.getItem("sajgoj_auto_redirect_tried"); } catch (e) { return 0; } })() || 0);
+            const canAutoRedirect = !isEmbeddedIframe() && (Date.now() - lastRedirectTs > 15000) && (
+              code === "auth/popup-blocked" ||
+              code === "auth/operation-not-supported-in-this-environment" ||
+              code === "auth/cancelled-popup-request" ||
+              (code === "auth/popup-closed-by-user" && (isMobileOrStandaloneBrowser() || elapsed < 2500))
+            );
+            if (canAutoRedirect) {
+              writePendingGoogleAuth("admin");
+              try { sessionStorage.setItem("sajgoj_auto_redirect_tried", String(Date.now())); } catch (e) {}
+              await authInstance.signInWithRedirect(provider);
+              return;
             }
-            setAdminLoginError("");
-            const localPin = readLocalMapPinOverride();
-            if (localPin && Number(localPin.mapLocationUpdatedAt) > 0) {
-              await syncDocToCloud("config", "store", localPin);
-            }
-            const flushRes = await flushPendingCloudSyncs({ forceAll: false });
-            if (flushRes && flushRes.syncedCount > 0) {
-              notify(`👑 ভেরিফায়েড অ্যাডমিন সেশন চালু! ${flushRes.syncedCount}টি লোকাল পরিবর্তন ক্লাউডে সিঙ্ক হয়েছে।`);
-            } else {
-              notify("👑 স্বাগতম! ভেরিফায়েড অ্যাডমিন (nihatfahimbd@gmail.com) হিসেবে লগইন ও ক্লাউড সিঙ্ক সক্রিয় হয়েছে।");
-            }
-          } else {
-            try { await authInstance.signOut(); } catch (e) {}
-            setAdminLoginError(`শুধুমাত্র অনুমোদিত অ্যাডমিন ইমেইল (nihatfahimbd@gmail.com) অনুমোদিত। আপনি লগইন করেছেন: ${signedEmail || "অজানা"}`);
+            throw popupErr;
           }
         } catch (err) {
           console.warn("Admin Google Sign-In note:", err);
-          setAdminLoginError(err?.message || "Google দিয়ে অ্যাডমিন সাইন-ইন সম্পন্ন হয়নি। পপআপ ব্লক করা থাকলে অনুমোদন দিন।");
+          setAdminLoginError(formatGoogleAuthErrorBn(err, "Google দিয়ে অ্যাডমিন সাইন-ইন সম্পন্ন হয়নি।"));
         } finally {
           setIsAdminLoggingIn(false);
         }
@@ -24456,56 +24663,128 @@
         }));
       };
 
-      const handleGoogleSignIn = async () => {
+      const finalizeCustomerGoogleUser = async (user) => {
+        if (!user) return false;
+        const authInstance = firebaseAuth || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth() : null);
+        const normPh = user.phoneNumber ? normalizePhone(user.phoneNumber) : (currentUser?.phone ? normalizePhone(currentUser.phone) : "");
+        const matchedExisting = findExistingManagedUser({ id: `google_${user.uid}`, phone: normPh, email: user.email || "" });
+        if (matchedExisting?.accountStatus === "blocked") {
+          notify(`🚫 একাউন্ট ব্লক করা আছে! কারণ: ${matchedExisting.blockReason || "অ্যাডমিনের সাথে যোগাযোগ করুন।"}`);
+          try { if (authInstance) await authInstance.signOut(); } catch (e) {}
+          return false;
+        }
+        if (matchedExisting?.loginLocked) {
+          notify("🔐 আপনার লগইন সাময়িকভাবে লক করা আছে। Admin User Management থেকে আনলক করুন।");
+          try { if (authInstance) await authInstance.signOut(); } catch (e) {}
+          return false;
+        }
+        setFbAuthUser(user);
+        const custId = matchedExisting?.id || `google_${user.uid}`;
+        const nowIso = new Date().toISOString();
+        const custData = {
+          ...matchedExisting,
+          id: custId,
+          uid: user.uid,
+          name: matchedExisting?.name || user.displayName || "গুগল ইউজার",
+          email: user.email || matchedExisting?.email || "",
+          photoUrl: sanitizePhotoUrl(user.photoURL) || matchedExisting?.photoUrl || "",
+          phone: normPh || matchedExisting?.phone || "",
+          authProvider: "google",
+          lastLoginAt: nowIso,
+          deviceInfo: getWebDeviceSummary(),
+          failedLoginAttempts: 0,
+          loginLocked: false,
+          createdAt: matchedExisting?.createdAt || nowIso
+        };
+        await saveCustomerProfile(custData);
+        upsertManagedUserRecord(custData);
+        notify(`🎉 স্বাগতম ${custData.name}! গুগল একাউন্ট দিয়ে সফলভাবে লগইন হয়েছে!`);
+        setIsAuthModalOpen(false);
+        return true;
+      };
+
+      googleRedirectCallbackRef.current = async (user, role, err) => {
+        const authInstance = firebaseAuth || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth() : null);
+        if (err) {
+          if (err.code === "auth/redirect-blocked") {
+            if (role === "admin") {
+              setAdminLoginError("ব্রাউজারে Third-Party Cookies ব্লক থাকায় Google রিডাইরেক্ট সেশন ফিরে আসেনি। অ্যাডমিন পাসওয়ার্ড দিয়ে লগইন করুন অথবা ব্রাউজার সেটিংস থেকে কুকি অনুমোদন দিন।");
+            }
+            return;
+          }
+          const msg = formatGoogleAuthErrorBn(err);
+          if (role === "admin") setAdminLoginError(msg);
+          else notify(`⚠️ ${msg}`);
+          return;
+        }
+        if (!user) return;
+        if (role === "admin") {
+          await finalizeAdminGoogleUser(user, authInstance);
+        } else if (role === "chat") {
+          await finalizeChatGoogleUser(user);
+          setIsFaqChatOpen(true);
+          setFaqChatMode("live");
+        } else {
+          await finalizeCustomerGoogleUser(user);
+        }
+      };
+
+      const handleGoogleSignIn = async (opts = {}) => {
+        const forceRedirect = Boolean(opts && opts.forceRedirect);
         setIsAuthLoading(true);
         try {
-          if (typeof firebase !== "undefined" && firebase.auth) {
+          const authInstance = firebaseAuth || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth() : null);
+          if (authInstance) {
+            if (!forceRedirect && authInstance.currentUser) {
+              const ok = await finalizeCustomerGoogleUser(authInstance.currentUser);
+              if (ok) return;
+            }
             const provider = new firebase.auth.GoogleAuthProvider();
-            provider.setCustomParameters({ prompt: 'select_account' });
-            const result = await firebase.auth().signInWithPopup(provider);
-            const user = result.user;
-            if (user) {
-              const normPh = user.phoneNumber ? normalizePhone(user.phoneNumber) : (currentUser?.phone ? normalizePhone(currentUser.phone) : "");
-              const matchedExisting = findExistingManagedUser({ id: `google_${user.uid}`, phone: normPh, email: user.email || "" });
-              if (matchedExisting?.accountStatus === "blocked") {
-                notify(`🚫 একাউন্ট ব্লক করা আছে! কারণ: ${matchedExisting.blockReason || "অ্যাডমিনের সাথে যোগাযোগ করুন।"}`);
-                try { await firebase.auth().signOut(); } catch (e) {}
+            provider.setCustomParameters({ prompt: "select_account" });
+            if (forceRedirect) {
+              if (isEmbeddedIframe()) {
+                setAuthMode("google_fallback");
                 return;
               }
-              if (matchedExisting?.loginLocked) {
-                notify("🔐 আপনার লগইন সাময়িকভাবে লক করা আছে। Admin User Management থেকে আনলক করুন।");
-                try { await firebase.auth().signOut(); } catch (e) {}
-                return;
-              }
-              const custId = matchedExisting?.id || `google_${user.uid}`;
-              const nowIso = new Date().toISOString();
-              const custData = {
-                ...matchedExisting,
-                id: custId,
-                uid: user.uid,
-                name: matchedExisting?.name || user.displayName || "গুগল ইউজার",
-                email: user.email || matchedExisting?.email || "",
-                photoUrl: sanitizePhotoUrl(user.photoURL) || matchedExisting?.photoUrl || "",
-                phone: normPh || matchedExisting?.phone || "",
-                authProvider: "google",
-                lastLoginAt: nowIso,
-                deviceInfo: getWebDeviceSummary(),
-                failedLoginAttempts: 0,
-                loginLocked: false,
-                createdAt: matchedExisting?.createdAt || nowIso
-              };
-              await saveCustomerProfile(custData);
-              upsertManagedUserRecord(custData);
-              notify(`🎉 স্বাগতম ${custData.name}! গুগল একাউন্ট দিয়ে সফলভাবে লগইন হয়েছে!`);
-              setIsAuthModalOpen(false);
+              writePendingGoogleAuth("customer");
+              try { sessionStorage.setItem("sajgoj_auto_redirect_tried", String(Date.now())); } catch (e) {}
+              await authInstance.signInWithRedirect(provider);
               return;
             }
+            const popupStart = Date.now();
+            try {
+              const result = await authInstance.signInWithPopup(provider);
+              if (result && result.user) {
+                await finalizeCustomerGoogleUser(result.user);
+                return;
+              }
+            } catch (popupErr) {
+              const code = String(popupErr?.code || "");
+              const elapsed = Date.now() - popupStart;
+              const lastRedirectTs = Number((() => { try { return sessionStorage.getItem("sajgoj_auto_redirect_tried"); } catch (e) { return 0; } })() || 0);
+              const canAutoRedirect = !isEmbeddedIframe() && (Date.now() - lastRedirectTs > 15000) && (
+                code === "auth/popup-blocked" ||
+                code === "auth/operation-not-supported-in-this-environment" ||
+                code === "auth/cancelled-popup-request" ||
+                (code === "auth/popup-closed-by-user" && (isMobileOrStandaloneBrowser() || elapsed < 2500))
+              );
+              if (canAutoRedirect) {
+                writePendingGoogleAuth("customer");
+                try { sessionStorage.setItem("sajgoj_auto_redirect_tried", String(Date.now())); } catch (e) {}
+                await authInstance.signInWithRedirect(provider);
+                return;
+              }
+              throw popupErr;
+            }
           }
-          throw new Error("Popup not available");
-        } catch (err) {
-          console.warn("Google popup signIn note:", err.message || err);
-          // Fallback Google prompt for sandboxed/restricted iframe browsers
           setAuthMode("google_fallback");
+        } catch (err) {
+          console.warn("Google popup signIn note:", err?.message || err);
+          if (isEmbeddedIframe()) {
+            setAuthMode("google_fallback");
+          } else {
+            notify(`⚠️ ${formatGoogleAuthErrorBn(err, "Google সাইন-ইন সম্পন্ন হয়নি। নিচের রিডাইরেক্ট বা ইমেইল অপশন ব্যবহার করুন।")}`);
+          }
         } finally {
           setIsAuthLoading(false);
         }
@@ -27233,22 +27512,42 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                   <div className="p-5 space-y-4">
                     {/* Direct Google Sign-In */}
-                    <button
-                      type="button"
-                      onClick={handleGoogleSignIn}
-                      disabled={isAuthLoading}
-                      className="w-full bg-white hover:bg-gray-50 text-gray-800 font-bold py-2.5 px-4 rounded-full border-2 border-gray-200 hover:border-gray-400 shadow-xs transition flex items-center justify-center gap-2.5 cursor-pointer active:scale-98"
-                    >
-                      <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
-                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
-                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.36 24 12 24z"/>
-                        <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 10.04 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
-                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.36 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
-                      </svg>
-                      <span className="text-xs sm:text-sm font-extrabold text-gray-800">
-                        {isAuthLoading ? "সংযোগ হচ্ছে..." : "Google দিয়ে সাইন-ইন"}
-                      </span>
-                    </button>
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={handleGoogleSignIn}
+                        disabled={isAuthLoading}
+                        className="w-full bg-white hover:bg-gray-50 text-gray-800 font-bold py-2.5 px-4 rounded-full border-2 border-gray-200 hover:border-gray-400 shadow-xs transition flex items-center justify-center gap-2.5 cursor-pointer active:scale-98"
+                      >
+                        <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
+                          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.36 24 12 24z"/>
+                          <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 10.04 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
+                          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.36 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+                        </svg>
+                        <span className="text-xs sm:text-sm font-extrabold text-gray-800">
+                          {isAuthLoading ? "সংযোগ হচ্ছে..." : "Google দিয়ে সাইন-ইন"}
+                        </span>
+                      </button>
+                      <div className="flex items-center justify-center gap-3 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => handleGoogleSignIn({ forceRedirect: true })}
+                          disabled={isAuthLoading}
+                          className="text-[#8D0D1D] font-bold hover:underline cursor-pointer"
+                        >
+                          🔄 রিডাইরেক্ট মোডে Google সাইন-ইন
+                        </button>
+                        <span className="text-gray-300">|</span>
+                        <button
+                          type="button"
+                          onClick={() => setAuthMode("google_fallback")}
+                          className="text-gray-600 font-semibold hover:underline cursor-pointer"
+                        >
+                          জিমেইল লিখে লগইন
+                        </button>
+                      </div>
+                    </div>
 
                     <div className="flex items-center gap-3">
                       <div className="flex-1 h-px bg-[#E5E7EB]"></div>
@@ -31477,7 +31776,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             <input
                               type={adminLoginForm.showPassword ? "text" : "password"}
                               required
-                              autoFocus
                               value={adminLoginForm.password}
                               onChange={(e) => {
                                 setAdminLoginError("");
@@ -31538,20 +31836,31 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         </div>
 
                         {/* Google Sign-In for Verified Cloud Sync */}
-                        <button
-                          type="button"
-                          onClick={handleAdminGoogleSignIn}
-                          disabled={isAdminLoggingIn}
-                          className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-sky-50 border-2 border-sky-500 text-sky-800 font-extrabold text-xs sm:text-sm shadow-sm hover:shadow transition flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-70 cursor-pointer"
-                        >
-                          <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
-                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
-                            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
-                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
-                          </svg>
-                          <span className="truncate">Google দিয়ে অ্যাডমিন সাইন-ইন (nihatfahimbd@gmail.com)</span>
-                        </button>
+                        <div className="space-y-2">
+                          <button
+                            type="button"
+                            onClick={handleAdminGoogleSignIn}
+                            disabled={isAdminLoggingIn}
+                            className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-sky-50 border-2 border-sky-500 text-sky-800 font-extrabold text-xs sm:text-sm shadow-sm hover:shadow transition flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-70 cursor-pointer"
+                          >
+                            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                            </svg>
+                            <span className="truncate">Google দিয়ে অ্যাডমিন সাইন-ইন (nihatfahimbd@gmail.com)</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleAdminGoogleSignIn({ forceRedirect: true })}
+                            disabled={isAdminLoggingIn}
+                            className="w-full py-2 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 font-bold text-[11px] transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70"
+                          >
+                            <span>🔄</span>
+                            <span>পপআপ কাজ না করলে রিডাইরেক্ট মোডে Google সাইন-ইন</span>
+                          </button>
+                        </div>
                       </form>
 
                       {/* Exit / Return to storefront */}
@@ -46001,10 +46310,28 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         {isAuthLoading ? "সংযোগ হচ্ছে..." : "সরাসরি জিমেইল দিয়ে লগইন (Google Sign-In)"}
                       </span>
                     </button>
-                    <p className="text-[10px] text-center text-gray-400 mt-1.5">
-                      🔒 নিরাপদ ও ইনস্ট্যান্ট গুগল সাইন-ইন
-                    </p>
-                  </div>
+                      <div className="flex items-center justify-center gap-3 mt-2 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => handleGoogleSignIn({ forceRedirect: true })}
+                          disabled={isAuthLoading}
+                          className="text-[#7a1c2b] font-bold hover:underline cursor-pointer"
+                        >
+                          🔄 রিডাইরেক্ট মোডে Google সাইন-ইন
+                        </button>
+                        <span className="text-gray-300">|</span>
+                        <button
+                          type="button"
+                          onClick={() => setAuthMode("google_fallback")}
+                          className="text-gray-500 font-semibold hover:underline cursor-pointer"
+                        >
+                          জিমেইল লিখে লগইন
+                        </button>
+                      </div>
+                      <p className="text-[10px] text-center text-gray-400 mt-1">
+                        🔒 নিরাপদ ও ইনস্ট্যান্ট গুগল সাইন-ইন
+                      </p>
+                    </div>
 
                   {/* DIVIDER */}
                   <div className="flex items-center gap-3 my-2">
