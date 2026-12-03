@@ -27204,113 +27204,171 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
         if (!currentUser) {
           return (
             <div
-              className="w-full min-w-0 flex-1 py-6 sm:py-10 pb-24 px-3 sm:px-4"
+              className="w-full min-w-0 flex-1 py-4 sm:py-8 pb-28 px-3 sm:px-4"
               style={isFullPage ? { background: pp.pageBgColor, fontFamily: pFont } : { fontFamily: pFont }}
             >
-              <div className="w-full min-w-0 max-w-2xl mx-auto">
+              <div className="w-full min-w-0 max-w-md mx-auto">
                 <div
-                  className="shadow-xl p-5 sm:p-8 text-center space-y-5 w-full min-w-0"
+                  className="bg-white shadow-xl overflow-hidden w-full min-w-0"
                   style={{
-                    background: pp.cardBgColor,
-                    border: `${Math.max(1, pBorderW)}px solid ${pp.accentColor || pp.cardBorderColor}`,
+                    border: `${Math.max(1, pBorderW)}px solid ${pp.accentColor || pp.cardBorderColor || "#E5E7EB"}`,
                     borderRadius: `${pCardRad}px`
                   }}
                 >
-                  <div
-                    className="w-20 h-20 mx-auto rounded-full flex items-center justify-center text-4xl shadow-lg"
-                    style={{
-                      background: `linear-gradient(135deg, ${pp.heroBgStart}, ${pp.heroBgEnd})`,
-                      border: `3px solid ${pp.accentColor}`,
-                      color: pp.accentColor
-                    }}
-                  >
-                    👑
-                  </div>
-                  <div className="space-y-1.5">
-                    <h2
-                      style={{
-                        color: pp.headingColor,
-                        fontSize: `${pHeadingSize + 2}px`,
-                        fontWeight: pp.headingBold !== false ? 900 : 700
-                      }}
-                    >
-                      {pp.guestTitle || "কাস্টমার প্রোফাইল ড্যাশবোর্ড"}
-                    </h2>
-                    <p
-                      className="max-w-md mx-auto"
-                      style={{ color: pp.bodyTextColor, fontSize: `${pBodySize}px` }}
-                    >
-                      {pp.guestSubtitle || "লগইন করে আপনার অর্ডার হিস্ট্রি, সেভ করা ডেলিভারি ঠিকানা এবং ভিআইপি লয়্যালটি পয়েন্ট স্ট্যাটাস এক জায়গায় দেখুন।"}
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-                    {[
-                      { ic: "📦", tt: "অর্ডার হিস্ট্রি ও ট্র্যাকিং", st: "সব অর্ডারের লাইভ আপডেট, মেমো এবং রিটার্ন/রিভিউ সুবিধা।" },
-                      { ic: "📍", tt: "সেভড ডেলিভারি ঠিকানা", st: "বাসা ও অফিসের ঠিকানা সেভ রাখুন, ১-ক্লিকে চেকআউট করুন।" },
-                      { ic: "👑", tt: "VIP লয়্যালটি ও পয়েন্ট", st: "পয়েন্ট ব্যালেন্স, ক্যাশ ছাড় এবং মেম্বারশিপ টায়ার প্রগ্রেস।" }
-                    ].map((g, gi) => (
-                      <div
-                        key={gi}
-                        className="p-3.5 space-y-1 min-w-0"
-                        style={{
-                          background: pp.cardInnerBgColor,
-                          border: `${pBorderW}px solid ${pp.cardBorderColor}`,
-                          borderRadius: `${Math.max(8, pCardRad - 4)}px`
-                        }}
+                  <div className="bg-gradient-to-r from-[#7a1c2b] to-[#53111c] text-white px-5 py-4 flex items-center justify-between gap-2">
+                    <div>
+                      <h2 className="font-black text-base sm:text-lg text-white">লগইন / সাইনআপ</h2>
+                      <p className="text-[11px] text-[#ffdcc0] font-medium">আপনার একাউন্টে প্রবেশ করুন</p>
+                    </div>
+                    {isFullPage && (
+                      <button
+                        type="button"
+                        onClick={() => navigateHash("/")}
+                        className="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold cursor-pointer whitespace-nowrap"
                       >
-                        <span className="text-xl block">{g.ic}</span>
-                        <h4 className="font-bold text-xs" style={{ color: pp.headingColor }}>{g.tt}</h4>
-                        <p className="text-[11px]" style={{ color: pp.bodyTextColor }}>{g.st}</p>
-                      </div>
-                    ))}
+                        ← স্টোরে ফিরুন
+                      </button>
+                    )}
                   </div>
 
-                  <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                  <div className="p-5 space-y-4">
+                    {/* Direct Google Sign-In */}
                     <button
                       type="button"
                       onClick={handleGoogleSignIn}
                       disabled={isAuthLoading}
-                      className="w-full sm:w-auto px-5 py-3 shadow-md transition cursor-pointer whitespace-nowrap"
-                      style={{
-                        background: pp.primaryBtnBg,
-                        color: pp.primaryBtnText,
-                        borderRadius: `${pBtnRad}px`,
-                        fontSize: `${pBtnSize}px`,
-                        fontWeight: pp.buttonBold !== false ? 800 : 600
-                      }}
+                      className="w-full bg-white hover:bg-gray-50 text-gray-800 font-bold py-2.5 px-4 rounded-full border-2 border-gray-200 hover:border-gray-400 shadow-xs transition flex items-center justify-center gap-2.5 cursor-pointer active:scale-98"
                     >
-                      {isAuthLoading ? "সাইন-ইন হচ্ছে..." : "🔐 Google দিয়ে সাইন-ইন"}
+                      <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.36 24 12 24z"/>
+                        <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 10.04 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.36 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+                      </svg>
+                      <span className="text-xs sm:text-sm font-extrabold text-gray-800">
+                        {isAuthLoading ? "সংযোগ হচ্ছে..." : "Google দিয়ে সাইন-ইন"}
+                      </span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => { setAuthMode("login"); setIsAuthModalOpen(true); }}
-                      className="w-full sm:w-auto px-5 py-3 transition cursor-pointer whitespace-nowrap"
-                      style={{
-                        background: pp.secondaryBtnBg,
-                        color: pp.secondaryBtnText,
-                        border: `${pBorderW}px solid ${pp.secondaryBtnBorder}`,
-                        borderRadius: `${pBtnRad}px`,
-                        fontSize: `${pBtnSize}px`,
-                        fontWeight: pp.buttonBold !== false ? 800 : 600
-                      }}
-                    >
-                      📱 মোবাইল দিয়ে লগইন / সাইনআপ
-                    </button>
-                  </div>
 
-                  {isFullPage && (
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => navigateHash("/")}
-                        className="text-xs font-bold underline cursor-pointer whitespace-nowrap"
-                        style={{ color: pp.headingColor }}
-                      >
-                        {pp.backBtnLabel || "← স্টোরে ফিরুন"}
-                      </button>
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 h-px bg-[#E5E7EB]"></div>
+                      <span className="text-[11px] text-gray-500 font-bold">অথবা মোবাইল দিয়ে</span>
+                      <div className="flex-1 h-px bg-[#E5E7EB]"></div>
                     </div>
-                  )}
+
+                    {authMode === "google_fallback" ? (
+                      <form onSubmit={handleGoogleFallbackSubmit} className="space-y-3 bg-[#FDF2F2] p-4 rounded-2xl border border-[#F2CFD3]">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-[#8D0D1D]">আপনার জিমেইল একাউন্ট দিন:</span>
+                          <button type="button" onClick={() => setAuthMode("login")} className="text-[11px] font-bold text-gray-600 hover:underline cursor-pointer">
+                            বাতিল
+                          </button>
+                        </div>
+                        <input
+                          type="email"
+                          required
+                          placeholder="yourname@gmail.com"
+                          value={authForm.email}
+                          onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })}
+                          className="w-full bg-white border border-[#E5E7EB] rounded-full px-4 py-2 text-xs outline-none focus:border-[#8D0D1D]"
+                        />
+                        <input
+                          type="text"
+                          placeholder="আপনার পূর্ণ নাম (অপশনাল)"
+                          value={authForm.name}
+                          onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })}
+                          className="w-full bg-white border border-[#E5E7EB] rounded-full px-4 py-2 text-xs outline-none focus:border-[#8D0D1D]"
+                        />
+                        <button
+                          type="submit"
+                          disabled={isAuthLoading}
+                          className="w-full bg-[#8D0D1D] text-white py-2.5 rounded-full text-xs font-bold shadow cursor-pointer"
+                        >
+                          {isAuthLoading ? "সংযোগ হচ্ছে..." : "জিমেইল নিশ্চিত করুন ✓"}
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        <div className="flex rounded-full bg-[#F8F9FA] p-1 border border-[#E5E7EB]">
+                          <button
+                            type="button"
+                            onClick={() => setAuthMode("login")}
+                            className={`flex-1 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${authMode === "signup" ? "text-gray-600 hover:text-black" : "bg-[#8D0D1D] text-white shadow-xs"}`}
+                          >
+                            লগইন করুন
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAuthMode("signup")}
+                            className={`flex-1 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${authMode === "signup" ? "bg-[#8D0D1D] text-white shadow-xs" : "text-gray-600 hover:text-black"}`}
+                          >
+                            নতুন একাউন্ট (Sign Up)
+                          </button>
+                        </div>
+
+                        <form onSubmit={handlePhoneAuthSubmit} className="space-y-3">
+                          {authMode === "signup" && (
+                            <div>
+                              <label className="text-[11px] font-bold text-gray-700 block mb-1">আপনার পূর্ণ নাম *</label>
+                              <input
+                                type="text"
+                                required
+                                placeholder="যেমন: ফারিহা রহমান"
+                                value={authForm.name}
+                                onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })}
+                                className="w-full bg-[#F8F9FA] border border-[#E5E7EB] rounded-full px-4 py-2 text-xs outline-none focus:border-[#8D0D1D]"
+                              />
+                            </div>
+                          )}
+
+                          <div>
+                            <label className="text-[11px] font-bold text-gray-700 block mb-1">মোবাইল নম্বর (১১ ডিজিট) *</label>
+                            <input
+                              type="tel"
+                              required
+                              placeholder="01XXXXXXXXX"
+                              value={authForm.phone}
+                              onChange={(e) => setAuthForm({ ...authForm, phone: e.target.value })}
+                              className="w-full bg-[#F8F9FA] border border-[#E5E7EB] rounded-full px-4 py-2 text-xs font-mono outline-none focus:border-[#8D0D1D]"
+                            />
+                          </div>
+
+                          {authMode === "signup" && (
+                            <div>
+                              <label className="text-[11px] font-bold text-gray-700 block mb-1">ইমেইল ঠিকানা (অপশনাল)</label>
+                              <input
+                                type="email"
+                                placeholder="example@gmail.com"
+                                value={authForm.email}
+                                onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })}
+                                className="w-full bg-[#F8F9FA] border border-[#E5E7EB] rounded-full px-4 py-2 text-xs outline-none focus:border-[#8D0D1D]"
+                              />
+                            </div>
+                          )}
+
+                          <div>
+                            <label className="text-[11px] font-bold text-gray-700 block mb-1">পাসওয়ার্ড *</label>
+                            <input
+                              type="password"
+                              required
+                              placeholder="••••••••"
+                              value={authForm.password}
+                              onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
+                              className="w-full bg-[#F8F9FA] border border-[#E5E7EB] rounded-full px-4 py-2 text-xs outline-none focus:border-[#8D0D1D]"
+                            />
+                          </div>
+
+                          <button
+                            type="submit"
+                            disabled={isAuthLoading}
+                            className="w-full bg-[#8D0D1D] hover:bg-[#730916] text-white py-2.5 rounded-full text-xs font-extrabold shadow-md transition active:scale-98 cursor-pointer"
+                          >
+                            {isAuthLoading ? "প্রসেস হচ্ছে..." : (authMode === "signup" ? "একাউন্ট তৈরি করুন (Sign Up) →" : "লগইন করুন →")}
+                          </button>
+                        </form>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -31007,7 +31065,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     );
                   }
 
-                  // Shopping Tab View (All Products Catalog)
+                  // Shopping Tab View (All Categories & All Products Catalog)
                   if (storeBottomTab === "shopping" && !isFilteredStoreView) {
                     const shoppingBase = shoppingCat === "All"
                       ? webProducts
@@ -31020,6 +31078,20 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       if (shoppingSortBy === "rating") return Number(b.rating || 0) - Number(a.rating || 0);
                       return 0;
                     });
+                    const categoryBuckets = [];
+                    const assignedIds = new Set();
+                    displayCategories.forEach(cat => {
+                      const items = webProducts.filter(p => p.category === cat.name);
+                      if (items.length > 0) {
+                        categoryBuckets.push({ id: cat.id || cat.name, name: cat.name, icon: cat.icon || "✨", imageUrl: cat.imageUrl || "", items });
+                        items.forEach(p => assignedIds.add(p.id));
+                      }
+                    });
+                    const uncategorizedItems = webProducts.filter(p => !assignedIds.has(p.id));
+                    if (uncategorizedItems.length > 0) {
+                      categoryBuckets.push({ id: "__other_cats__", name: "অন্যান্য কালেকশন", icon: "🛍️", imageUrl: "", items: uncategorizedItems });
+                    }
+
                     return (
                       <div id="products-section" className="space-y-4 animate-fadeIn">
                         <div className="liquid-glass-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
@@ -31030,11 +31102,11 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   শপিং ক্যাটালগ
                                 </span>
                                 <span className="text-[11px] font-bold text-[#7a1c2b]">
-                                  মোট {shoppingSorted.length} টি পণ্য
+                                  {categoryBuckets.length}টি ক্যাটাগরি • মোট {shoppingSorted.length} টি পণ্য
                                 </span>
                               </div>
                               <h2 className="text-xl sm:text-2xl font-black text-[#000000] mt-1">
-                                🛍️ সকল প্রোডাক্ট কালেকশন
+                                🛍️ সকল ক্যাটাগরি ও প্রোডাক্ট
                               </h2>
                             </div>
                             <div className="flex items-center gap-2 flex-wrap">
@@ -31044,7 +31116,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 className="bg-white border border-rose-200 rounded-full px-3 py-1.5 text-xs font-bold text-[#000000] outline-none cursor-pointer max-w-full"
                                 aria-label="সর্ট করুন"
                               >
-                                <option value="default">ডিফল্ট অর্ডার</option>
+                                <option value="default">ক্যাটাগরি অনুযায়ী (All)</option>
                                 <option value="price_asc">দাম: কম থেকে বেশি</option>
                                 <option value="price_desc">দাম: বেশি থেকে কম</option>
                                 <option value="rating">সর্বোচ্চ রেটিং</option>
@@ -31067,7 +31139,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 shoppingCat === "All" ? "red-black-tab-active" : "red-black-tab"
                               }`}
                             >
-                              🌟 সকল পণ্য ({webProducts.length})
+                              🌟 সকল ক্যাটাগরি ({webProducts.length})
                             </button>
                             {bogoProductsCount > 0 && (
                               <button
@@ -31082,7 +31154,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             )}
                             {displayCategories.map(cat => {
                               const count = webProducts.filter(p => p.category === cat.name).length;
-                              if (count === 0) return null;
                               return (
                                 <button
                                   key={cat.id || cat.name}
@@ -31112,6 +31183,38 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               সকল পণ্য দেখুন
                             </button>
                           </div>
+                        ) : shoppingCat === "All" && shoppingSortBy === "default" && categoryBuckets.length > 0 ? (
+                          <div className="space-y-5">
+                            {categoryBuckets.map(bucket => (
+                              <div key={bucket.id} className="space-y-2.5">
+                                <div className="flex items-center justify-between gap-2 px-1">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    {bucket.imageUrl ? (
+                                      <img src={bucket.imageUrl} alt={bucket.name} className="w-6 h-6 rounded-full object-cover border border-rose-200 shrink-0" />
+                                    ) : (
+                                      <span className="text-lg shrink-0">{bucket.icon}</span>
+                                    )}
+                                    <h3 className="text-sm sm:text-base font-black text-[#111827] truncate">{bucket.name}</h3>
+                                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3] shrink-0">
+                                      {bucket.items.length} টি
+                                    </span>
+                                  </div>
+                                  {bucket.id !== "__other_cats__" && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setShoppingCat(bucket.name)}
+                                      className="text-[11px] font-extrabold text-[#8D0D1D] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                                    >
+                                      শুধু এই ক্যাটাগরি ›
+                                    </button>
+                                  )}
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 sm:gap-4">
+                                  {bucket.items.map(p => renderCompactProductCard(p))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         ) : (
                           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 sm:gap-4">
                             {shoppingSorted.map(p => renderCompactProductCard(p))}
@@ -31121,7 +31224,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     );
                   }
 
-                  // Offers Tab View (Combo Packs + Buy 2 Get 1 Free + Admin Customizable Offer Products)
+                  // Offers Tab View (Combo Packs + Buy 2 Get 1 Free + Admin Customizable Offer Products + Discounted Deals)
                   if (storeBottomTab === "offers" && !isFilteredStoreView) {
                     const opCfg = { ...initialStoreConfig.offerPage, ...(config?.offerPage || {}) };
                     const homeComboSec = (homeSections || []).find(s => s.type === "combo_packs") || {
@@ -31172,7 +31275,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     const showComboNode = opCfg.showComboBlock !== false ? renderComboPacksBlock(offerComboSec) : null;
                     const showB2g1Node = opCfg.showB2G1Block !== false ? renderProductBlockSection(offerB2G1Sec) : null;
                     const showCustomNode = opCfg.showCustomProductsBlock !== false ? renderProductBlockSection(offerCustomSec) : null;
-                    const hasAnyOfferBlock = Boolean(showComboNode || showB2g1Node || showCustomNode);
+                    const discountedOfferProducts = webProducts.filter(p => Number(p.offerPrice) > 0 && Number(p.offerPrice) < Number(p.regularPrice || p.price));
+                    const hasAnyOfferBlock = Boolean(showComboNode || showB2g1Node || showCustomNode || discountedOfferProducts.length > 0);
 
                     return (
                       <div id="offers-section" className="space-y-3 sm:space-y-4 animate-fadeIn">
@@ -31209,6 +31313,19 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             {showComboNode}
                             {showB2g1Node}
                             {showCustomNode}
+                            {discountedOfferProducts.length > 0 && (
+                              <div className="space-y-2.5 pt-1">
+                                <div className="flex items-center justify-between px-1">
+                                  <h3 className="text-sm sm:text-base font-black text-[#111827] flex items-center gap-1.5">
+                                    <span>🔥</span>
+                                    <span>চলমান ডিসকাউন্ট অফার ({discountedOfferProducts.length} টি)</span>
+                                  </h3>
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 sm:gap-4">
+                                  {discountedOfferProducts.map(p => renderCompactProductCard(p))}
+                                </div>
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <div className="text-center py-14 red-black-photo-card rounded-3xl p-8">
@@ -53436,7 +53553,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
               setIsProfileModalOpen(false);
               setIsAuthModalOpen(false);
               setIsCartOpen(false);
-              setIsWishlistModalOpen(false);
+              setIsWishlistOpen(false);
+              setIsVipClubModalOpen(false);
+              setIsFaqChatOpen(false);
+              setViewProduct(null);
             };
             const navItemsMap = {
               home: {
@@ -53444,7 +53564,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 label: hp.navHomeLabel || "হোম",
                 onClick: () => {
                   closeOverlays();
-                  if (isOrderTrackingRoute || isProfileRoute || isCleanFooterPageRoute) navigateHash("/");
+                  if (hashPath && hashPath !== "/") navigateHash("/");
                   handleHomeResetClick();
                 },
                 renderIcon: (active) => (
@@ -53459,12 +53579,13 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 label: hp.navShoppingLabel || "শপিং",
                 onClick: () => {
                   closeOverlays();
-                  if (isOrderTrackingRoute || isProfileRoute || isCleanFooterPageRoute) navigateHash("/");
+                  if (hashPath && hashPath !== "/") navigateHash("/");
                   setSelectedCat("All");
                   setSelectedSubCat("All");
                   setStoreSearch("");
                   setImageSearchResult(null);
                   setShoppingCat("All");
+                  setShoppingSortBy("default");
                   setStoreBottomTab("shopping");
                   setActiveTab("Storefront");
                   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -53483,7 +53604,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 label: hp.navOffersLabel || "অফার",
                 onClick: () => {
                   closeOverlays();
-                  if (isOrderTrackingRoute || isProfileRoute || isCleanFooterPageRoute) navigateHash("/");
+                  if (hashPath && hashPath !== "/") navigateHash("/");
                   setSelectedCat("All");
                   setSelectedSubCat("All");
                   setStoreSearch("");
@@ -53505,9 +53626,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 key: "account",
                 label: hp.navAccountLabel || "একাউন্ট",
                 onClick: () => {
-                  setIsVoucherCenterOpen(false);
-                  setIsCartOpen(false);
-                  setIsProfileModalOpen(false);
+                  closeOverlays();
                   setProfileTab("overview");
                   navigateHash("/profile");
                 },
@@ -53525,6 +53644,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   setIsVoucherCenterOpen(false);
                   setIsProfileModalOpen(false);
                   setIsAuthModalOpen(false);
+                  setIsWishlistOpen(false);
+                  setIsFaqChatOpen(false);
                   setIsCartOpen(true);
                 },
                 renderIcon: (active) => (
