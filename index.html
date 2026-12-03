@@ -1879,20 +1879,20 @@
 
     const initialCategories = [
       // 1. PARENT CATEGORIES (প্যারেন্ট ক্যাটাগরি - শীর্ষ পর্যায়)
-      { id: "pcat-women", name: "মহিলাদের ফ্যাশন", icon: "👗", type: "parent", parentId: "", badge: "জনপ্রিয়" },
-      { id: "pcat-jewelry", name: "গহনা ও জুয়েলারি", icon: "💍", type: "parent", parentId: "", badge: "রাজকীয়" },
-      { id: "pcat-kids", name: "বাচ্চাদের আয়োজন", icon: "👶", type: "parent", parentId: "", badge: "স্পেশাল" },
-      { id: "pcat-men", name: "পুরুষদের কালেকশন", icon: "👕", type: "parent", parentId: "", badge: "ট্রেন্ডি" },
+      { id: "pcat-women", name: "মহিলাদের ফ্যাশন", icon: "👗", type: "parent", parentId: "", badge: "" },
+      { id: "pcat-jewelry", name: "গহনা ও জুয়েলারি", icon: "💍", type: "parent", parentId: "", badge: "" },
+      { id: "pcat-kids", name: "বাচ্চাদের আয়োজন", icon: "👶", type: "parent", parentId: "", badge: "" },
+      { id: "pcat-men", name: "পুরুষদের কালেকশন", icon: "👕", type: "parent", parentId: "", badge: "" },
 
       // 2. MAIN CATEGORIES (মেইন ক্যাটাগরি - ব্যানারের নিচের স্লাইডারে প্রদর্শিত)
-      { id: "c1", name: "শাড়ি", icon: "👗", imageUrl: imgSharee, type: "main", parentId: "pcat-women", badge: "হট 🔥", showInSlider: true },
-      { id: "c2", name: "জামা / কামিজ", icon: "🥻", imageUrl: imgKurti, type: "main", parentId: "pcat-women", badge: "নতুন", showInSlider: true },
-      { id: "c10", name: "ব্রাইডাল সেট", icon: "👑", imageUrl: imgChoker, type: "main", parentId: "pcat-jewelry", badge: "বেস্ট", showInSlider: true },
-      { id: "c7", name: "নেকলেস", icon: "📿", imageUrl: imgChoker, type: "main", parentId: "pcat-jewelry", badge: "অফার", showInSlider: true },
+      { id: "c1", name: "শাড়ি", icon: "👗", imageUrl: imgSharee, type: "main", parentId: "pcat-women", badge: "", showInSlider: true },
+      { id: "c2", name: "জামা / কামিজ", icon: "🥻", imageUrl: imgKurti, type: "main", parentId: "pcat-women", badge: "", showInSlider: true },
+      { id: "c10", name: "ব্রাইডাল সেট", icon: "👑", imageUrl: imgChoker, type: "main", parentId: "pcat-jewelry", badge: "", showInSlider: true },
+      { id: "c7", name: "নেকলেস", icon: "📿", imageUrl: imgChoker, type: "main", parentId: "pcat-jewelry", badge: "", showInSlider: true },
       { id: "c8", name: "চুড়ি", icon: "💍", imageUrl: imgBangles, type: "main", parentId: "pcat-jewelry", badge: "", showInSlider: true },
       { id: "c9", name: "ব্রেসলেট", icon: "✨", imageUrl: imgBracelet, type: "main", parentId: "pcat-jewelry", badge: "", showInSlider: true },
-      { id: "c6", name: "বাচ্চাদের পোশাক", icon: "👶", imageUrl: imgKids, type: "main", parentId: "pcat-kids", badge: "কিউট", showInSlider: true },
-      { id: "c5", name: "ইনার ওয়্যার", icon: "👙", imageUrl: imgInnerwear, type: "main", parentId: "pcat-women", badge: "সফট", showInSlider: true },
+      { id: "c6", name: "বাচ্চাদের পোশাক", icon: "👶", imageUrl: imgKids, type: "main", parentId: "pcat-kids", badge: "", showInSlider: true },
+      { id: "c5", name: "ইনার ওয়্যার", icon: "👙", imageUrl: imgInnerwear, type: "main", parentId: "pcat-women", badge: "", showInSlider: true },
       { id: "c3", name: "টি-শার্ট", icon: "👕", imageUrl: imgTshirt, type: "main", parentId: "pcat-men", badge: "", showInSlider: true },
       { id: "c4", name: "প্যান্ট", icon: "👖", imageUrl: imgPants, type: "main", parentId: "pcat-men", badge: "", showInSlider: true },
 
@@ -30221,14 +30221,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                     <div className="w-full h-full rounded-md bg-white/40 flex items-center justify-center text-lg sm:text-xl group-hover:scale-110 transition">
                                       {cat.icon || "✨"}
                                     </div>
-                                  )}
-                                  {cat.badge && (
-                                    <span
-                                      className="absolute top-0 right-0 text-[7px] font-black px-1 py-0.2 rounded-bl-md leading-none"
-                                      style={{ background: hp.catBadgeBg, color: hp.catBadgeText }}
-                                    >
-                                      {cat.badge}
-                                    </span>
                                   )}
                                 </div>
                                 <span
