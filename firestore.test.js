@@ -642,4 +642,93 @@ test("customers & order_notifications: owner saves FCM token, admin dispatches n
   await assertSucceeds(admDb.collection("order_notifications").doc("notif_1").delete());
 });
 
+// ---------------------------------------------------------------------------
+// 8. Store Config (`config/store` & `config/loyalty_customers`) — <= 40 keys guard
+// ---------------------------------------------------------------------------
+test("config: full replacement store doc (<=34 keys) succeeds even when legacy keys existed; non-admin writes fail", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = customerCtx(CUSTOMER_UID).firestore();
+  const admDb = adminCtx().firestore();
+
+  // Seed legacy doc with extra stale fields (e.g. 10 legacy keys)
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("config").doc("store").set({
+      legacyNotice: "old",
+      legacyDeliveryFee: 80,
+      legacyCodEnabled: true,
+      legacyBkash: "017",
+      legacyBanner: "old",
+      legacyHeader: "old",
+      legacyFooter: "old",
+      legacyTheme: "v1",
+      legacyPin: "old",
+      legacyExtra: "old",
+    });
+  });
+
+  const storePayload34Keys = {
+    storeName: "SAJGOJ FASHION",
+    primaryColor: "#8d0d1d",
+    designThemeVersion: 2,
+    logo: "./pwa-512x512.png",
+    favicon: "./favicon.ico",
+    tagline: "ঐতিহ্যবাহী আভিজাত্য, আধুনিক সাজ",
+    whatsapp: "+8801805119888",
+    email: "nihatfahimbd@gmail.com",
+    phone: "+8809697489330",
+    address: "Shop 12, Eastern Plaza",
+    showGoogleMap: true,
+    googleMapQuery: "Eastern Plaza, Dhaka",
+    googleMapUrl: "",
+    deliveryInsideDhaka: 60,
+    deliveryOutsideDhaka: 120,
+    freeDeliveryThreshold: 2000,
+    returnPolicyDays: 7,
+    returnPolicyEnabled: true,
+    smsGatewayDeviceEnabled: false,
+    smsAutoSendOnOrderStatus: false,
+    smsDelaySeconds: 4,
+    announcement: { text: "Eid Special", enabled: true },
+    b2g1: { enabled: true },
+    offerPage: { pageTitle: "Offers" },
+    header: { showSearch: true },
+    design: { cardBtnBg: "#8d0d1d" },
+    pageConfig: { master: { currencySymbol: "৳" } },
+    footer: { about: "SAJGOJ" },
+    shippingInfo: { options: [] },
+    sizeChartLibrary: { customTabs: [], customTemplates: [] },
+    adminPassword: "admin123",
+    mapLocationUpdatedAt: 1795000000000,
+    configUpdatedAt: 1795000000000,
+    productQuestions: [],
+  };
+
+  // Merge write on top of 10 legacy keys -> 44 keys -> rejected by rules
+  await assertFails(
+    admDb.collection("config").doc("store").set(storePayload34Keys, { merge: true })
+  );
+
+  // Full replacement write (.set without merge) prunes stale legacy keys -> 34 keys -> succeeds
+  await assertSucceeds(
+    admDb.collection("config").doc("store").set(storePayload34Keys)
+  );
+
+  // Public can read config/store, cannot read courier/loyalty_customers, cannot write config
+  await assertSucceeds(unauthDb.collection("config").doc("store").get());
+  await assertFails(aliceDb.collection("config").doc("store").set(storePayload34Keys));
+  await assertFails(aliceDb.collection("config").doc("loyalty_customers").get());
+
+  // Wrapped loyalty_customers payload stays 2 top-level keys regardless of customer count
+  const customersByPhone = {};
+  for (let i = 0; i < 60; i++) {
+    customersByPhone[`017000000${String(i).padStart(2, "0")}`] = { manualPoints: i * 10 };
+  }
+  await assertSucceeds(
+    admDb.collection("config").doc("loyalty_customers").set({
+      customersByPhone,
+      updatedAt: 1795000000000,
+    })
+  );
+});
+
 

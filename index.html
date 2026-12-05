@@ -7806,6 +7806,7 @@
       const seoRef = useRef(seo);
       const courierRef = useRef(courier);
       const pixelRef = useRef(pixel);
+      const productQuestionsRef = useRef(productQuestions);
       useEffect(() => { productsRef.current = products; }, [products]);
       useEffect(() => { ordersRef.current = orders; }, [orders]);
       useEffect(() => { configRef.current = config; }, [config]);
@@ -7819,6 +7820,7 @@
       useEffect(() => { seoRef.current = seo; }, [seo]);
       useEffect(() => { courierRef.current = courier; }, [courier]);
       useEffect(() => { pixelRef.current = pixel; }, [pixel]);
+      useEffect(() => { productQuestionsRef.current = productQuestions; }, [productQuestions]);
       useEffect(() => {
         try { setStored("inventory_sync_events", (inventorySyncEvents || []).slice(0, 60)); } catch (e) {}
       }, [inventorySyncEvents]);
@@ -8098,12 +8100,6 @@
         priorityKeys.forEach(k => {
           if (src[k] !== undefined) out[k] = src[k];
         });
-        Object.keys(src).forEach(k => {
-          if (Object.keys(out).length >= 39) return;
-          if (!Object.prototype.hasOwnProperty.call(out, k) && src[k] !== undefined) {
-            out[k] = src[k];
-          }
-        });
         if (out.sizeChartLibrary) {
           out.sizeChartLibrary = serializeSizeChartLibraryForCloud(out.sizeChartLibrary);
         }
@@ -8118,6 +8114,24 @@
           }
         } catch (e) {}
         return cleaned;
+      };
+
+      const unwrapFirestoreLoyaltyCustomersDoc = (raw) => {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+        if (raw.customersByPhone && typeof raw.customersByPhone === "object" && !Array.isArray(raw.customersByPhone)) {
+          return raw.customersByPhone;
+        }
+        const copy = { ...raw };
+        delete copy.updatedAt;
+        return copy;
+      };
+
+      const buildFirestoreLoyaltyCustomersDoc = (mapData) => {
+        const inner = unwrapFirestoreLoyaltyCustomersDoc(mapData);
+        return stripUndefinedForFirestore({
+          customersByPhone: inner,
+          updatedAt: Date.now()
+        });
       };
 
       const CLOUD_BUCKET_BY_COLLECTION = {
@@ -8171,7 +8185,20 @@
           } else if (collectionName === "combos") {
             cloudPayload = buildFirestoreComboDoc(data);
           } else if (collectionName === "config" && cleanDocId === "store") {
-            cloudPayload = buildFirestoreStoreConfigDoc(data);
+            const baseCfg = configRef.current || getStored("config", initialStoreConfig);
+            const incomingObj = (data && typeof data === "object" && !Array.isArray(data)) ? data : {};
+            const mergedForStore = mergeStoreConfig(baseCfg, incomingObj);
+            const qList = Array.isArray(incomingObj.productQuestions)
+              ? incomingObj.productQuestions
+              : (Array.isArray(productQuestionsRef.current)
+                ? productQuestionsRef.current
+                : (Array.isArray(baseCfg?.productQuestions) ? baseCfg.productQuestions : []));
+            if (qList.length > 0 || Array.isArray(incomingObj.productQuestions)) {
+              mergedForStore.productQuestions = qList.slice(0, 120);
+            }
+            cloudPayload = buildFirestoreStoreConfigDoc(mergedForStore);
+          } else if (collectionName === "config" && cleanDocId === "loyalty_customers") {
+            cloudPayload = buildFirestoreLoyaltyCustomersDoc(data);
           } else if (data && typeof data === "object" && !Array.isArray(data)) {
             if (data.sizeChart || data.sizeChartLibrary) {
               cloudPayload = { ...data };
@@ -8180,10 +8207,27 @@
             }
           }
           cloudPayload = stripUndefinedForFirestore(cloudPayload);
-          await Promise.race([
-            firestoreDb.collection(collectionName).doc(cleanDocId).set(cloudPayload, { merge: true }),
-            timeoutPromise
-          ]);
+          const docRef = firestoreDb.collection(collectionName).doc(cleanDocId);
+          // Full document replacement for config/* prunes stale legacy top-level keys so <= 40-key rule never overflows on merge.
+          const performWrite = () => collectionName === "config"
+            ? docRef.set(cloudPayload)
+            : docRef.set(cloudPayload, { merge: true });
+
+          try {
+            await Promise.race([performWrite(), timeoutPromise]);
+          } catch (firstErr) {
+            const curUser = firebaseAuth?.currentUser || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth().currentUser : null);
+            if (firstErr?.code === "permission-denied" && curUser && typeof curUser.getIdToken === "function") {
+              await curUser.getIdToken(true);
+              await Promise.race([
+                performWrite(),
+                new Promise((_, reject) => setTimeout(() => reject(new Error("Cloud sync queued in background")), 20000))
+              ]);
+            } else {
+              throw firstErr;
+            }
+          }
+
           if (dirtyBucket && cleanDocId) {
             clearDirtySync(dirtyBucket, cleanDocId);
           }
@@ -8290,7 +8334,12 @@
         let syncedCount = 0;
         let failedCount = 0;
         let lastError = "";
+        const failedItems = [];
         try {
+          const curAuthUser = firebaseAuth?.currentUser || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth().currentUser : null);
+          if (curAuthUser && typeof curAuthUser.getIdToken === "function") {
+            try { await curAuthUser.getIdToken(true); } catch (e) {}
+          }
           const dirty = readDirtySyncMap();
           const curProds = productsRef.current || [];
           const curCats = categoriesRef.current || [];
@@ -8304,25 +8353,32 @@
           const comboIdsToPush = forceAll ? curCombos.map(c => String(c.id)) : Object.keys(dirty.combos || {});
 
           const runPut = async (col, id, obj) => {
+            const bucket = CLOUD_BUCKET_BY_COLLECTION[col];
             if (!obj) {
-              const bucket = CLOUD_BUCKET_BY_COLLECTION[col];
               if (bucket) clearDirtySync(bucket, id);
               return;
             }
             const r = await syncDocToCloud(col, id, obj);
-            if (r?.ok) syncedCount++;
-            else {
+            if (r?.ok) {
+              syncedCount++;
+            } else if (r?.code === "INVALID_DOC_ID") {
+              if (bucket) clearDirtySync(bucket, id);
+            } else {
               failedCount++;
-              lastError = r?.error?.message || r?.code || "WRITE_FAILED";
+              failedItems.push(`${col}/${id}`);
+              lastError = `[${col}/${id}] ${r?.error?.message || r?.code || "WRITE_FAILED"}`;
             }
           };
           const runDel = async (col, id, bucket) => {
             const r = await deleteDocFromCloud(col, id);
-            if (r?.ok) syncedCount++;
-            else {
+            if (r?.ok) {
+              syncedCount++;
+            } else if (r?.code === "INVALID_DOC_ID" || r?.code === "not-found") {
+              if (bucket) clearDirtySync(bucket, id);
+            } else {
               failedCount++;
-              lastError = r?.error?.message || r?.code || "DELETE_FAILED";
-              if (r?.code === "not-found" && bucket) clearDirtySync(bucket, id);
+              failedItems.push(`${col}/${id}`);
+              lastError = `[${col}/${id}] ${r?.error?.message || r?.code || "DELETE_FAILED"}`;
             }
           };
 
@@ -8358,8 +8414,10 @@
           }
 
           if (forceAll || dirty.config?.store) {
+            const curCfg = configRef.current || initialStoreConfig;
             const localPin = readLocalMapPinOverride();
-            const mergedCfg = mergeStoreConfig(configRef.current || initialStoreConfig, localPin || {});
+            const shouldUsePin = localPin && Number(localPin.mapLocationUpdatedAt || 0) >= Number(curCfg?.mapLocationUpdatedAt || 0);
+            const mergedCfg = shouldUsePin ? mergeStoreConfig(curCfg, localPin) : curCfg;
             await runPut("config", "store", mergedCfg);
           }
           if (forceAll || dirty.config?.home_sections) {
@@ -8390,7 +8448,7 @@
               }
             });
           }
-          return { ok: failedCount === 0, syncedCount, failedCount, lastError };
+          return { ok: failedCount === 0, syncedCount, failedCount, lastError, failedItems };
         } finally {
           setIsFlushingCloudSync(false);
         }
@@ -8674,7 +8732,7 @@
             const rMapTs = Number(remoteData.mapLocationUpdatedAt) || 0;
             const lMapTs = Number(localPin?.mapLocationUpdatedAt) || 0;
             if (localPin && lMapTs > rMapTs && isFirebaseVerifiedAdmin()) {
-              firestoreDb.collection("config").doc("store").set(localPin, { merge: true }).catch(() => {});
+              syncDocToCloud("config", "store", localPin);
             }
 
             const dirty = readDirtySyncMap();
@@ -8853,9 +8911,12 @@
           const dirty = readDirtySyncMap();
           if (doc.exists) {
             if (dirty.config?.loyalty_customers) return;
-            const remoteData = doc.data();
-            setLoyaltyCustomerMap(prev => ({ ...prev, ...remoteData }));
-            setStored("loyalty_customers", remoteData);
+            const remoteData = unwrapFirestoreLoyaltyCustomersDoc(doc.data());
+            setLoyaltyCustomerMap(prev => {
+              const nextMap = { ...prev, ...remoteData };
+              setStored("loyalty_customers", nextMap);
+              return nextMap;
+            });
           }
         }, (err) => console.warn("Loyalty customers sync error:", err));
 
@@ -18004,17 +18065,20 @@
         // 3. Loyalty reward points if customer phone is provided
         if (posCustomerPhone.trim()) {
           const ph = posCustomerPhone.trim();
-          setLoyaltyCustomerMap(prev => {
-            const cust = prev[ph] || { phone: ph, name: customerDisplayName, manualPoints: 0 };
-            const earnedPoints = Math.floor(posGrandTotal / (loyalty.takaPerPoint || 100));
-            const updatedCust = {
-              ...cust,
-              name: customerDisplayName,
-              manualPoints: (cust.manualPoints || 0) + earnedPoints
-            };
-            syncDocToCloud("loyalty_customers", ph, updatedCust);
-            return { ...prev, [ph]: updatedCust };
-          });
+          const curMap = loyaltyCustomerMapRef.current || loyaltyCustomerMap || {};
+          const cust = curMap[ph] || { phone: ph, name: customerDisplayName, manualPoints: 0 };
+          const earnedPoints = Math.floor(posGrandTotal / (loyalty.takaPerPoint || 100));
+          const updatedCust = {
+            ...cust,
+            name: customerDisplayName,
+            manualPoints: (cust.manualPoints || 0) + earnedPoints
+          };
+          const nextMap = { ...curMap, [ph]: updatedCust };
+          setLoyaltyCustomerMap(nextMap);
+          setStored("loyalty_customers", nextMap);
+          if (isFirebaseVerifiedAdmin()) {
+            syncDocToCloud("config", "loyalty_customers", nextMap);
+          }
         }
 
         // 4. Open Thermal Receipt View & Reset POS
@@ -24058,15 +24122,18 @@
 
           // If Points, credit immediately to customer loyalty account
           if (prize.type === "points") {
-            setLoyaltyCustomerMap(prev => {
-              const cust = prev[phone] || { phone, name: currentUser?.name || "ভাগ্যচাকা বিজয়ী", manualPoints: 0 };
-              const updatedCust = {
-                ...cust,
-                manualPoints: (cust.manualPoints || 0) + prize.value
-              };
-              syncDocToCloud("loyalty_customers", phone, updatedCust);
-              return { ...prev, [phone]: updatedCust };
-            });
+            const curMap = loyaltyCustomerMapRef.current || loyaltyCustomerMap || {};
+            const cust = curMap[phone] || { phone, name: currentUser?.name || "ভাগ্যচাকা বিজয়ী", manualPoints: 0 };
+            const updatedCust = {
+              ...cust,
+              manualPoints: (cust.manualPoints || 0) + prize.value
+            };
+            const nextMap = { ...curMap, [phone]: updatedCust };
+            setLoyaltyCustomerMap(nextMap);
+            setStored("loyalty_customers", nextMap);
+            if (isFirebaseVerifiedAdmin()) {
+              syncDocToCloud("config", "loyalty_customers", nextMap);
+            }
           }
 
           // Save Lead
@@ -37720,8 +37787,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       type="button"
                       onClick={async () => {
                         setStored("loyalty", loyalty);
-                        await syncDocToCloud("config", "loyalty", loyalty);
-                        notify("👑 ভিআইপি মেম্বারশিপ ও রিওয়ার্ড পয়েন্ট সেটিংস ক্লাউডে সেভ হয়েছে! ✅");
+                        const res = await syncDocToCloud("config", "loyalty", loyalty);
+                        if (res?.ok) notify("👑 ভিআইপি মেম্বারশিপ ও রিওয়ার্ড পয়েন্ট সেটিংস ক্লাউডে সেভ হয়েছে! ✅");
+                        else if (res?.needsAdminAuth) notify("⚠️ লোকালে সেভ হয়েছে — ক্লাউড সিঙ্কের জন্য Google অ্যাডমিন ভেরিফাই প্রয়োজন!");
+                        else notify(`⚠️ লোকালে সেভ হয়েছে, ক্লাউড সিঙ্ক ব্যর্থ: ${res?.error?.message || res?.code || "আবার চেষ্টা করুন"}`);
                       }}
                       className="bg-[#8D0D1D] hover:bg-[#730916] text-white px-6 py-2.5 rounded-full text-xs font-bold shadow-xs transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
                     >
@@ -37986,8 +38055,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       type="button"
                       onClick={async () => {
                         setStored("loyalty", loyalty);
-                        await syncDocToCloud("config", "loyalty", loyalty);
-                        notify("৬টি ভিআইপি মেম্বারশিপ টায়ার ও ডিসকাউন্ট সফলভাবে সংরক্ষিত হয়েছে! ✅");
+                        const res = await syncDocToCloud("config", "loyalty", loyalty);
+                        if (res?.ok) notify("৬টি ভিআইপি মেম্বারশিপ টায়ার ও ডিসকাউন্ট সফলভাবে ক্লাউডে সংরক্ষিত হয়েছে! ✅");
+                        else if (res?.needsAdminAuth) notify("⚠️ লোকালে সেভ হয়েছে — ক্লাউড সিঙ্কের জন্য Google অ্যাডমিন ভেরিফাই প্রয়োজন!");
+                        else notify(`⚠️ লোকালে সেভ হয়েছে, ক্লাউড সিঙ্ক ব্যর্থ: ${res?.error?.message || res?.code || "আবার চেষ্টা করুন"}`);
                       }}
                       className="bg-[#8D0D1D] hover:bg-[#730916] text-white px-8 py-3 rounded-full text-xs sm:text-sm font-bold shadow-xs transition flex items-center gap-2 cursor-pointer"
                     >
@@ -38286,9 +38357,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                 <button 
                   data-hub-btn="primary"
-                  onClick={() => {
-                    syncDocToCloud("config", "courier", courier);
-                    notify("কুরিয়ার কনফিগারেশন ক্লাউডে সংরক্ষিত হয়েছে! ✅");
+                  onClick={async () => {
+                    setStored("courier", courier);
+                    const res = await syncDocToCloud("config", "courier", courier);
+                    if (res?.ok) notify("কুরিয়ার কনফিগারেশন ক্লাউডে সংরক্ষিত হয়েছে! ✅");
+                    else if (res?.needsAdminAuth) notify("⚠️ লোকালে সেভ হয়েছে — ক্লাউড সিঙ্কের জন্য Google অ্যাডমিন ভেরিফাই প্রয়োজন!");
+                    else notify(`⚠️ লোকালে সেভ হয়েছে, ক্লাউড সিঙ্ক ব্যর্থ: ${res?.error?.message || res?.code || "আবার চেষ্টা করুন"}`);
                   }} 
                   className="bg-[#dc2626] text-white px-8 py-3 rounded-full text-sm font-bold shadow cursor-pointer"
                 >
@@ -38361,9 +38435,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     </button>
                     <button 
                       data-hub-btn="primary"
-                      onClick={() => {
-                        syncDocToCloud("config", "pixel", pixel);
-                        notify("পিক্সেল কনফিগারেশন ক্লাউডে সংরক্ষিত হয়েছে! ✅");
+                      onClick={async () => {
+                        setStored("pixel", pixel);
+                        const res = await syncDocToCloud("config", "pixel", pixel);
+                        if (res?.ok) notify("পিক্সেল কনফিগারেশন ক্লাউডে সংরক্ষিত হয়েছে! ✅");
+                        else if (res?.needsAdminAuth) notify("⚠️ লোকালে সেভ হয়েছে — ক্লাউড সিঙ্কের জন্য Google অ্যাডমিন ভেরিফাই প্রয়োজন!");
+                        else notify(`⚠️ লোকালে সেভ হয়েছে, ক্লাউড সিঙ্ক ব্যর্থ: ${res?.error?.message || res?.code || "আবার চেষ্টা করুন"}`);
                       }} 
                       className="bg-[#dc2626] text-white px-6 py-2.5 rounded-full text-xs font-bold shadow cursor-pointer"
                     >
@@ -38420,8 +38497,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       data-hub-btn="primary"
                       onClick={async () => {
                         setStored("seo", seo);
-                        await syncDocToCloud("config", "seo", seo);
-                        notify("এসইও মেটা-ট্যাগ ও সোশ্যাল সেটিংস সফলভাবে সংরক্ষিত হয়েছে! ✅");
+                        const res = await syncDocToCloud("config", "seo", seo);
+                        if (res?.ok) notify("এসইও মেটা-ট্যাগ ও সোশ্যাল সেটিংস সফলভাবে ক্লাউডে সংরক্ষিত হয়েছে! ✅");
+                        else if (res?.needsAdminAuth) notify("⚠️ লোকালে সেভ হয়েছে — ক্লাউড সিঙ্কের জন্য Google অ্যাডমিন ভেরিফাই প্রয়োজন!");
+                        else notify(`⚠️ লোকালে সেভ হয়েছে, ক্লাউড সিঙ্ক ব্যর্থ: ${res?.error?.message || res?.code || "আবার চেষ্টা করুন"}`);
                       }} 
                       className="bg-[#dc2626] text-white px-6 py-2.5 rounded-full text-xs font-bold shadow transition flex items-center gap-1.5 cursor-pointer"
                     >
@@ -38983,8 +39062,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     data-hub-btn="primary"
                     onClick={async () => {
                       setStored("seo", seo);
-                      await syncDocToCloud("config", "seo", seo);
-                      notify("এসইও মেটা-ট্যাগ ও সোশ্যাল সেটিংস সফলভাবে সংরক্ষিত হয়েছে! ✅");
+                      const res = await syncDocToCloud("config", "seo", seo);
+                      if (res?.ok) notify("এসইও মেটা-ট্যাগ ও সোশ্যাল সেটিংস সফলভাবে ক্লাউডে সংরক্ষিত হয়েছে! ✅");
+                      else if (res?.needsAdminAuth) notify("⚠️ লোকালে সেভ হয়েছে — ক্লাউড সিঙ্কের জন্য Google অ্যাডমিন ভেরিফাই প্রয়োজন!");
+                      else notify(`⚠️ লোকালে সেভ হয়েছে, ক্লাউড সিঙ্ক ব্যর্থ: ${res?.error?.message || res?.code || "আবার চেষ্টা করুন"}`);
                     }} 
                     className="bg-[#dc2626] text-white px-8 py-3 rounded-full text-sm font-bold shadow-md transition flex items-center gap-2 cursor-pointer"
                   >
@@ -39033,11 +39114,13 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <button
                         type="button"
                         data-hub-btn="primary"
-                        onClick={() => {
+                        onClick={async () => {
                           saveHomeSections(homeSections);
                           setStored("config", config);
-                          syncDocToCloud("config", "store", config);
-                          notify("হোম পেজের সমস্ত সেটিংস সফলভাবে সেভ ও লাইভ সিঙ্ক হয়েছে! ✅");
+                          const res = await syncDocToCloud("config", "store", config);
+                          if (res?.ok) notify("হোম পেজের সমস্ত সেটিংস সফলভাবে সেভ ও লাইভ সিঙ্ক হয়েছে! ✅");
+                          else if (res?.needsAdminAuth) notify("⚠️ লোকালে সেভ হয়েছে — ক্লাউড সিঙ্কের জন্য Google অ্যাডমিন ভেরিফাই প্রয়োজন!");
+                          else notify(`⚠️ লোকালে সেভ হয়েছে, ক্লাউড সিঙ্ক ব্যর্থ: ${res?.error?.message || res?.code || "আবার চেষ্টা করুন"}`);
                         }}
                         className="bg-[#dc2626] text-white px-5 py-2 rounded-full text-xs font-black shadow transition cursor-pointer"
                       >
@@ -41214,12 +41297,19 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         if (res && res.ok) {
                           setMapSyncFeedback({ status: "saved", msg: "✅ আপনার দোকানের Google Map লোকেশন ক্লাউড ও স্টোরফ্রন্টে স্থায়ীভাবে সেভ হয়েছে!" });
                           notify("✅ Google Map লোকেশন স্থায়ীভাবে সেভ ও লাইভ হয়েছে!");
-                        } else {
+                        } else if (res?.needsAdminAuth) {
                           setMapSyncFeedback({
                             status: "local_only",
                             msg: "⚠️ এই ব্রাউজারে সেভ হয়েছে, তবে সব ডিভাইস/কাস্টমারের জন্য ক্লাউডে স্থায়ী করতে নিচের বাটন থেকে Google (nihatfahimbd@gmail.com) দিয়ে অ্যাডমিন ভেরিফাই করুন।"
                           });
                           notify("⚠️ লোকালে সেভ হয়েছে — ক্লাউড সিঙ্কের জন্য Google অ্যাডমিন ভেরিফাই প্রয়োজন!");
+                        } else {
+                          const errMsg = res?.error?.message || res?.code || "ক্লাউড সিঙ্ক ব্যর্থ হয়েছে";
+                          setMapSyncFeedback({
+                            status: "local_only",
+                            msg: `⚠️ এই ব্রাউজারে সেভ হয়েছে, তবে ক্লাউড সিঙ্ক ব্যর্থ: ${errMsg}`
+                          });
+                          notify(`⚠️ লোকালে সেভ হয়েছে, ক্লাউড সিঙ্ক ব্যর্থ: ${errMsg}`);
                         }
                       };
 
@@ -41508,10 +41598,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         setStored("config", stampedCfg);
                         writeLocalMapPinOverride(stampedCfg);
                         const res = await syncDocToCloud("config", "store", stampedCfg);
-                        if (res && res.ok === false) {
+                        if (res?.ok) {
+                          notify("থিম ও স্টোর সেটিংস সফলভাবে ক্লাউডে সংরক্ষিত হয়েছে! ✅");
+                        } else if (res?.needsAdminAuth) {
                           notify("⚠️ এই ব্রাউজারে সেভ হয়েছে, তবে ক্লাউড সিঙ্কের জন্য Google (nihatfahimbd@gmail.com) অ্যাডমিন লগইন প্রয়োজন!");
                         } else {
-                          notify("থিম ও স্টোর সেটিংস সফলভাবে ক্লাউডে সংরক্ষিত হয়েছে! ✅");
+                          notify(`⚠️ এই ব্রাউজারে সেভ হয়েছে, তবে ক্লাউড সিঙ্ক ব্যর্থ: ${res?.error?.message || res?.code || "আবার চেষ্টা করুন"}`);
                         }
                       }} 
                       className="bg-[#dc2626] text-white px-8 py-3 rounded-full text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-2 cursor-pointer"
