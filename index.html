@@ -7158,6 +7158,7 @@
       const [orderDeliveryTypeFilter, setOrderDeliveryTypeFilter] = useState("All"); // All | Standard | Express
       const [orderDeliveredByFilter, setOrderDeliveredByFilter] = useState("All"); // All | Pathao | SteadFast | Digital
       const [openOrderDotsMenuId, setOpenOrderDotsMenuId] = useState(null);
+      const [openOrderStatusMenuId, setOpenOrderStatusMenuId] = useState(null);
       // Checkout 64-district searchable modal & Admin Shipping Info states
       const [isDistrictPickerOpen, setIsDistrictPickerOpen] = useState(false);
       const [districtModalStep, setDistrictModalStep] = useState("district"); // "district" | "thana"
@@ -7169,7 +7170,7 @@
 
       const matchesSellerOrderTab = (ord, tabKey) => {
         const st = String(ord?.status || "").trim().toLowerCase();
-        if (tabKey === "ALL") return true;
+        if (tabKey === "ALL" || tabKey === "COURIER_BOOKING") return true;
         if (tabKey === "TO_SHIP") return ["pending", "confirmed", "processing", "to ship", "to_ship"].includes(st);
         if (tabKey === "SHIPPING") return ["shipped", "shipping", "in transit"].includes(st);
         if (tabKey === "DELIVERED") return st === "delivered";
@@ -26363,6 +26364,13 @@
         notify(`অর্ডার #${orderId} ডেলিভারি পার্টনার "${partner}" সেট করা হয়েছে! 🚚`);
       };
 
+      const updateOrderMetaField = (orderId, patch, toastMsg) => {
+        if (!orderId || !patch) return;
+        setOrders(prev => prev.map(o => o.id === orderId ? { ...o, ...patch } : o));
+        syncDocToCloud("orders", orderId, patch);
+        if (toastMsg) notify(toastMsg);
+      };
+
       const updateShippingInfoConfig = async (patch, customToast) => {
         let nextSnapshot = null;
         setConfig(prev => {
@@ -34877,10 +34885,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </div>
                     )}
 
-                    {/* 2. DEEP SKY TAB BAR WITH LIGHT WHITE TEXT */}
+                    {/* 2. HORIZONTAL TAB SLIDER (WITH COURIER BOOKING & INFO TAB) */}
                     <div
-                      className="w-full overflow-x-auto scrollbar-none px-3 py-2 flex items-center gap-1.5 shadow-inner"
-                      style={{ background: "linear-gradient(90deg, #0284c7 0%, #0369a1 100%)" }}
+                      className="w-full overflow-x-auto scrollbar-none px-3 py-2.5 flex items-center gap-1.5 shadow-inner snap-x scroll-smooth"
+                      style={{ background: "linear-gradient(90deg, #0284c7 0%, #0369a1 100%)", WebkitOverflowScrolling: "touch" }}
                     >
                       {[
                         { key: "ALL", label: "All", count: (orders || []).length },
@@ -34888,7 +34896,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         { key: "SHIPPING", label: "Shipping", count: (orders || []).filter(o => matchesSellerOrderTab(o, "SHIPPING")).length },
                         { key: "DELIVERED", label: "Delivered", count: (orders || []).filter(o => matchesSellerOrderTab(o, "DELIVERED")).length },
                         { key: "FAILED_DELIVERED", label: "Failed Delivered", count: (orders || []).filter(o => matchesSellerOrderTab(o, "FAILED_DELIVERED")).length },
-                        { key: "CANCELLATION", label: "Cancellation", count: (orders || []).filter(o => matchesSellerOrderTab(o, "CANCELLATION")).length, redBadge: true }
+                        { key: "CANCELLATION", label: "Cancellation", count: (orders || []).filter(o => matchesSellerOrderTab(o, "CANCELLATION")).length, redBadge: true },
+                        { key: "COURIER_BOOKING", label: "🚚 কুরিয়ার বুকিং & ইনফো", count: (orders || []).filter(o => !["Delivered", "Cancelled", "Failed Delivered"].includes(o.status || "Pending")).length }
                       ].map(tab => {
                         const isActiveTab = orderSellerTab === tab.key;
                         return (
@@ -34896,7 +34905,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             key={tab.key}
                             type="button"
                             onClick={() => setOrderSellerTab(tab.key)}
-                            className={`relative px-3.5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                            className={`relative px-3.5 py-2 rounded-xl text-xs sm:text-sm whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer shrink-0 snap-start ${
                               isActiveTab
                                 ? "bg-white/25 text-white font-black shadow-sm border border-white/60"
                                 : "text-[#e0f2fe] hover:bg-white/10 font-semibold border border-transparent"
@@ -35123,8 +35132,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </div>
                     )}
 
-                    {/* 4. SELLER-CENTER ORDER CARDS LIST */}
-                    <div className="p-3 sm:p-4 space-y-3.5">
+                    {/* 4. SELLER-CENTER TABULAR ORDER LIST / COURIER BOOKING & INFO TAB */}
+                    <div className="p-2.5 sm:p-4 space-y-3.5">
                       {filteredOrders.length === 0 ? (
                         <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2.5">
                           <p className="text-4xl">📦</p>
@@ -35148,282 +35157,497 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             সব ফিল্টার রিসেট করুন
                           </button>
                         </div>
-                      ) : (
-                        filteredOrders.map(o => {
-                          const firstItem = (o.items && o.items[0]) || null;
-                          const totalQty = (o.items || []).reduce((s, it) => s + (Number(it.qty || it.quantity) || 1), 0);
-                          const payRaw = String(o.paymentMethod || "COD");
-                          const payBadge = payRaw.toLowerCase().includes("bkash") ? "bKash" :
-                            payRaw.toLowerCase().includes("nagad") ? "Nagad" :
-                            payRaw.toLowerCase().includes("rocket") ? "Rocket" :
-                            payRaw.toLowerCase().includes("visa") || payRaw.toLowerCase().includes("card") ? "Visa/Card" :
-                            "COD";
-                          const payClass = payBadge === "bKash" ? "border-pink-500 text-pink-700 bg-pink-50" :
-                            payBadge === "Nagad" ? "border-orange-500 text-orange-700 bg-orange-50" :
-                            payBadge === "Rocket" ? "border-purple-600 text-purple-700 bg-purple-50" :
-                            payBadge === "Visa/Card" ? "border-blue-600 text-blue-700 bg-blue-50" :
-                            "border-orange-500 text-orange-700 bg-orange-50";
-                          const orderTypeVal = o.orderType || "Normal";
-                          const deliveryTypeVal = o.deliveryType || "Standard";
-                          const deliveredByVal = o.deliveredBy || (o.courier && o.courier !== "None" ? o.courier : "SteadFast");
-                          const isDotsOpen = openOrderDotsMenuId === o.id;
+                      ) : orderSellerTab === "COURIER_BOOKING" ? (
+                        /* NEW TAB (#4 & #5): কুরিয়ার বুকিং & ইনফো */
+                        <div className="space-y-3">
+                          {filteredOrders.map(o => {
+                            const payRaw = String(o.paymentMethod || "COD");
+                            const payBadge = payRaw.toLowerCase().includes("bkash") ? "bKash" :
+                              payRaw.toLowerCase().includes("nagad") ? "Nagad" :
+                              payRaw.toLowerCase().includes("rocket") ? "Rocket" :
+                              payRaw.toLowerCase().includes("visa") || payRaw.toLowerCase().includes("card") ? "Visa/Card" :
+                              "COD";
+                            const payClass = payBadge === "bKash" ? "border-pink-400 text-pink-700 bg-pink-50" :
+                              payBadge === "Nagad" ? "border-orange-400 text-orange-700 bg-orange-50" :
+                              payBadge === "Rocket" ? "border-purple-400 text-purple-700 bg-purple-50" :
+                              payBadge === "Visa/Card" ? "border-blue-400 text-blue-700 bg-blue-50" :
+                              "border-amber-400 text-amber-800 bg-amber-50";
+                            const orderTypeVal = o.orderType || "Normal";
+                            const deliveryTypeVal = o.deliveryType || "Standard";
+                            const deliveredByVal = o.deliveredBy || (o.courier && o.courier !== "None" ? o.courier : "SteadFast");
+                            const currentStatus = o.status || "Pending";
 
-                          return (
-                            <div key={o.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 relative">
-                              {/* Order Number + Copy + Status */}
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-xs font-semibold text-slate-500">Order Number:</span>
-                                  <span className="font-mono font-black text-sm text-slate-900">{o.id}</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      try { navigator.clipboard?.writeText(String(o.id)); } catch (_e) {}
-                                      notify(`অর্ডার নম্বর #${o.id} কপি হয়েছে!`);
-                                    }}
-                                    className="px-1.5 py-0.5 rounded bg-orange-50 text-orange-600 hover:bg-orange-100 text-[11px] font-bold cursor-pointer"
-                                    title="Order Number কপি করুন"
-                                  >
-                                    📋
-                                  </button>
-                                </div>
-                                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${
-                                  o.status === "Delivered" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                                  ["Shipped", "Shipping"].includes(o.status) ? "bg-sky-50 text-sky-700 border-sky-200" :
-                                  ["Cancelled", "Cancellation", "Failed Delivered"].includes(o.status) ? "bg-red-50 text-red-700 border-red-200" :
-                                  "bg-amber-50 text-amber-800 border-amber-200"
-                                }`}>
-                                  {o.status || "Pending"}
-                                </span>
-                              </div>
-
-                              {/* Prominent Payment Method Badge + Order/Delivery/Courier Pills */}
-                              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                                <span className={`px-2 py-0.5 rounded-md font-black border ${payClass}`}>
-                                  {payBadge}
-                                </span>
-                                <span className="px-2 py-0.5 rounded-md font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                                  {orderTypeVal}
-                                </span>
-                                <span className={`px-2 py-0.5 rounded-md font-bold border ${
-                                  deliveryTypeVal === "Express"
-                                    ? "bg-amber-50 text-amber-800 border-amber-300"
-                                    : "bg-sky-50 text-sky-800 border-sky-200"
-                                }`}>
-                                  {deliveryTypeVal === "Express" ? "⚡ Express" : "Standard"}
-                                </span>
-                                <span className="px-2 py-0.5 rounded-md font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
-                                  🚚 {deliveredByVal}
-                                </span>
-                                <span className="text-slate-400 font-medium ml-auto text-[11px]">
-                                  {o.date} · {o.district || "Dhaka"}{o.thana ? `, ${o.thana}` : ""}
-                                </span>
-                              </div>
-
-                              {/* Product Row Box */}
-                              <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100 flex items-center gap-3">
-                                <div className="w-14 h-14 rounded-lg bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
-                                  {firstItem && (firstItem.image || firstItem.imageUrl) ? (
-                                    <img
-                                      src={firstItem.image || firstItem.imageUrl}
-                                      alt={firstItem.name || firstItem.productName || "Product"}
-                                      className="w-full h-full object-cover"
-                                    />
-                                  ) : (
-                                    <span className="text-xl">🛍️</span>
-                                  )}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="font-bold text-xs sm:text-sm text-slate-900 truncate">
-                                    {firstItem ? (firstItem.name || firstItem.productName || "প্রোডাক্ট") : "অর্ডার আইটেম"}
-                                    {(o.items || []).length > 1 && ` (+ আরও ${o.items.length - 1} টি পণ্য)`}
-                                  </p>
-                                  <p className="text-xs font-extrabold text-slate-600 mt-0.5">
-                                    x {totalQty || 1}
-                                  </p>
-                                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                                    👤 {o.customer || o.customerName || "গ্রাহক"} · 📞 {o.phone || ""}
-                                    {o.landmark ? ` · ${o.landmark}` : ""}
-                                  </p>
-                                </div>
-                              </div>
-
-                              {/* Total Purchase Row */}
-                              <div className="flex items-center justify-between text-xs sm:text-sm pt-0.5">
-                                <span className="font-semibold text-slate-500">Total Purchase</span>
-                                <span className="font-mono font-black text-slate-900">
-                                  BDT {Number(o.total || 0).toFixed(2)}
-                                </span>
-                              </div>
-
-                              {/* Print Status Row */}
-                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-slate-100 pb-2.5">
-                                <span className="font-semibold text-slate-500">Print Status</span>
-                                <div className="flex items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => setShippingLabelOrder(o)}
-                                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-800 border border-slate-200 font-bold flex items-center gap-1 cursor-pointer transition"
-                                  >
-                                    <span>🖨️</span>
-                                    <span>Shipping Label</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => printInvoiceWindow(o)}
-                                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-800 border border-slate-200 font-bold flex items-center gap-1 cursor-pointer transition"
-                                  >
-                                    <span>🖨️</span>
-                                    <span>Invoice</span>
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Bottom Bar: Contact Customer (Call + WhatsApp + Mobile SIM SMS) + Three Dots Menu */}
-                              <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
-                                <div className="flex items-center gap-1.5 flex-wrap flex-1">
-                                  <span className="px-3 py-1.5 rounded-full bg-slate-100 text-slate-900 text-xs font-extrabold border border-slate-200">
-                                    Contact Customer
-                                  </span>
-                                  <a
-                                    href={`tel:${o.phone || ""}`}
-                                    className="w-9 h-9 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center text-sm font-bold transition"
-                                    title="কাস্টমারকে কল করুন"
-                                  >
-                                    📞
-                                  </a>
-                                  <button
-                                    type="button"
-                                    onClick={() => shareOrderToWhatsApp(o)}
-                                    className="w-9 h-9 rounded-full bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#128C7E] border border-[#25D366]/40 flex items-center justify-center text-sm font-bold cursor-pointer transition"
-                                    title="হোয়াটসঅ্যাপ মেসেজ পাঠান"
-                                  >
-                                    💬
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (config?.smsGatewayDeviceEnabled) {
-                                        enqueueSmsToCloud({
-                                          phone: o.phone,
-                                          customerName: o.customer || o.customerName || "",
-                                          message: buildOrderSmsText(o),
-                                          orderId: o.id,
-                                          type: "order_alert"
-                                        });
-                                      } else {
-                                        openPlaySafeSmsIntent(o.phone, buildOrderSmsText(o));
-                                      }
-                                    }}
-                                    className="px-2.5 h-9 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 flex items-center gap-1 text-xs font-bold cursor-pointer transition"
-                                    title="মোবাইল সিম থেকে SMS পাঠান"
-                                  >
-                                    <span>📲</span>
-                                    <span>SIM SMS</span>
-                                  </button>
-                                </div>
-
-                                <div className="relative">
-                                  <button
-                                    type="button"
-                                    onClick={() => setOpenOrderDotsMenuId(isDotsOpen ? null : o.id)}
-                                    className="w-10 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 flex items-center justify-center font-black text-base cursor-pointer"
-                                    title="আরও অ্যাকশন ও প্রিন্ট মেনু"
-                                  >
-                                    •••
-                                  </button>
-
-                                  {isDotsOpen && (
-                                    <div className="absolute right-0 bottom-11 z-40 w-60 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 space-y-1 text-xs">
+                            return (
+                              <div key={o.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                                {/* Top Summary */}
+                                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className="font-mono font-black text-sm text-slate-900">#{o.id}</span>
                                       <button
                                         type="button"
-                                        onClick={() => { setOpenOrderDotsMenuId(null); setShippingLabelOrder(o); }}
-                                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-sky-50 font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
+                                        onClick={() => {
+                                          try { navigator.clipboard?.writeText(String(o.id)); } catch (_e) {}
+                                          notify(`অর্ডার নম্বর #${o.id} কপি হয়েছে!`);
+                                        }}
+                                        className="px-1.5 py-0.5 rounded bg-orange-50 text-orange-600 hover:bg-orange-100 text-[11px] font-bold cursor-pointer"
+                                        title="Order Number কপি করুন"
                                       >
-                                        <span>🖨️</span>
-                                        <span>প্রিন্ট Shipping Label</span>
+                                        📋
                                       </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => { setOpenOrderDotsMenuId(null); printInvoiceWindow(o); }}
-                                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-sky-50 font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
-                                      >
-                                        <span>🖨️</span>
-                                        <span>প্রিন্ট Invoice</span>
-                                      </button>
-                                      <div className="border-t border-slate-100 my-1"></div>
-                                      <button
-                                        type="button"
-                                        onClick={() => { setOpenOrderDotsMenuId(null); setViewInvoiceOrder(o); }}
-                                        className="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-50 font-semibold text-slate-700 cursor-pointer"
-                                      >
-                                        👁️ অর্ডার বিবরণী দেখুন
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => { setOpenOrderDotsMenuId(null); dispatchCourier(o.id, "Pathao"); }}
-                                        className="w-full text-left px-3 py-1.5 rounded-xl hover:bg-pink-50 font-semibold text-pink-700 cursor-pointer"
-                                      >
-                                        🛵 Pathao কুরিয়ার বুকিং
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => { setOpenOrderDotsMenuId(null); dispatchCourier(o.id, "SteadFast"); }}
-                                        className="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-100 font-semibold text-slate-800 cursor-pointer"
-                                      >
-                                        🚚 SteadFast কুরিয়ার বুকিং
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => { setOpenOrderDotsMenuId(null); dispatchCourier(o.id, "Digital"); }}
-                                        className="w-full text-left px-3 py-1.5 rounded-xl hover:bg-sky-50 font-semibold text-sky-700 cursor-pointer"
-                                      >
-                                        ⚡ Digital ডেলিভারি
-                                      </button>
-                                      <div className="border-t border-slate-100 my-1"></div>
-                                      <div className="px-3 py-1">
-                                        <label className="text-[10px] font-bold text-slate-400 block mb-1">স্ট্যাটাস পরিবর্তন করুন:</label>
-                                        <select
-                                          value={o.status}
-                                          onChange={(e) => {
-                                            setOpenOrderDotsMenuId(null);
-                                            updateOrderStatus(o.id, e.target.value);
-                                          }}
-                                          className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-800 outline-none"
-                                        >
-                                          <option value="Pending">Pending (To Ship)</option>
-                                          <option value="Confirmed">Confirmed (To Ship)</option>
-                                          <option value="Processing">Processing</option>
-                                          <option value="To Ship">To Ship</option>
-                                          <option value="Shipped">Shipped (Shipping)</option>
-                                          <option value="Delivered">Delivered</option>
-                                          <option value="Failed Delivered">Failed Delivered</option>
-                                          <option value="Cancelled">Cancellation</option>
-                                        </select>
-                                      </div>
-                                      <button
-                                        type="button"
-                                        onClick={() => { setOpenOrderDotsMenuId(null); openReturnModalForOrder(o); }}
-                                        className="w-full text-left px-3 py-1.5 rounded-xl hover:bg-orange-50 font-semibold text-orange-700 cursor-pointer"
-                                      >
-                                        🔄 রিটার্ন ও এক্সচেঞ্জ
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => { setOpenOrderDotsMenuId(null); deleteOrder(o.id); }}
-                                        className="w-full text-left px-3 py-1.5 rounded-xl hover:bg-red-50 font-bold text-red-600 cursor-pointer"
-                                      >
-                                        🗑️ অর্ডার মুছুন
-                                      </button>
+                                      {o.trackingId && (
+                                        <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-mono font-bold">
+                                          Tracking: {o.trackingId}
+                                        </span>
+                                      )}
                                     </div>
-                                  )}
+                                    <p className="text-xs text-slate-600 font-semibold mt-1 truncate">
+                                      👤 {o.customer || o.customerName || "গ্রাহক"} · 📞 {o.phone || ""} · 📍 {o.district || "Dhaka"}{o.thana ? `, ${o.thana}` : ""}
+                                    </p>
+                                  </div>
+                                  <div className="text-right shrink-0">
+                                    <p className="font-mono font-black text-sm text-slate-900">৳{Number(o.total || 0).toLocaleString()}</p>
+                                    <button
+                                      type="button"
+                                      onClick={() => { setOpenOrderDotsMenuId(null); setOpenOrderStatusMenuId(o.id); }}
+                                      className={`mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer ${
+                                        currentStatus === "Delivered" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                                        ["Shipped", "Shipping"].includes(currentStatus) ? "bg-sky-50 text-sky-700 border-sky-200" :
+                                        ["Cancelled", "Cancellation", "Failed Delivered"].includes(currentStatus) ? "bg-red-50 text-red-700 border-red-200" :
+                                        ["Processing", "Confirmed", "To Ship"].includes(currentStatus) ? "bg-amber-50 text-amber-700 border-amber-200" :
+                                        "bg-pink-50 text-rose-700 border-rose-200"
+                                      }`}
+                                    >
+                                      {currentStatus} ▾
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Section #4: কুরিয়ার বুকিং */}
+                                <div className="space-y-2">
+                                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">কুরিয়ার বুকিং</p>
+                                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => dispatchCourier(o.id, "Pathao")}
+                                      className={`px-3 py-2.5 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer transition ${
+                                        deliveredByVal === "Pathao" && o.trackingId
+                                          ? "bg-pink-600 text-white border-pink-600 shadow-xs"
+                                          : "bg-pink-50 hover:bg-pink-100 text-pink-800 border-pink-200"
+                                      }`}
+                                    >
+                                      <span>🛵</span>
+                                      <span>Pathao কুরিয়ার বুকিং</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => dispatchCourier(o.id, "SteadFast")}
+                                      className={`px-3 py-2.5 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer transition ${
+                                        deliveredByVal === "SteadFast" && o.trackingId
+                                          ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                                          : "bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200"
+                                      }`}
+                                    >
+                                      <span>🚚</span>
+                                      <span>SteadFast কুরিয়ার বুকিং</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => dispatchCourier(o.id, "Digital")}
+                                      className={`px-3 py-2.5 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer transition ${
+                                        deliveredByVal === "Digital" && o.trackingId
+                                          ? "bg-sky-600 text-white border-sky-600 shadow-xs"
+                                          : "bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200"
+                                      }`}
+                                    >
+                                      <span>⚡</span>
+                                      <span>Digital ডেলিভারি</span>
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Section #5: Delivery Type & Info Pills + Quick Print */}
+                                <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                                    <span className={`px-3 py-1 rounded-lg font-extrabold border ${payClass}`}>
+                                      {payBadge}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const nextType = orderTypeVal === "Normal" ? "Custom" : "Normal";
+                                        updateOrderMetaField(o.id, { orderType: nextType }, `অর্ডার #${o.id} এর Order Type "${nextType}" করা হয়েছে!`);
+                                      }}
+                                      className="px-3 py-1 rounded-lg font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer transition"
+                                      title="ট্যাপ করে Normal / Custom পরিবর্তন করুন"
+                                    >
+                                      {orderTypeVal}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const nextDel = deliveryTypeVal === "Standard" ? "Express" : "Standard";
+                                        updateOrderMetaField(o.id, { deliveryType: nextDel }, `অর্ডার #${o.id} এর Delivery Type "${nextDel}" করা হয়েছে!`);
+                                      }}
+                                      className={`px-3 py-1 rounded-lg font-bold border cursor-pointer transition ${
+                                        deliveryTypeVal === "Express"
+                                          ? "bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300"
+                                          : "bg-teal-50 hover:bg-teal-100 text-teal-800 border-teal-200"
+                                      }`}
+                                      title="ট্যাপ করে Standard / Express পরিবর্তন করুন"
+                                    >
+                                      {deliveryTypeVal === "Express" ? "⚡ Express" : "Standard"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const partners = ["SteadFast", "Pathao", "Digital"];
+                                        const nextPartner = partners[(partners.indexOf(deliveredByVal) + 1) % partners.length];
+                                        updateOrderDeliveredBy(o.id, nextPartner);
+                                      }}
+                                      className="px-3 py-1 rounded-lg font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 cursor-pointer transition"
+                                      title="ট্যাপ করে ডেলিভারি পার্টনার পরিবর্তন করুন"
+                                    >
+                                      🚚 {deliveredByVal}
+                                    </button>
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setShippingLabelOrder(o)}
+                                      className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-800 border border-slate-200 text-[11px] font-bold cursor-pointer"
+                                    >
+                                      🖨️ Label
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => printInvoiceWindow(o)}
+                                      className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-800 border border-slate-200 text-[11px] font-bold cursor-pointer"
+                                    >
+                                      🖨️ Invoice
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setViewInvoiceOrder(o)}
+                                      className="w-8 h-8 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700 border border-slate-200 flex items-center justify-center text-xs cursor-pointer"
+                                      title="অর্ডার বিবরণী"
+                                    >
+                                      👁️
+                                    </button>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          );
-                        })
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        /* UNIFORM TABULAR ORDER LIST (Screenshot #1, #2, #3) */
+                        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                          <div
+                            className="w-full overflow-x-auto scroll-smooth"
+                            style={{ WebkitOverflowScrolling: "touch" }}
+                          >
+                            <table className="w-full min-w-[740px] border-collapse text-left">
+                              <thead>
+                                <tr style={{ backgroundColor: "#5e121c" }} className="text-white text-[11px] font-extrabold uppercase tracking-wider">
+                                  <th className="px-3.5 py-3 whitespace-nowrap">ORDER ID</th>
+                                  <th className="px-3 py-3 whitespace-nowrap">CUSTOMER</th>
+                                  <th className="px-3 py-3 whitespace-nowrap">PRODUCT</th>
+                                  <th className="px-3 py-3 whitespace-nowrap">DATE</th>
+                                  <th className="px-3 py-3 text-center whitespace-nowrap">STATUS</th>
+                                  <th className="px-3 py-3 text-right whitespace-nowrap">TOTAL</th>
+                                  <th className="px-3 py-3 text-right whitespace-nowrap w-[88px]"></th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100">
+                                {filteredOrders.map(o => {
+                                  const firstItem = (o.items && o.items[0]) || null;
+                                  const matchedCatalogProd = firstItem && !(firstItem.image || firstItem.imageUrl)
+                                    ? (products || []).find(p => p.id === firstItem.productId)
+                                    : null;
+                                  const productThumb = firstItem?.image || firstItem?.imageUrl || matchedCatalogProd?.images?.[0] || "";
+                                  const customerDisplay = o.customer || o.customerName || "গ্রাহক";
+                                  const customerInitial = String(customerDisplay).trim().charAt(0).toUpperCase() || "C";
+                                  const orderStatusVal = o.status || "Pending";
+
+                                  const tsMs = parseOrderTimestampMs(o);
+                                  let dateLabel = o.date || "আজ";
+                                  let timeLabel = "";
+                                  if (tsMs && !Number.isNaN(tsMs)) {
+                                    const dObj = new Date(tsMs);
+                                    dateLabel = dObj.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                                    if (o.createdAtMs || o.createdAt || String(o.date || "").includes(":")) {
+                                      timeLabel = dObj.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+                                    }
+                                  }
+
+                                  const statusBadgeClass =
+                                    orderStatusVal === "Delivered"
+                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                      : ["Processing", "Confirmed", "To Ship"].includes(orderStatusVal)
+                                        ? "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"
+                                        : ["Shipped", "Shipping"].includes(orderStatusVal)
+                                          ? "bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100"
+                                          : ["Cancelled", "Cancellation", "Failed Delivered"].includes(orderStatusVal)
+                                            ? "bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
+                                            : "bg-pink-50 text-rose-700 border-rose-200 hover:bg-pink-100";
+
+                                  return (
+                                    <tr key={o.id} className="hover:bg-slate-50/90 transition-colors">
+                                      {/* 1. ORDER ID */}
+                                      <td className="px-3.5 py-3 align-middle whitespace-nowrap">
+                                        <span className="font-mono font-bold text-xs text-slate-900">#{o.id}</span>
+                                      </td>
+
+                                      {/* 2. CUSTOMER */}
+                                      <td className="px-3 py-3 align-middle">
+                                        <div className="flex items-center gap-2 max-w-[140px]">
+                                          <div className="w-7 h-7 rounded-full bg-rose-50 border border-rose-200 text-[#7a1c2b] font-black text-[11px] flex items-center justify-center shrink-0">
+                                            {customerInitial}
+                                          </div>
+                                          <span className="text-xs font-semibold text-slate-800 truncate" title={customerDisplay}>
+                                            {customerDisplay}
+                                          </span>
+                                        </div>
+                                      </td>
+
+                                      {/* 3. PRODUCT */}
+                                      <td className="px-3 py-3 align-middle">
+                                        <div className="flex items-center gap-2.5 max-w-[185px]">
+                                          <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                                            {productThumb ? (
+                                              <img
+                                                src={productThumb}
+                                                alt={firstItem?.name || firstItem?.productName || "Product"}
+                                                className="w-full h-full object-cover"
+                                              />
+                                            ) : (
+                                              <span className="text-sm">🛍️</span>
+                                            )}
+                                          </div>
+                                          <div className="min-w-0">
+                                            <p
+                                              className="text-xs font-semibold text-slate-800 leading-snug line-clamp-2"
+                                              title={firstItem ? (firstItem.name || firstItem.productName || "প্রোডাক্ট") : "অর্ডার আইটেম"}
+                                            >
+                                              {firstItem ? (firstItem.name || firstItem.productName || "প্রোডাক্ট") : "অর্ডার আইটেম"}
+                                            </p>
+                                            {(o.items || []).length > 1 && (
+                                              <span className="text-[10px] font-bold text-sky-700">
+                                                +{(o.items || []).length - 1} টি আরো
+                                              </span>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </td>
+
+                                      {/* 4. DATE */}
+                                      <td className="px-3 py-3 align-middle whitespace-nowrap">
+                                        <div className="text-[11px] font-semibold text-slate-700 leading-tight">{dateLabel}</div>
+                                        {timeLabel && (
+                                          <div className="text-[10px] text-slate-400 font-medium mt-0.5">{timeLabel}</div>
+                                        )}
+                                      </td>
+
+                                      {/* 5. STATUS (#2 Interactive Pill Dropdown) */}
+                                      <td className="px-3 py-3 align-middle text-center whitespace-nowrap">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenOrderDotsMenuId(null);
+                                            setOpenOrderStatusMenuId(openOrderStatusMenuId === o.id ? null : o.id);
+                                          }}
+                                          className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition ${statusBadgeClass}`}
+                                          title="ট্যাপ করে অর্ডার স্ট্যাটাস পরিবর্তন করুন"
+                                        >
+                                          <span>{orderStatusVal}</span>
+                                        </button>
+                                      </td>
+
+                                      {/* 6. TOTAL */}
+                                      <td className="px-3 py-3 align-middle text-right whitespace-nowrap">
+                                        <span className="font-bold text-xs text-slate-900 tabular-nums">
+                                          ৳{Number(o.total || 0).toLocaleString()}
+                                        </span>
+                                      </td>
+
+                                      {/* 7. ACTIONS (#3 Eye View + Three Dots Menu) */}
+                                      <td className="px-3 py-3 align-middle text-right whitespace-nowrap">
+                                        <div className="inline-flex items-center justify-end gap-1.5">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setOpenOrderStatusMenuId(null);
+                                              setOpenOrderDotsMenuId(null);
+                                              setViewInvoiceOrder(o);
+                                            }}
+                                            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-xs cursor-pointer transition"
+                                            title="অর্ডার বিবরণী দেখুন"
+                                            aria-label={`View order ${o.id}`}
+                                          >
+                                            👁️
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setOpenOrderStatusMenuId(null);
+                                              setOpenOrderDotsMenuId(openOrderDotsMenuId === o.id ? null : o.id);
+                                            }}
+                                            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center justify-center font-black text-xs cursor-pointer transition"
+                                            title="প্রিন্ট ও অন্যান্য অপশন"
+                                            aria-label={`More actions for order ${o.id}`}
+                                          >
+                                            •••
+                                          </button>
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
                       )}
                     </div>
+
+                    {/* UNCLIPPED INLINE STATUS PICKER SHEET (#2) */}
+                    {openOrderStatusMenuId && (() => {
+                      const statusOrd = (orders || []).find(item => item.id === openOrderStatusMenuId);
+                      if (!statusOrd) return null;
+                      const currentSt = statusOrd.status || "Pending";
+                      const statusOptions = [
+                        { value: "Pending", label: "Pending", pillClass: "bg-pink-50 text-rose-700 border-rose-200" },
+                        { value: "Confirmed", label: "Confirmed", pillClass: "bg-amber-50 text-amber-800 border-amber-200" },
+                        { value: "Processing", label: "Processing", pillClass: "bg-amber-50 text-amber-700 border-amber-200" },
+                        { value: "To Ship", label: "To Ship", pillClass: "bg-orange-50 text-orange-700 border-orange-200" },
+                        { value: "Shipped", label: "Shipped", pillClass: "bg-sky-50 text-sky-700 border-sky-200" },
+                        { value: "Delivered", label: "Delivered", pillClass: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+                        { value: "Failed Delivered", label: "Failed Delivered", pillClass: "bg-red-50 text-red-700 border-red-200" },
+                        { value: "Cancelled", label: "Cancelled", pillClass: "bg-red-50 text-red-700 border-red-200" }
+                      ];
+                      return (
+                        <div
+                          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+                          onClick={() => setOpenOrderStatusMenuId(null)}
+                        >
+                          <div
+                            className="bg-white text-slate-900 rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-5 space-y-3.5 shadow-2xl animate-fadeIn"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                              <div>
+                                <p className="text-[11px] font-bold text-slate-400 uppercase">অর্ডার স্ট্যাটাস পরিবর্তন</p>
+                                <h4 className="font-black text-sm text-slate-900">
+                                  #{statusOrd.id} · {statusOrd.customer || statusOrd.customerName || "গ্রাহক"}
+                                </h4>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setOpenOrderStatusMenuId(null)}
+                                className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center cursor-pointer"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              {statusOptions.map(opt => (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenOrderStatusMenuId(null);
+                                    updateOrderStatus(statusOrd.id, opt.value);
+                                  }}
+                                  className={`px-3 py-2.5 rounded-xl border text-xs font-extrabold flex items-center justify-between cursor-pointer transition ${opt.pillClass} ${
+                                    currentSt === opt.value ? "ring-2 ring-sky-600 shadow-xs" : "opacity-90 hover:opacity-100"
+                                  }`}
+                                >
+                                  <span>{opt.label}</span>
+                                  {currentSt === opt.value && <span>✓</span>}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* UNCLIPPED THREE-DOTS ACTION SHEET (#3 / Screenshot #7) */}
+                    {openOrderDotsMenuId && (() => {
+                      const dotsOrd = (orders || []).find(item => item.id === openOrderDotsMenuId);
+                      if (!dotsOrd) return null;
+                      return (
+                        <div
+                          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+                          onClick={() => setOpenOrderDotsMenuId(null)}
+                        >
+                          <div
+                            className="bg-white text-slate-900 rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-4 sm:p-5 space-y-1.5 shadow-2xl animate-fadeIn text-xs sm:text-sm"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-1">
+                              <div>
+                                <p className="font-mono font-black text-sm text-slate-900">#{dotsOrd.id}</p>
+                                <p className="text-[11px] text-slate-500 font-semibold">
+                                  {dotsOrd.customer || dotsOrd.customerName || "গ্রাহক"} · ৳{Number(dotsOrd.total || 0).toLocaleString()}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setOpenOrderDotsMenuId(null)}
+                                className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center cursor-pointer"
+                              >
+                                ✕
+                              </button>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => { setOpenOrderDotsMenuId(null); setShippingLabelOrder(dotsOrd); }}
+                              className="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-sky-50 font-bold text-slate-800 flex items-center gap-2.5 cursor-pointer"
+                            >
+                              <span>🖨️</span>
+                              <span>প্রিন্ট Shipping Label</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { setOpenOrderDotsMenuId(null); printInvoiceWindow(dotsOrd); }}
+                              className="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-sky-50 font-bold text-slate-800 flex items-center gap-2.5 cursor-pointer"
+                            >
+                              <span>🖨️</span>
+                              <span>প্রিন্ট Invoice</span>
+                            </button>
+                            <div className="border-t border-slate-100 my-1"></div>
+                            <button
+                              type="button"
+                              onClick={() => { setOpenOrderDotsMenuId(null); setViewInvoiceOrder(dotsOrd); }}
+                              className="w-full text-left px-3.5 py-2 rounded-xl hover:bg-slate-50 font-semibold text-slate-700 flex items-center gap-2.5 cursor-pointer"
+                            >
+                              <span>👁️</span>
+                              <span>অর্ডার বিবরণী</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { setOpenOrderDotsMenuId(null); openReturnModalForOrder(dotsOrd); }}
+                              className="w-full text-left px-3.5 py-2 rounded-xl hover:bg-orange-50 font-semibold text-orange-700 flex items-center gap-2.5 cursor-pointer"
+                            >
+                              <span>🔄</span>
+                              <span>রিটার্ন ও এক্সচেঞ্জ</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { setOpenOrderDotsMenuId(null); deleteOrder(dotsOrd.id); }}
+                              className="w-full text-left px-3.5 py-2 rounded-xl hover:bg-red-50 font-bold text-red-600 flex items-center gap-2.5 cursor-pointer"
+                            >
+                              <span>🗑️</span>
+                              <span>অর্ডার মুছুন</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* 5. FILTER MODAL (Screenshot 2: Order Type, Delivery Type, Delivered By) */}
                     {orderShowFilterModal && (
@@ -43382,9 +43606,9 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 <div className="flex justify-between items-start mb-5 pb-3 border-b border-[#E5E7EB]">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xl">📋</span>
+                      <span className="text-xl">👁️</span>
                       <h3 className="font-extrabold text-lg sm:text-xl text-[#111827]">
-                        অর্ডার কনফার্মেশন ও বিবরণী
+                        অর্ডার বিবরণী
                       </h3>
                       <span className="font-mono font-bold text-xs bg-[#FDF2F2] text-[#8D0D1D] px-3 py-1 rounded-full border border-[#F2CFD3]">
                         #{viewInvoiceOrder.id}
@@ -43421,7 +43645,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         className="bg-[#25D366] hover:bg-[#20bd5a] text-white px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-xs transition flex items-center gap-2 active:scale-95 cursor-pointer"
                         title="গ্রাহকের নম্বরে প্রি-ফিল্ড মেসেজ পাঠান"
                       >
-                        <span className="text-base">💬</span>
+                        <svg viewBox="0 0 32 32" fill="currentColor" className="w-4 h-4" aria-hidden="true"><path d="M19.11 17.205c-.372 0-1.088 1.39-1.518 1.39a.63.63 0 0 1-.315-.1c-.802-.402-1.504-.817-2.163-1.447-.545-.516-1.146-1.29-1.46-1.963a.426.426 0 0 1-.073-.215c0-.33.99-.945.99-1.49 0-.143-.73-2.09-.832-2.335-.143-.372-.214-.487-.6-.487-.187 0-.36-.043-.53-.043-.302 0-.53.115-.746.315-.688.645-1.032 1.318-1.06 2.264v.114c-.015.99.472 1.977 1.017 2.78 1.23 1.82 2.506 3.41 4.554 4.34.616.287 2.035.888 2.722.888.817 0 2.15-.515 2.478-1.318.13-.33.244-.73.244-1.088 0-.058 0-.144-.03-.215-.1-.172-2.434-1.39-2.678-1.39zm-2.908 7.593c-1.747 0-3.48-.53-4.942-1.49L7.793 24.41l1.132-3.337a8.955 8.955 0 0 1-1.72-5.272c0-4.955 4.04-8.995 8.997-8.995S25.2 10.845 25.2 15.8c0 4.958-4.04 8.998-8.998 8.998zm0-19.798c-5.96 0-10.8 4.842-10.8 10.8 0 1.964.53 3.898 1.546 5.574L5 27.176l5.974-1.92a10.807 10.807 0 0 0 16.03-9.455c0-5.958-4.842-10.8-10.802-10.8z"/></svg>
                         <span>Share to WhatsApp</span>
                       </button>
                       <button
@@ -43615,6 +43839,52 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     </pre>
                   </div>
 
+                  {/* Contact Customer Bar (Screenshot #6: Call + WhatsApp Logo Icon + SIM SMS) */}
+                  <div className="bg-[#F8F9FA] p-3.5 rounded-2xl border border-[#E5E7EB] flex flex-wrap items-center gap-2">
+                    <span className="px-3.5 py-2 rounded-full bg-white text-slate-900 text-xs font-extrabold border border-slate-200 shadow-2xs">
+                      Contact Customer
+                    </span>
+                    <a
+                      href={`tel:${viewInvoiceOrder.phone || viewInvoiceOrder.customerPhone || ""}`}
+                      className="w-10 h-10 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center text-base font-bold transition"
+                      title="কাস্টমারকে কল করুন"
+                      aria-label="Call Customer"
+                    >
+                      📞
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => shareOrderToWhatsApp(viewInvoiceOrder)}
+                      className="w-10 h-10 rounded-full bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#128C7E] border border-[#25D366]/50 flex items-center justify-center cursor-pointer transition"
+                      title="হোয়াটসঅ্যাপে মেসেজ পাঠান"
+                      aria-label="WhatsApp Customer"
+                    >
+                      <svg viewBox="0 0 32 32" fill="currentColor" className="w-5 h-5 text-[#25D366]" aria-hidden="true"><path d="M19.11 17.205c-.372 0-1.088 1.39-1.518 1.39a.63.63 0 0 1-.315-.1c-.802-.402-1.504-.817-2.163-1.447-.545-.516-1.146-1.29-1.46-1.963a.426.426 0 0 1-.073-.215c0-.33.99-.945.99-1.49 0-.143-.73-2.09-.832-2.335-.143-.372-.214-.487-.6-.487-.187 0-.36-.043-.53-.043-.302 0-.53.115-.746.315-.688.645-1.032 1.318-1.06 2.264v.114c-.015.99.472 1.977 1.017 2.78 1.23 1.82 2.506 3.41 4.554 4.34.616.287 2.035.888 2.722.888.817 0 2.15-.515 2.478-1.318.13-.33.244-.73.244-1.088 0-.058 0-.144-.03-.215-.1-.172-2.434-1.39-2.678-1.39zm-2.908 7.593c-1.747 0-3.48-.53-4.942-1.49L7.793 24.41l1.132-3.337a8.955 8.955 0 0 1-1.72-5.272c0-4.955 4.04-8.995 8.997-8.995S25.2 10.845 25.2 15.8c0 4.958-4.04 8.998-8.998 8.998zm0-19.798c-5.96 0-10.8 4.842-10.8 10.8 0 1.964.53 3.898 1.546 5.574L5 27.176l5.974-1.92a10.807 10.807 0 0 0 16.03-9.455c0-5.958-4.842-10.8-10.802-10.8z"/></svg>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const phoneVal = viewInvoiceOrder.phone || viewInvoiceOrder.customerPhone || "";
+                        if (config?.smsGatewayDeviceEnabled) {
+                          enqueueSmsToCloud({
+                            phone: phoneVal,
+                            customerName: viewInvoiceOrder.customer || viewInvoiceOrder.customerName || "",
+                            message: buildOrderSmsText(viewInvoiceOrder),
+                            orderId: viewInvoiceOrder.id,
+                            type: "order_alert"
+                          });
+                        } else {
+                          openPlaySafeSmsIntent(phoneVal, buildOrderSmsText(viewInvoiceOrder));
+                        }
+                      }}
+                      className="px-3.5 h-10 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 flex items-center gap-1.5 text-xs font-extrabold cursor-pointer transition"
+                      title="মোবাইল সিম থেকে SMS পাঠান"
+                    >
+                      <span>📲</span>
+                      <span>SIM SMS</span>
+                    </button>
+                  </div>
+
                   {/* Modal Bottom Actions */}
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E5E7EB]">
                     <button
@@ -43668,7 +43938,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         onClick={() => shareOrderToWhatsApp(viewInvoiceOrder)}
                         className="bg-[#25D366] hover:bg-[#20bd5a] text-white px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer"
                       >
-                        <span>💬</span>
+                        <svg viewBox="0 0 32 32" fill="currentColor" className="w-4 h-4" aria-hidden="true"><path d="M19.11 17.205c-.372 0-1.088 1.39-1.518 1.39a.63.63 0 0 1-.315-.1c-.802-.402-1.504-.817-2.163-1.447-.545-.516-1.146-1.29-1.46-1.963a.426.426 0 0 1-.073-.215c0-.33.99-.945.99-1.49 0-.143-.73-2.09-.832-2.335-.143-.372-.214-.487-.6-.487-.187 0-.36-.043-.53-.043-.302 0-.53.115-.746.315-.688.645-1.032 1.318-1.06 2.264v.114c-.015.99.472 1.977 1.017 2.78 1.23 1.82 2.506 3.41 4.554 4.34.616.287 2.035.888 2.722.888.817 0 2.15-.515 2.478-1.318.13-.33.244-.73.244-1.088 0-.058 0-.144-.03-.215-.1-.172-2.434-1.39-2.678-1.39zm-2.908 7.593c-1.747 0-3.48-.53-4.942-1.49L7.793 24.41l1.132-3.337a8.955 8.955 0 0 1-1.72-5.272c0-4.955 4.04-8.995 8.997-8.995S25.2 10.845 25.2 15.8c0 4.958-4.04 8.998-8.998 8.998zm0-19.798c-5.96 0-10.8 4.842-10.8 10.8 0 1.964.53 3.898 1.546 5.574L5 27.176l5.974-1.92a10.807 10.807 0 0 0 16.03-9.455c0-5.958-4.842-10.8-10.802-10.8z"/></svg>
                         <span>Share to WhatsApp</span>
                       </button>
                       <button
