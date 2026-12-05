@@ -2963,6 +2963,51 @@
           hiddenOverviewBlocks: [],
           customBlocks: [],
           customButtons: []
+        },
+        voucherPage: {
+          modalTitle: "Voucher Center",
+          brandBadgeText: "সাজগোজ",
+          modalSubtitle: "ভাউচার কালেক্ট করুন ও চেকআউটে স্বয়ংক্রিয় ছাড় পান",
+          tabAllLabel: "All Vouchers",
+          tabMaxLabel: "Voucher Max",
+          tabShippingLabel: "Free Shipping Voucher",
+          tabCategoryLabel: "Category Voucher",
+          maxSectionTitle: "শীর্ষ মেগা সেভার্স (Voucher Max)",
+          maxSectionSub: "বড় অর্ডারে সর্বোচ্চ সাশ্রয়",
+          megaSectionTitle: "সাজগোজ Mega Voucher",
+          megaSectionSub: "Platform Wide Sajgoj Vouchers",
+          shippingSectionTitle: "Free shipping vouchers",
+          shippingSectionSub: "ফ্রি ও ছাড়যুক্ত ডেলিভারি ভাউচার",
+          collectBtnLabel: "Collect",
+          collectedBtnLabel: "Collected ✓",
+          collectAllLabel: "Collect all",
+          collectedAllLabel: "✓ Collected all",
+          shopCtaLabel: "🛍️ স্টোরে পণ্য ব্রাউজ করুন",
+          showFilterTabs: true,
+          showMaxSection: true,
+          showMegaSection: true,
+          showShippingSection: true,
+          showTcLink: true,
+          showTargetBadge: true,
+          showCouponCodeBadge: true,
+          modalBg: "#fef8f4",
+          modalBorderColor: "#fecdd3",
+          headerBg: "#ffffff",
+          headerTitleColor: "#111827",
+          headerSubColor: "#b8956a",
+          brandBadgeBg: "#7a1c2b",
+          brandBadgeTextColor: "#ffffff",
+          sectionCardBg: "#ffffff",
+          accentColor: "#e53935",
+          shippingAccentColor: "#00897b",
+          collectBtnBg: "#e53935",
+          collectBtnText: "#ffffff",
+          shopCtaBg: "#7a1c2b",
+          shopCtaText: "#ffffff",
+          cardRadiusPx: 16,
+          modalRadiusPx: 24,
+          couponTargetsById: {},
+          customVouchers: null
         }
       },
       footer: {
@@ -3329,6 +3374,19 @@
           customButtons: Array.isArray(rPg.profilePage?.customButtons)
             ? rPg.profilePage.customButtons
             : (Array.isArray(bPg.profilePage?.customButtons) ? bPg.profilePage.customButtons : defPg.profilePage.customButtons)
+        },
+        voucherPage: {
+          ...defPg.voucherPage,
+          ...(bPg.voucherPage || {}),
+          ...(rPg.voucherPage || {}),
+          couponTargetsById: {
+            ...(defPg.voucherPage?.couponTargetsById || {}),
+            ...(bPg.voucherPage?.couponTargetsById || {}),
+            ...(rPg.voucherPage?.couponTargetsById || {})
+          },
+          customVouchers: Array.isArray(rPg.voucherPage?.customVouchers)
+            ? rPg.voucherPage.customVouchers
+            : (Array.isArray(bPg.voucherPage?.customVouchers) ? bPg.voucherPage.customVouchers : null)
         }
       };
       })();
@@ -7384,7 +7442,10 @@
         return Object.values(map);
       }, [returns, products]);
       const [coupons, setCoupons] = useState(() => getStored("coupons", initialCoupons));
-      const [vouchers, setVouchers] = useState(() => getStored("vouchers", initialVouchers));
+      const [vouchers, setVouchers] = useState(() => {
+        const cfgV = getStored("config", initialStoreConfig)?.pageConfig?.voucherPage?.customVouchers;
+        return Array.isArray(cfgV) ? cfgV : getStored("vouchers", initialVouchers);
+      });
       const [collectedVouchers, setCollectedVouchers] = useState(() => getStored("collected_vouchers", []));
       const [isVoucherCenterOpen, setIsVoucherCenterOpen] = useState(false);
       const [voucherCenterTab, setVoucherCenterTab] = useState("all");
@@ -7394,6 +7455,28 @@
       const [appliedVoucher, setAppliedVoucher] = useState(null);
       const [appliedShippingVoucher, setAppliedShippingVoucher] = useState(null);
       const [selectedVoucherForTc, setSelectedVoucherForTc] = useState(null);
+      const [couponSubTab, setCouponSubTab] = useState("coupons"); // "coupons" | "voucher_page"
+      const [editingCouponId, setEditingCouponId] = useState(null);
+      const [couponProductSearch, setCouponProductSearch] = useState("");
+      const [voucherForm, setVoucherForm] = useState({
+        id: "",
+        code: "",
+        title: "",
+        banglaTitle: "",
+        discountType: "percent",
+        discountValue: 10,
+        maxDiscount: 300,
+        minSpend: 500,
+        section: "mega",
+        targetType: "spend",
+        targetCategories: [],
+        targetProductIds: [],
+        tag: "Voucher Max",
+        validity: "01/01/2026 - 31/12/2026",
+        badge: "",
+        active: true
+      });
+      const [voucherProductSearch, setVoucherProductSearch] = useState("");
       const [banners, setBanners] = useState(() => getStored("banners", initialBanners));
       const [homeSections, setHomeSections] = useState(() => {
         const saved = getStored("home_sections", initialHomeSections);
@@ -7958,6 +8041,8 @@
         if (p.subCategory && !rawAttrs.__subCategory) rawAttrs.__subCategory = String(p.subCategory).slice(0, 80);
         if (p.parentCategory && !rawAttrs.__parentCategory) rawAttrs.__parentCategory = String(p.parentCategory).slice(0, 80);
         if (p.childCategory && !rawAttrs.__childCategory) rawAttrs.__childCategory = String(p.childCategory).slice(0, 80);
+        if (p.freeDelivery) rawAttrs.__freeDelivery = true;
+        else delete rawAttrs.__freeDelivery;
         const cleanAttrs = {};
         Object.keys(rawAttrs).slice(0, 30).forEach(k => {
           const ck = String(k || "").trim();
@@ -8490,9 +8575,15 @@
               const subCategory = d.subCategory || rawAttrs.__subCategory || prevLocal?.subCategory || "";
               const parentCategory = d.parentCategory || rawAttrs.__parentCategory || prevLocal?.parentCategory || "";
               const childCategory = d.childCategory || rawAttrs.__childCategory || prevLocal?.childCategory || "";
+              const freeDelivery = Boolean(
+                d.freeDelivery !== undefined
+                  ? d.freeDelivery
+                  : (rawAttrs.__freeDelivery === true || rawAttrs.__freeDelivery === "true")
+              );
               delete rawAttrs.__subCategory;
               delete rawAttrs.__parentCategory;
               delete rawAttrs.__childCategory;
+              delete rawAttrs.__freeDelivery;
 
               const remoteImgs = Array.isArray(d.images) && d.images.length > 0
                 ? d.images.filter(Boolean)
@@ -8508,6 +8599,7 @@
                 subCategory,
                 parentCategory,
                 childCategory,
+                freeDelivery,
                 attributes: rawAttrs,
                 images: finalImgs,
                 variantImages: mergedVarImgs,
@@ -8752,6 +8844,10 @@
 
             setConfig(nextMerged, { fromRemote: true });
             setStored("config", nextMerged);
+            if (Array.isArray(nextMerged?.pageConfig?.voucherPage?.customVouchers)) {
+              setVouchers(nextMerged.pageConfig.voucherPage.customVouchers);
+              setStored("vouchers", nextMerged.pageConfig.voucherPage.customVouchers);
+            }
 
             if (isStoreDirty && isFirebaseVerifiedAdmin()) {
               syncDocToCloud("config", "store", nextMerged);
@@ -20718,6 +20814,17 @@
             customButtons: Array.isArray(curPg.profilePage?.customButtons)
               ? curPg.profilePage.customButtons
               : defPg.profilePage.customButtons
+          },
+          voucherPage: {
+            ...defPg.voucherPage,
+            ...(curPg.voucherPage || {}),
+            couponTargetsById: {
+              ...(defPg.voucherPage?.couponTargetsById || {}),
+              ...(curPg.voucherPage?.couponTargetsById || {})
+            },
+            customVouchers: Array.isArray(curPg.voucherPage?.customVouchers)
+              ? curPg.voucherPage.customVouchers
+              : null
           }
         };
       };
@@ -20990,6 +21097,288 @@
               >
                 💾 পেজ কনটেন্ট সেভ ও সিঙ্ক করুন
               </button>
+            </div>
+          </div>
+        );
+      };
+
+      const saveVoucherPageCloud = async (patch) => {
+        const defPg = initialStoreConfig.pageConfig;
+        const curCfg = configRef.current || config || initialStoreConfig;
+        const prevPg = curCfg.pageConfig || {};
+        const nextVoucherPage = {
+          ...(defPg.voucherPage || {}),
+          ...(prevPg.voucherPage || {}),
+          ...(patch || {})
+        };
+        const nextCfg = {
+          ...curCfg,
+          configUpdatedAt: Date.now(),
+          pageConfig: {
+            ...defPg,
+            ...prevPg,
+            voucherPage: nextVoucherPage
+          }
+        };
+        configRef.current = nextCfg;
+        setConfig(nextCfg);
+        setStored("config", nextCfg);
+        return syncDocToCloud("config", "store", nextCfg);
+      };
+
+      const getCouponTargetRule = (cp) => {
+        const map = config?.pageConfig?.voucherPage?.couponTargetsById || {};
+        const mapped = (cp?.id && map[cp.id]) ? map[cp.id] : {};
+        const targetType = cp?.targetType || mapped.targetType || "min_amount";
+        const targetCategories = Array.isArray(cp?.targetCategories)
+          ? cp.targetCategories
+          : (Array.isArray(mapped.targetCategories)
+            ? mapped.targetCategories
+            : (cp?.category && cp.category !== "All" ? [cp.category] : []));
+        const targetProductIds = Array.isArray(cp?.targetProductIds)
+          ? cp.targetProductIds.map(String)
+          : (Array.isArray(mapped.targetProductIds)
+            ? mapped.targetProductIds.map(String)
+            : (cp?.targetProductId ? [String(cp.targetProductId)] : []));
+        return {
+          targetType,
+          targetCategories,
+          targetProductIds,
+          isFreeShipping: Boolean(cp?.isFreeShipping ?? mapped.isFreeShipping ?? (cp?.discountType === "shipping")),
+          note: cp?.note || mapped.note || ""
+        };
+      };
+
+      const getRuleEligibleCart = (cartList, rule) => {
+        const paidItems = (Array.isArray(cartList) ? cartList : []).filter(it => !it.isFreeGift);
+        const paidSubtotal = paidItems.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
+        const tType = rule?.targetType || "min_amount";
+        if (tType === "category") {
+          const cats = (rule.targetCategories || []).map(c => String(c || "").trim().toLowerCase()).filter(Boolean);
+          if (cats.length === 0) return { eligibleItems: paidItems, eligibleSubtotal: paidSubtotal, paidSubtotal };
+          const matched = paidItems.filter(it => {
+            const prod = (productsRef.current || []).find(p => String(p.id) === String(it.productId || it.id)) || it;
+            const itemCats = [prod.category, prod.subCategory, prod.parentCategory, prod.childCategory]
+              .filter(Boolean)
+              .map(x => String(x).trim().toLowerCase());
+            return itemCats.some(ic => cats.includes(ic));
+          });
+          return {
+            eligibleItems: matched,
+            eligibleSubtotal: matched.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.qty) || 1), 0),
+            paidSubtotal
+          };
+        }
+        if (tType === "product") {
+          const ids = (rule.targetProductIds || []).map(String).filter(Boolean);
+          if (ids.length === 0) return { eligibleItems: [], eligibleSubtotal: 0, paidSubtotal };
+          const matched = paidItems.filter(it => ids.includes(String(it.id)) || (it.productId && ids.includes(String(it.productId))));
+          return {
+            eligibleItems: matched,
+            eligibleSubtotal: matched.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.qty) || 1), 0),
+            paidSubtotal
+          };
+        }
+        return { eligibleItems: paidItems, eligibleSubtotal: paidSubtotal, paidSubtotal };
+      };
+
+      const formatTargetScopeBadge = (rule) => {
+        const tType = rule?.targetType || "min_amount";
+        if (tType === "category") {
+          const cats = rule?.targetCategories || [];
+          return cats.length > 0
+            ? `🏷️ ক্যাটাগরি (${cats.slice(0, 2).join(", ")}${cats.length > 2 ? ` +${cats.length - 2}` : ""})`
+            : "🏷️ নির্দিষ্ট ক্যাটাগরি";
+        }
+        if (tType === "product") {
+          const ids = rule?.targetProductIds || [];
+          if (ids.length === 1) {
+            const p = products.find(pr => String(pr.id) === String(ids[0]));
+            return `👗 পণ্য: ${p?.name ? p.name.slice(0, 22) + (p.name.length > 22 ? "..." : "") : ids[0]}`;
+          }
+          return `👗 নির্দিষ্ট ${ids.length}টি পণ্য`;
+        }
+        return "💰 নির্দিষ্ট অ্যামাউন্ট / সব পণ্য";
+      };
+
+      const renderVoucherPageCustomizationStudio = () => {
+        const pg = getResolvedPageConfig();
+        const vp = pg.voucherPage || initialStoreConfig.pageConfig.voucherPage;
+        const hp = pg.homePage || initialStoreConfig.pageConfig.homePage;
+        const updateVp = (patch) => updatePageConfigSection("voucherPage", patch);
+        const updateHp = (patch) => updatePageConfigSection("homePage", patch);
+
+        return (
+          <div className="bg-[#fffaf5] text-[#000000] rounded-3xl border-2 border-[#dc2626] p-4 sm:p-6 space-y-5 shadow-md animate-fadeIn">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#dc2626]/25">
+              <div>
+                <h3 className="text-base sm:text-lg font-black text-[#000000] flex items-center gap-2">
+                  <span>🎨</span>
+                  <span>ভাউচার পেজ সম্পূর্ণ কাস্টমাইজেশন (Voucher Page Studio)</span>
+                </h3>
+                <p className="text-xs font-semibold text-[#64748B] mt-0.5">
+                  Voucher Center মডাল এবং হোমপেজ ভাউচার স্ট্রিপের টাইটেল, ট্যাব, সেকশন, বাটন, কালার ও দৃশ্যমানতা এখান থেকে নিয়ন্ত্রণ করুন
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVoucherCenterTab("all");
+                    setIsVoucherCenterOpen(true);
+                  }}
+                  className="px-3.5 py-2 rounded-full text-xs font-bold bg-[#fff3e4] border border-[#dc2626] text-[#000000] hover:bg-[#dc2626] hover:text-white transition cursor-pointer"
+                >
+                  👁️ লাইভ প্রিভিউ দেখুন
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const defVp = initialStoreConfig.pageConfig.voucherPage;
+                    const preserveData = {
+                      couponTargetsById: vp.couponTargetsById || {},
+                      customVouchers: vp.customVouchers ?? null
+                    };
+                    await saveVoucherPageCloud({ ...defVp, ...preserveData });
+                    notify("ভাউচার পেজ ডিজাইন ডিফল্ট অবস্থায় রিসেট ও সিঙ্ক হয়েছে! ↺");
+                  }}
+                  className="px-3.5 py-2 rounded-full text-xs font-bold bg-white border border-slate-300 text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                >
+                  ↺ ডিজাইন রিসেট
+                </button>
+                <button
+                  type="button"
+                  data-hub-btn="primary"
+                  onClick={async () => {
+                    const curCfg = configRef.current || config;
+                    setStored("config", curCfg);
+                    await syncDocToCloud("config", "store", curCfg);
+                    notify("ভাউচার পেজ কাস্টমাইজেশন সফলভাবে সেভ ও ক্লাউডে সিঙ্ক হয়েছে! ✅");
+                  }}
+                  className="px-4 py-2 rounded-full text-xs font-black bg-gradient-to-r from-[#dc2626] to-[#991b1b] text-white shadow cursor-pointer hover:brightness-110"
+                >
+                  💾 সেভ ও ক্লাউডে সিঙ্ক করুন
+                </button>
+              </div>
+            </div>
+
+            {/* 1. Visibility & Feature Toggles */}
+            <div className="space-y-2.5">
+              <h4 className="text-xs font-black uppercase tracking-wider text-[#991b1b]">১. সেকশন ও এলিমেন্ট চালু/বন্ধ (Visibility Controls)</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {[
+                  { key: "showVoucherStripOnHome", label: "হোমপেজ ভাউচার স্ট্রিপ", checked: hp.showVoucherStrip !== false, onToggle: (v) => updateHp({ showVoucherStrip: v }) },
+                  { key: "showFilterTabs", label: "উপরের ফিল্টার ট্যাবসমূহ", checked: vp.showFilterTabs !== false, onToggle: (v) => updateVp({ showFilterTabs: v }) },
+                  { key: "showMaxSection", label: "Voucher Max (মেগা সেভার্স)", checked: vp.showMaxSection !== false, onToggle: (v) => updateVp({ showMaxSection: v }) },
+                  { key: "showMegaSection", label: "সাজগোজ Mega Voucher ব্লক", checked: vp.showMegaSection !== false, onToggle: (v) => updateVp({ showMegaSection: v }) },
+                  { key: "showShippingSection", label: "Free Shipping Voucher ব্লক", checked: vp.showShippingSection !== false, onToggle: (v) => updateVp({ showShippingSection: v }) },
+                  { key: "showTargetBadge", label: "ক্যাটাগরি/প্রোডাক্ট টার্গেট ব্যাজ", checked: vp.showTargetBadge !== false, onToggle: (v) => updateVp({ showTargetBadge: v }) },
+                  { key: "showCouponCodeBadge", label: "ভাউচারে কুপন কোড ব্যাজ", checked: vp.showCouponCodeBadge !== false, onToggle: (v) => updateVp({ showCouponCodeBadge: v }) },
+                  { key: "showTcLink", label: "শর্তাবলী (T&C) বাটন", checked: vp.showTcLink !== false, onToggle: (v) => updateVp({ showTcLink: v }) }
+                ].map(item => (
+                  <label key={item.key} className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-white border border-[#dc2626]/30 cursor-pointer hover:border-[#dc2626] transition">
+                    <span className="text-xs font-bold text-[#111827]">{item.label}</span>
+                    <input
+                      type="checkbox"
+                      checked={item.checked}
+                      onChange={(e) => item.onToggle(e.target.checked)}
+                      className="w-4 h-4 accent-[#dc2626]"
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* 2. Editable Titles, Subtitles, Tabs & Buttons */}
+            <div className="space-y-2.5">
+              <h4 className="text-xs font-black uppercase tracking-wider text-[#991b1b]">২. হেডার, সেকশন টাইটেল ও বাটন টেক্সট (Labels & Copy)</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {[
+                  { key: "modalTitle", label: "মূল হেডার টাইটেল", placeholder: "Voucher Center" },
+                  { key: "brandBadgeText", label: "ব্র্যান্ড ব্যাজ টেক্সট", placeholder: "সাজগোজ" },
+                  { key: "modalSubtitle", label: "হেডার সাব-টাইটেল", placeholder: "ভাউচার কালেক্ট করুন ও স্বয়ংক্রিয় ছাড় পান" },
+                  { key: "tabAllLabel", label: "ট্যাব ১ (সব ভাউচার)", placeholder: "All Vouchers" },
+                  { key: "tabMaxLabel", label: "ট্যাব ২ (Voucher Max)", placeholder: "Voucher Max" },
+                  { key: "tabShippingLabel", label: "ট্যাব ৩ (ফ্রি শিপিং)", placeholder: "Free Shipping Voucher" },
+                  { key: "tabCategoryLabel", label: "ট্যাব ৪ (ক্যাটাগরি/প্রোডাক্ট)", placeholder: "Category Voucher" },
+                  { key: "maxSectionTitle", label: "Max সেকশন শিরোনাম", placeholder: "শীর্ষ মেগা সেভার্স (Voucher Max)" },
+                  { key: "maxSectionSub", label: "Max সেকশন উপ-শিরোনাম", placeholder: "বড় অর্ডারে সর্বোচ্চ সাশ্রয়" },
+                  { key: "megaSectionTitle", label: "Mega সেকশন শিরোনাম", placeholder: "সাজগোজ Mega Voucher" },
+                  { key: "megaSectionSub", label: "Mega সেকশন উপ-শিরোনাম", placeholder: "Platform Wide Sajgoj Vouchers" },
+                  { key: "shippingSectionTitle", label: "Shipping সেকশন শিরোনাম", placeholder: "Free shipping vouchers" },
+                  { key: "shippingSectionSub", label: "Shipping সেকশন উপ-শিরোনাম", placeholder: "ফ্রি ও ছাড়যুক্ত ডেলিভারি ভাউচার" },
+                  { key: "collectBtnLabel", label: "Collect বাটন টেক্সট", placeholder: "Collect" },
+                  { key: "collectedBtnLabel", label: "Collected বাটন টেক্সট", placeholder: "Collected ✓" },
+                  { key: "collectAllLabel", label: "Collect All বাটন", placeholder: "Collect all" },
+                  { key: "collectedAllLabel", label: "Collected All বাটন", placeholder: "✓ Collected all" },
+                  { key: "shopCtaLabel", label: "নিচের শপিং CTA বাটন", placeholder: "🛍️ স্টোরে পণ্য ব্রাউজ করুন" }
+                ].map(f => (
+                  <div key={f.key} className="bg-white p-3 rounded-2xl border border-[#dc2626]/25 space-y-1">
+                    <label className="text-[11px] font-bold text-[#111827] block">{f.label}</label>
+                    <input
+                      type="text"
+                      value={vp[f.key] ?? ""}
+                      placeholder={f.placeholder}
+                      onChange={(e) => updateVp({ [f.key]: e.target.value })}
+                      className="w-full bg-[#fffaf5] border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#111827] outline-none focus:border-[#dc2626]"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 3. Home Voucher Strip Quick Labels */}
+            <div className="space-y-2.5">
+              <h4 className="text-xs font-black uppercase tracking-wider text-[#991b1b]">৩. হোমপেজ ভাউচার স্ট্রিপ টেক্সট (Home Voucher Banner)</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {[
+                  { key: "voucher1Amount", label: "বাম স্লট এমাউন্ট", placeholder: "৳২,২৫০" },
+                  { key: "voucher1Sub", label: "বাম স্লট সাব-টেক্সট", placeholder: "Voucher Max" },
+                  { key: "voucher2Amount", label: "মাঝের স্লট এমাউন্ট", placeholder: "৳৪৫" },
+                  { key: "voucher2Sub", label: "মাঝের স্লট সাব-টেক্সট", placeholder: "Free shipping" },
+                  { key: "voucherCollectLabel", label: "ডানদিকের বাটন টেক্সট", placeholder: "Collect All" }
+                ].map(f => (
+                  <div key={f.key} className="bg-white p-3 rounded-2xl border border-[#dc2626]/25 space-y-1">
+                    <label className="text-[11px] font-bold text-[#111827] block">{f.label}</label>
+                    <input
+                      type="text"
+                      value={hp[f.key] ?? ""}
+                      placeholder={f.placeholder}
+                      onChange={(e) => updateHp({ [f.key]: e.target.value })}
+                      className="w-full bg-[#fffaf5] border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#111827] outline-none focus:border-[#dc2626]"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 4. Colors & Shape Controls */}
+            <div className="space-y-2.5">
+              <h4 className="text-xs font-black uppercase tracking-wider text-[#991b1b]">৪. কালার থিম ও কার্ড রাউন্ড (Colors & Styling)</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {renderDevColorField("মডাল ব্যাকগ্রাউন্ড", vp.modalBg || "#fef8f4", (v) => updateVp({ modalBg: v }))}
+                {renderDevColorField("মডাল বর্ডার কালার", vp.modalBorderColor || "#fecdd3", (v) => updateVp({ modalBorderColor: v }))}
+                {renderDevColorField("হেডার ব্যাকগ্রাউন্ড", vp.headerBg || "#ffffff", (v) => updateVp({ headerBg: v }))}
+                {renderDevColorField("হেডার টাইটেল কালার", vp.headerTitleColor || "#111827", (v) => updateVp({ headerTitleColor: v }))}
+                {renderDevColorField("ব্র্যান্ড ব্যাজ কালার", vp.brandBadgeBg || "#7a1c2b", (v) => updateVp({ brandBadgeBg: v }))}
+                {renderDevColorField("সেকশন কার্ড ব্যাকগ্রাউন্ড", vp.sectionCardBg || "#ffffff", (v) => updateVp({ sectionCardBg: v }))}
+                {renderDevColorField("Mega / Max থিম কালার", vp.accentColor || "#e53935", (v) => updateVp({ accentColor: v }))}
+                {renderDevColorField("Free Shipping কালার", vp.shippingAccentColor || "#00897b", (v) => updateVp({ shippingAccentColor: v }))}
+                {renderDevColorField("Collect বাটন কালার", vp.collectBtnBg || "#e53935", (v) => updateVp({ collectBtnBg: v }))}
+                {renderDevColorField("Collect বাটন টেক্সট", vp.collectBtnText || "#ffffff", (v) => updateVp({ collectBtnText: v }))}
+                {renderDevColorField("নিচের CTA বাটন কালার", vp.shopCtaBg || "#7a1c2b", (v) => updateVp({ shopCtaBg: v }))}
+                {renderDevColorField("নিচের CTA টেক্সট কালার", vp.shopCtaText || "#ffffff", (v) => updateVp({ shopCtaText: v }))}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="bg-white p-3 rounded-2xl border border-[#dc2626]/25 space-y-1">
+                  <label className="text-xs font-bold text-[#111827]">টিকেট কার্ড রাউন্ড ({vp.cardRadiusPx ?? 16}px)</label>
+                  <input type="range" min="8" max="28" value={vp.cardRadiusPx ?? 16} onChange={(e) => updateVp({ cardRadiusPx: Number(e.target.value) })} className="w-full accent-[#dc2626]" />
+                </div>
+                <div className="bg-white p-3 rounded-2xl border border-[#dc2626]/25 space-y-1">
+                  <label className="text-xs font-bold text-[#111827]">মডাল কর্নার রাউন্ড ({vp.modalRadiusPx ?? 24}px)</label>
+                  <input type="range" min="12" max="36" value={vp.modalRadiusPx ?? 24} onChange={(e) => updateVp({ modalRadiusPx: Number(e.target.value) })} className="w-full accent-[#dc2626]" />
+                </div>
+              </div>
             </div>
           </div>
         );
@@ -22344,6 +22733,7 @@
 
         const subTabItems = [
           { id: "home_page", icon: "🏠", label: "Home Page Studio", desc: "সার্চ, ভাউচার, ক্যাটাগরী, ফুটার, বটম নেভ ও Moving" },
+          { id: "voucher_page", icon: "🎟️", label: "Voucher Page Studio", desc: "ভাউচার সেন্টার ও কাস্টমাইজেশন" },
           { id: "detail_page", icon: "🛍️", label: "Product Details Page", desc: "ডিটেইলস পেইজ ও টেবিল" },
           { id: "add_product", icon: "📦", label: "Add Product Page", desc: "প্রোডাক্ট আপলোড পেইজ" },
           { id: "master", icon: "⚙️", label: "Master System", desc: "গ্লোবাল কন্ট্রোল ও ফিউচার" },
@@ -22437,8 +22827,8 @@
                 </div>
               </div>
 
-              {/* 5 Main Studio Tabs */}
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
+              {/* Main Studio Tabs */}
+              <div className="grid grid-cols-2 lg:grid-cols-6 gap-2.5">
                 {subTabItems.map((st) => (
                   <button
                     key={st.id}
@@ -22467,6 +22857,7 @@
             </div>
 
             {pageConfigSubTab === "home_page" && renderHomePageStudioWorkspace()}
+            {pageConfigSubTab === "voucher_page" && renderVoucherPageCustomizationStudio()}
 
             {/* ===================================================== */}
             {/* SUB-TAB 1: PRODUCT DETAILS PAGE + LIVE SPLIT VIEW     */}
@@ -23512,6 +23903,14 @@
                                     ...(defPg.homePage?.footerPageContents || {}),
                                     ...(parsed.homePage?.footerPageContents || {})
                                   }
+                                },
+                                profilePage: {
+                                  ...defPg.profilePage,
+                                  ...(parsed.profilePage || {})
+                                },
+                                voucherPage: {
+                                  ...defPg.voucherPage,
+                                  ...(parsed.voucherPage || {})
                                 }
                               }
                             };
@@ -23584,6 +23983,7 @@
         shippingDimensions: "",
         shippingDangerousGoods: "None",
         shippingExpressChandpur: true,
+        freeDelivery: false,
         shippingNote: "",
         warrantyType: "No Warranty",
         warrantyPeriod: "",
@@ -23947,7 +24347,20 @@
       };
 
       const [newCategory, setNewCategory] = useState({ name: "", icon: "✨" });
-      const [couponForm, setCouponForm] = useState({ code: "", type: "%", value: 10, minOrder: 1500, expiry: "2026-12-31", active: true });
+      const [couponForm, setCouponForm] = useState({
+        code: "",
+        type: "%",
+        value: 10,
+        minOrder: 1500,
+        expiry: "2026-12-31",
+        active: true,
+        targetType: "min_amount", // "min_amount" | "category" | "product"
+        targetCategories: [],
+        targetProductIds: [],
+        isFreeShipping: false,
+        publishToVoucherCenter: false,
+        note: ""
+      });
       const [copiedCouponId, setCopiedCouponId] = useState(null);
       const [bannerForm, setBannerForm] = useState({ title: "", subtitle: "", buttonText: "", link: "", image: "", showOverlay: true, active: true });
       const [editingBanner, setEditingBanner] = useState(null);
@@ -25995,7 +26408,8 @@
               images: itemImages,
               variantImageUrl: resolvedVariantImg,
               bogo: Boolean(product.bogo),
-              bogoText: product.bogoText || ""
+              bogoText: product.bogoText || "",
+              freeDelivery: Boolean(product.freeDelivery || product.attributes?.__freeDelivery)
             } : item);
           }
           return [...prev, {
@@ -26010,7 +26424,8 @@
             selectedSize: size,
             qty: Math.min(availStock, qty),
             bogo: Boolean(product.bogo),
-            bogoText: product.bogoText || ""
+            bogoText: product.bogoText || "",
+            freeDelivery: Boolean(product.freeDelivery || product.attributes?.__freeDelivery)
           }];
         });
 
@@ -26108,7 +26523,15 @@
       const chandpurStandardFee = (shippingCfg?.chandpurStandardFee !== "" && shippingCfg?.chandpurStandardFee !== undefined)
         ? Number(shippingCfg.chandpurStandardFee)
         : 60;
+      const paidCartItems = cart.filter(item => !item.isFreeGift);
+      const allPaidItemsFreeDelivery = paidCartItems.length > 0 && paidCartItems.every(it => {
+        const matchedProd = products.find(p => String(p.id) === String(it.productId || it.id));
+        return Boolean(it.freeDelivery || matchedProd?.freeDelivery || matchedProd?.attributes?.__freeDelivery);
+      });
       const deliveryCharge = (() => {
+        if (allPaidItemsFreeDelivery && effectiveDeliveryType !== "Express") {
+          return 0;
+        }
         const opts = shippingCfg?.options || [];
         const matched = opts.find(opt => opt.enabled !== false && String(opt.deliveryType || "").toLowerCase() === effectiveDeliveryType.toLowerCase());
         if (matched) {
@@ -26128,28 +26551,64 @@
         return cartSubtotal >= freeThreshold ? 0 : (isChandpurSelected ? chandpurStandardFee : (isDhaka ? insideDhakaFee : outsideDhakaFee));
       })();
 
+      const appliedCouponRule = appliedCoupon ? getCouponTargetRule(appliedCoupon) : null;
+      const appliedCouponCartStats = appliedCoupon ? getRuleEligibleCart(cart, appliedCouponRule) : { eligibleItems: [], eligibleSubtotal: 0, paidSubtotal: cartSubtotal };
       let discountAmount = 0;
+      let couponShippingDiscount = 0;
       if (appliedCoupon) {
-        if (appliedCoupon.type === "%") {
-          discountAmount = Math.round((cartSubtotal * appliedCoupon.value) / 100);
-        } else {
-          discountAmount = appliedCoupon.value;
+        const couponBaseSubtotal = (appliedCouponRule?.targetType === "category" || appliedCouponRule?.targetType === "product")
+          ? appliedCouponCartStats.eligibleSubtotal
+          : cartSubtotal;
+        const meetsMinOrder = couponBaseSubtotal >= (Number(appliedCoupon.minOrder) || 0);
+        const hasEligible = appliedCouponRule?.targetType === "category" || appliedCouponRule?.targetType === "product"
+          ? appliedCouponCartStats.eligibleItems.length > 0
+          : true;
+        if (meetsMinOrder && hasEligible) {
+          if (appliedCouponRule?.isFreeShipping) {
+            if (deliveryCharge > 0) {
+              couponShippingDiscount = (Number(appliedCoupon.value) || 0) > 0
+                ? Math.min(deliveryCharge, Number(appliedCoupon.value))
+                : deliveryCharge;
+            }
+          } else if (appliedCoupon.type === "%") {
+            discountAmount = Math.round((couponBaseSubtotal * (Number(appliedCoupon.value) || 0)) / 100);
+          } else {
+            discountAmount = Math.min(couponBaseSubtotal, Number(appliedCoupon.value) || 0);
+          }
         }
       }
 
-      // Daraz-Style Vouchers Auto-Application
+      // Daraz-Style Vouchers Auto-Application (Target-aware for Category, Product, Spend & Shipping)
       const applicableMegaVouchers = (vouchers || [])
-        .filter(v => v.active && collectedVouchers.includes(v.id) && v.section !== "shipping")
-        .filter(v => cartSubtotal >= (Number(v.minSpend) || 0))
+        .filter(v => v.active && collectedVouchers.includes(v.id) && v.section !== "shipping" && v.discountType !== "shipping")
+        .filter(v => {
+          const vRule = getCouponTargetRule(v);
+          const stats = getRuleEligibleCart(cart, vRule);
+          const isTargeted = vRule.targetType === "category" || vRule.targetType === "product";
+          if (isTargeted && stats.eligibleItems.length === 0) return false;
+          const checkSub = isTargeted ? stats.eligibleSubtotal : cartSubtotal;
+          return checkSub >= (Number(v.minSpend) || 0);
+        })
         .sort((a, b) => {
-          const valA = a.discountType === "percent" ? Math.min((cartSubtotal * a.discountValue)/100, a.maxDiscount || 99999) : a.discountValue;
-          const valB = b.discountType === "percent" ? Math.min((cartSubtotal * b.discountValue)/100, b.maxDiscount || 99999) : b.discountValue;
+          const rA = getCouponTargetRule(a);
+          const rB = getCouponTargetRule(b);
+          const sA = (rA.targetType === "category" || rA.targetType === "product") ? getRuleEligibleCart(cart, rA).eligibleSubtotal : cartSubtotal;
+          const sB = (rB.targetType === "category" || rB.targetType === "product") ? getRuleEligibleCart(cart, rB).eligibleSubtotal : cartSubtotal;
+          const valA = a.discountType === "percent" ? Math.min((sA * a.discountValue)/100, a.maxDiscount || 99999) : Math.min(sA, Number(a.discountValue) || 0);
+          const valB = b.discountType === "percent" ? Math.min((sB * b.discountValue)/100, b.maxDiscount || 99999) : Math.min(sB, Number(b.discountValue) || 0);
           return valB - valA;
         });
 
       const applicableShippingVouchers = (vouchers || [])
         .filter(v => v.active && collectedVouchers.includes(v.id) && (v.section === "shipping" || v.discountType === "shipping"))
-        .filter(v => cartSubtotal >= (Number(v.minSpend) || 0))
+        .filter(v => {
+          const vRule = getCouponTargetRule(v);
+          const stats = getRuleEligibleCart(cart, vRule);
+          const isTargeted = vRule.targetType === "category" || vRule.targetType === "product";
+          if (isTargeted && stats.eligibleItems.length === 0) return false;
+          const checkSub = isTargeted ? stats.eligibleSubtotal : cartSubtotal;
+          return checkSub >= (Number(v.minSpend) || 0);
+        })
         .sort((a, b) => (Number(b.discountValue) || 0) - (Number(a.discountValue) || 0));
 
       const activeMegaVoucher = appliedVoucher || (applicableMegaVouchers.length > 0 ? applicableMegaVouchers[0] : null);
@@ -26157,19 +26616,24 @@
 
       let voucherDiscountAmount = 0;
       if (activeMegaVoucher) {
+        const vRule = getCouponTargetRule(activeMegaVoucher);
+        const isTargeted = vRule.targetType === "category" || vRule.targetType === "product";
+        const vBaseSub = isTargeted ? getRuleEligibleCart(cart, vRule).eligibleSubtotal : cartSubtotal;
         if (activeMegaVoucher.discountType === "percent") {
-          const raw = Math.round((cartSubtotal * activeMegaVoucher.discountValue) / 100);
+          const raw = Math.round((vBaseSub * activeMegaVoucher.discountValue) / 100);
           voucherDiscountAmount = activeMegaVoucher.maxDiscount ? Math.min(raw, activeMegaVoucher.maxDiscount) : raw;
         } else {
-          voucherDiscountAmount = Number(activeMegaVoucher.discountValue) || 0;
+          voucherDiscountAmount = Math.min(vBaseSub, Number(activeMegaVoucher.discountValue) || 0);
         }
       }
 
       let shippingVoucherDiscount = 0;
-      if (activeShippingVoucher && deliveryCharge > 0) {
-        shippingVoucherDiscount = Math.min(deliveryCharge, Number(activeShippingVoucher.discountValue) || deliveryCharge);
+      if (activeShippingVoucher && Math.max(0, deliveryCharge - couponShippingDiscount) > 0) {
+        const remDelivery = Math.max(0, deliveryCharge - couponShippingDiscount);
+        shippingVoucherDiscount = Math.min(remDelivery, Number(activeShippingVoucher.discountValue) || remDelivery);
       }
-      const finalDeliveryCharge = Math.max(0, deliveryCharge - shippingVoucherDiscount);
+      const totalShippingDiscount = Math.min(deliveryCharge, shippingVoucherDiscount + couponShippingDiscount);
+      const finalDeliveryCharge = Math.max(0, deliveryCharge - totalShippingDiscount);
 
       // Member Tier & Loyalty Discount Computation
       const detectedLoyalty = getCustomerLoyalty(checkoutForm.phone);
@@ -26246,19 +26710,37 @@
         });
       };
 
-      // Apply Coupon
+      // Apply Coupon (Supports Category, Product, Min-Amount & Free Delivery Scopes)
       const handleApplyCoupon = () => {
-        const found = coupons.find(c => c.code.toUpperCase() === couponInput.trim().toUpperCase() && c.active);
+        const cleanInput = couponInput.trim().toUpperCase();
+        if (!cleanInput) return notify("কুপন কোড লিখুন!");
+        const found = coupons.find(c => String(c.code || "").toUpperCase() === cleanInput && c.active);
         if (!found) {
-          notify("ভুল বা মেয়াদোত্তীর্ণ কুপন কোড!");
+          notify("ভুল বা নিষ্ক্রিয় কুপন কোড!");
           return;
         }
-        if (cartSubtotal < found.minOrder) {
-          notify(`এই কুপন ব্যবহারের জন্য ন্যূনতম ${found.minOrder} ৳ এর অর্ডার প্রয়োজন!`);
+        const todayIso = new Date().toISOString().split("T")[0];
+        if (found.expiry && /^\d{4}-\d{2}-\d{2}$/.test(String(found.expiry)) && String(found.expiry) < todayIso) {
+          notify(`"${found.code}" কুপনটির মেয়াদ শেষ হয়ে গেছে!`);
+          return;
+        }
+        const rule = getCouponTargetRule(found);
+        const stats = getRuleEligibleCart(cart, rule);
+        if (rule.targetType === "category" && stats.eligibleItems.length === 0) {
+          notify(`এই কুপনটি শুধুমাত্র "${(rule.targetCategories || []).join(", ")}" ক্যাটাগরির পণ্যে প্রযোজ্য!`);
+          return;
+        }
+        if (rule.targetType === "product" && stats.eligibleItems.length === 0) {
+          notify("এই কুপনটি শুধুমাত্র নির্বাচিত নির্দিষ্ট প্রোডাক্টের জন্য প্রযোজ্য!");
+          return;
+        }
+        const checkSub = (rule.targetType === "category" || rule.targetType === "product") ? stats.eligibleSubtotal : cartSubtotal;
+        if (checkSub < (Number(found.minOrder) || 0)) {
+          notify(`এই কুপন ব্যবহারের জন্য প্রযোজ্য পণ্যে ন্যূনতম ${found.minOrder} ৳ এর অর্ডার প্রয়োজন!`);
           return;
         }
         setAppliedCoupon(found);
-        notify(`🎉 কুপন "${found.code}" কার্যকর হয়েছে!`);
+        notify(rule.isFreeShipping ? `🚚 ফ্রি ডেলিভারি কুপন "${found.code}" কার্যকর হয়েছে!` : `🎉 কুপন "${found.code}" কার্যকর হয়েছে!`);
       };
 
       // Place Order
@@ -26319,8 +26801,8 @@
           megaVoucherDiscount: voucherDiscountAmount,
           megaVoucherCode: activeMegaVoucher ? activeMegaVoucher.code : "",
           megaVoucherTitle: activeMegaVoucher ? activeMegaVoucher.title : "",
-          shippingVoucherDiscount: shippingVoucherDiscount,
-          shippingVoucherCode: activeShippingVoucher ? activeShippingVoucher.code : "",
+          shippingVoucherDiscount: totalShippingDiscount,
+          shippingVoucherCode: activeShippingVoucher ? activeShippingVoucher.code : (couponShippingDiscount > 0 && appliedCoupon ? appliedCoupon.code : ""),
           deliveryCharge: finalDeliveryCharge,
           originalDeliveryCharge: deliveryCharge,
           paymentMethod: walletAppliedInCheckout > 0 && cartGrandTotal === 0 ? "Wallet" : checkoutForm.paymentMethod,
@@ -30333,6 +30815,15 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               🔥 HOT
                             </span>
                           ) : null}
+
+                          {Boolean(p.freeDelivery || p.attributes?.__freeDelivery) && (
+                            <span
+                              className={`absolute right-1.5 bg-[#00897b] keep-white-text text-[8px] sm:text-[9.5px] font-black px-1.5 py-0.5 rounded-full shadow flex items-center gap-0.5 ${hasActiveVideo ? "bottom-7" : "bottom-1.5"}`}
+                            >
+                              <span>🚚</span>
+                              <span>ফ্রি ডেলিভারি</span>
+                            </span>
+                          )}
                         </div>
 
                         <div className="storefront-navy-card-body flex-1 flex flex-col justify-between overflow-hidden">
@@ -34752,6 +35243,9 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                     specialPriceEnabled: typeof p.specialPriceEnabled === "boolean" ? p.specialPriceEnabled : Boolean(computedOffer),
                                     specialPriceMode: (p.attributes && p.attributes.__discountMode === "percent") ? "percent" : "amount",
                                     discountPercent: (p.attributes && p.attributes.__discountPercent) ? p.attributes.__discountPercent : "",
+                                    specialPriceStart: p.specialPriceStart || "",
+                                    specialPriceEnd: p.specialPriceEnd || "",
+                                    freeDelivery: Boolean(p.freeDelivery || p.attributes?.__freeDelivery),
                                     isAvailable: p.isAvailable !== false,
                                     isDraft: Boolean(p.isDraft),
                                     brand: p.brand || "No Brand",
@@ -36988,146 +37482,887 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
             )}
 
             {/* ========================================================= */}
-            {/* 6. COUPONS TAB */}
+            {/* 6. COUPONS & VOUCHERS HUB + VOUCHER PAGE CUSTOMIZER       */}
             {/* ========================================================= */}
-            {activeTab === "Coupons" && (
-              <div className="space-y-6 animate-fadeIn">
-                <div className="bg-white text-[#111827] p-6 rounded-3xl border border-[#E5E7EB] shadow-xs">
-                  <div className="flex items-center gap-2.5 mb-3">
-                    <button 
-                      onClick={() => setActiveTab("Dashboard")}
-                      className="px-3.5 py-1.5 rounded-full text-xs font-bold border border-[#E5E7EB] bg-[#F8F9FA] text-[#111827] hover:bg-[#8D0D1D] hover:text-white hover:border-[#8D0D1D] transition flex items-center gap-1 cursor-pointer"
-                      title="ড্যাশবোর্ডে ফিরে যান"
-                    >
-                      ← ড্যাশবোর্ড
-                    </button>
-                    <div>
-                      <h3 className="font-bold text-lg text-[#111827]">নতুন ডিসকাউন্ট কুপন তৈরি করুন</h3>
-                      <p className="text-xs text-[#64748B]">গ্রাহকরা চেকআউটে এই কুপন কোড দিয়ে ছাড় পাবেন</p>
+            {activeTab === "Coupons" && (() => {
+              const allCategoryNames = Array.from(new Set(categories.map(c => c?.name).filter(Boolean)));
+              const couponSearchQ = couponProductSearch.trim().toLowerCase();
+              const filteredProductsForCoupon = products.filter(p =>
+                !couponSearchQ ||
+                String(p.name || "").toLowerCase().includes(couponSearchQ) ||
+                String(p.sku || "").toLowerCase().includes(couponSearchQ) ||
+                String(p.category || "").toLowerCase().includes(couponSearchQ)
+              );
+              const voucherSearchQ = voucherProductSearch.trim().toLowerCase();
+              const filteredProductsForVoucher = products.filter(p =>
+                !voucherSearchQ ||
+                String(p.name || "").toLowerCase().includes(voucherSearchQ) ||
+                String(p.sku || "").toLowerCase().includes(voucherSearchQ) ||
+                String(p.category || "").toLowerCase().includes(voucherSearchQ)
+              );
+
+              const resetCouponBuilderForm = () => {
+                setEditingCouponId(null);
+                setCouponProductSearch("");
+                setCouponForm({
+                  code: "",
+                  type: "%",
+                  value: 10,
+                  minOrder: 1500,
+                  expiry: "2026-12-31",
+                  active: true,
+                  targetType: "min_amount",
+                  targetCategories: [],
+                  targetProductIds: [],
+                  isFreeShipping: false,
+                  publishToVoucherCenter: false,
+                  note: ""
+                });
+              };
+
+              const resetVoucherBuilderForm = () => {
+                setVoucherProductSearch("");
+                setVoucherForm({
+                  id: "",
+                  code: "",
+                  title: "",
+                  banglaTitle: "",
+                  discountType: "percent",
+                  discountValue: 10,
+                  maxDiscount: 300,
+                  minSpend: 500,
+                  section: "mega",
+                  targetType: "spend",
+                  targetCategories: [],
+                  targetProductIds: [],
+                  tag: "Voucher Max",
+                  validity: "01/01/2026 - 31/12/2026",
+                  badge: "",
+                  active: true
+                });
+              };
+
+              const handleSaveCoupon = async () => {
+                const cleanCode = String(couponForm.code || "").trim().toUpperCase();
+                if (!cleanCode) return notify("কুপন কোড দিন!");
+                if (couponForm.targetType === "category" && (!couponForm.targetCategories || couponForm.targetCategories.length === 0)) {
+                  return notify("অন্তত ১টি ক্যাটাগরি নির্বাচন করুন!");
+                }
+                if (couponForm.targetType === "product" && (!couponForm.targetProductIds || couponForm.targetProductIds.length === 0)) {
+                  return notify("অন্তত ১টি নির্দিষ্ট প্রোডাক্ট নির্বাচন করুন!");
+                }
+
+                const cpId = editingCouponId || ("cp" + Date.now());
+                const isFreeShipMode = Boolean(couponForm.isFreeShipping || couponForm.type === "FreeDelivery");
+                const cleanType = isFreeShipMode ? "Flat" : (couponForm.type === "Flat" ? "Flat" : "%");
+                const cleanVal = Number(couponForm.value) || 0;
+                const cleanMin = Number(couponForm.minOrder) || 0;
+
+                const newCp = {
+                  id: cpId,
+                  code: cleanCode,
+                  type: cleanType,
+                  value: cleanVal,
+                  minOrder: cleanMin,
+                  expiry: couponForm.expiry || "2026-12-31",
+                  active: couponForm.active !== false
+                };
+
+                const nextTargetRule = {
+                  targetType: couponForm.targetType || "min_amount",
+                  targetCategories: couponForm.targetType === "category" ? [...(couponForm.targetCategories || [])] : [],
+                  targetProductIds: couponForm.targetType === "product" ? [...(couponForm.targetProductIds || [])] : [],
+                  isFreeShipping: isFreeShipMode,
+                  note: String(couponForm.note || "").trim()
+                };
+
+                setCoupons(prev => {
+                  const exists = prev.some(c => c.id === cpId);
+                  const nextList = exists ? prev.map(c => c.id === cpId ? newCp : c) : [...prev, newCp];
+                  setStored("coupons", nextList);
+                  return nextList;
+                });
+
+                const existingTargetsMap = { ...(configRef.current?.pageConfig?.voucherPage?.couponTargetsById || {}) };
+                existingTargetsMap[cpId] = nextTargetRule;
+
+                const patchForCloud = { couponTargetsById: existingTargetsMap };
+
+                if (couponForm.publishToVoucherCenter) {
+                  const mappedVoucherId = "vc_" + cpId;
+                  const scopeDesc = nextTargetRule.targetType === "category"
+                    ? `${nextTargetRule.targetCategories.join(", ")} ক্যাটাগরিতে ছাড়`
+                    : (nextTargetRule.targetType === "product"
+                      ? `নির্বাচিত ${nextTargetRule.targetProductIds.length}টি পণ্যে ছাড়`
+                      : `সর্বনিম্ন ৳${cleanMin} অর্ডারে প্রযোজ্য`);
+                  const mappedVoucher = {
+                    id: mappedVoucherId,
+                    code: cleanCode,
+                    title: isFreeShipMode
+                      ? `Free Delivery (${cleanCode})`
+                      : (cleanType === "%" ? `${cleanVal}% Off (${cleanCode})` : `Tk. ${cleanVal} Off (${cleanCode})`),
+                    banglaTitle: `${scopeDesc} • কোড: ${cleanCode}`,
+                    discountType: isFreeShipMode ? "shipping" : (cleanType === "%" ? "percent" : "flat"),
+                    discountValue: isFreeShipMode ? (cleanVal > 0 ? cleanVal : 120) : cleanVal,
+                    maxDiscount: cleanType === "%" ? 500 : undefined,
+                    minSpend: cleanMin,
+                    category: nextTargetRule.targetCategories[0] || "All",
+                    targetCategories: nextTargetRule.targetCategories,
+                    targetProductIds: nextTargetRule.targetProductIds,
+                    targetType: isFreeShipMode ? "shipping" : (nextTargetRule.targetType === "min_amount" ? "spend" : nextTargetRule.targetType),
+                    section: isFreeShipMode ? "shipping" : "mega",
+                    tag: nextTargetRule.targetType === "category" ? "Category Voucher" : (nextTargetRule.targetType === "product" ? "Product Voucher" : "Store Coupon"),
+                    validity: `${new Date().toISOString().split("T")[0]} - ${newCp.expiry}`,
+                    active: newCp.active
+                  };
+                  const currentVList = Array.isArray(vouchers) ? vouchers : initialVouchers;
+                  const existsV = currentVList.some(v => v.id === mappedVoucherId || v.code === cleanCode);
+                  const nextVouchersList = existsV
+                    ? currentVList.map(v => (v.id === mappedVoucherId || v.code === cleanCode) ? { ...v, ...mappedVoucher, id: v.id } : v)
+                    : [mappedVoucher, ...currentVList];
+                  setVouchers(nextVouchersList);
+                  setStored("vouchers", nextVouchersList);
+                  patchForCloud.customVouchers = nextVouchersList;
+                }
+
+                await syncDocToCloud("coupons", cpId, newCp);
+                await saveVoucherPageCloud(patchForCloud);
+                resetCouponBuilderForm();
+                notify(editingCouponId ? "কুপন সফলভাবে আপডেট ও ক্লাউডে সিঙ্ক হয়েছে! ✅" : "নতুন কুপন সফলভাবে তৈরি ও ক্লাউডে সিঙ্ক হয়েছে! ✅");
+              };
+
+              const handleSaveVoucherItem = async () => {
+                const cleanCode = String(voucherForm.code || "").trim().toUpperCase();
+                if (!voucherForm.title.trim() && !cleanCode) {
+                  return notify("ভাউচারের শিরোনাম অথবা কোড দিন!");
+                }
+                if (voucherForm.targetType === "category" && (!voucherForm.targetCategories || voucherForm.targetCategories.length === 0)) {
+                  return notify("অন্তত ১টি ক্যাটাগরি সিলেক্ট করুন!");
+                }
+                if (voucherForm.targetType === "product" && (!voucherForm.targetProductIds || voucherForm.targetProductIds.length === 0)) {
+                  return notify("অন্তত ১টি প্রোডাক্ট সিলেক্ট করুন!");
+                }
+                const vId = voucherForm.id || ("v-" + Date.now());
+                const isShipSec = voucherForm.section === "shipping" || voucherForm.discountType === "shipping";
+                const newV = {
+                  id: vId,
+                  code: cleanCode || ("SAJ" + Math.floor(1000 + Math.random() * 9000)),
+                  title: voucherForm.title.trim() || "Special Store Voucher",
+                  banglaTitle: voucherForm.banglaTitle.trim() || `${voucherForm.discountValue}${voucherForm.discountType === "percent" ? "%" : " ৳"} বিশেষ ছাড়`,
+                  discountType: isShipSec ? "shipping" : (voucherForm.discountType || "percent"),
+                  discountValue: Number(voucherForm.discountValue) || 0,
+                  maxDiscount: voucherForm.discountType === "percent" ? (Number(voucherForm.maxDiscount) || 500) : undefined,
+                  minSpend: Number(voucherForm.minSpend) || 0,
+                  category: voucherForm.targetCategories?.[0] || "All",
+                  targetCategories: voucherForm.targetType === "category" ? [...(voucherForm.targetCategories || [])] : [],
+                  targetProductIds: voucherForm.targetType === "product" ? [...(voucherForm.targetProductIds || [])] : [],
+                  targetType: isShipSec ? "shipping" : (voucherForm.targetType || "spend"),
+                  section: isShipSec ? "shipping" : (voucherForm.section === "max" ? "max" : "mega"),
+                  tag: voucherForm.tag || (isShipSec ? "Free Shipping" : "Voucher Max"),
+                  badge: voucherForm.badge || "",
+                  validity: voucherForm.validity || "01/01/2026 - 31/12/2026",
+                  active: voucherForm.active !== false
+                };
+                const baseList = Array.isArray(vouchers) ? vouchers : initialVouchers;
+                const exists = baseList.some(v => v.id === vId);
+                const nextList = exists ? baseList.map(v => v.id === vId ? newV : v) : [newV, ...baseList];
+                setVouchers(nextList);
+                setStored("vouchers", nextList);
+                await saveVoucherPageCloud({ customVouchers: nextList });
+                resetVoucherBuilderForm();
+                notify(exists ? "ভাউচার আপডেট ও ক্লাউডে সিঙ্ক হয়েছে! ✅" : "নতুন ভাউচার যোগ ও ক্লাউডে সিঙ্ক হয়েছে! ✅");
+              };
+
+              return (
+                <div className="space-y-6 animate-fadeIn">
+                  {/* Top Navigation & Sub-tabs Header */}
+                  <div className="bg-white text-[#111827] p-4 sm:p-5 rounded-3xl border border-[#E5E7EB] shadow-xs flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("Dashboard")}
+                        className="px-3.5 py-1.5 rounded-full text-xs font-bold border border-[#E5E7EB] bg-[#F8F9FA] text-[#111827] hover:bg-[#8D0D1D] hover:text-white hover:border-[#8D0D1D] transition flex items-center gap-1 cursor-pointer"
+                      >
+                        ← ড্যাশবোর্ড
+                      </button>
+                      <div>
+                        <h3 className="font-black text-base sm:text-lg text-[#111827]">কুপন ও ভাউচার ম্যানেজমেন্ট</h3>
+                        <p className="text-[11px] sm:text-xs text-[#64748B]">ক্যাটাগরি, প্রোডাক্ট ও অ্যামাউন্ট ভিত্তিক কুপন এবং ভাউচার পেজ কাস্টমাইজেশন</p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setCouponSubTab("coupons")}
+                        className={`px-3.5 py-2 rounded-full text-xs font-extrabold border transition cursor-pointer ${
+                          couponSubTab === "coupons"
+                            ? "bg-[#8D0D1D] text-white border-[#8D0D1D] shadow-xs"
+                            : "bg-[#F8F9FA] text-[#111827] border-[#E5E7EB]"
+                        }`}
+                      >
+                        🎟️ কুপন ও ভাউচার তৈরি
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCouponSubTab("voucher_page")}
+                        className={`px-3.5 py-2 rounded-full text-xs font-extrabold border transition cursor-pointer ${
+                          couponSubTab === "voucher_page"
+                            ? "bg-[#8D0D1D] text-white border-[#8D0D1D] shadow-xs"
+                            : "bg-[#F8F9FA] text-[#111827] border-[#E5E7EB]"
+                        }`}
+                      >
+                        🎨 ভাউচার পেজ কাস্টমাইজেশন
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVoucherCenterTab("all");
+                          setIsVoucherCenterOpen(true);
+                        }}
+                        className="px-3.5 py-2 rounded-full text-xs font-bold bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3] hover:bg-[#8D0D1D] hover:text-white transition cursor-pointer"
+                      >
+                        👁️ ভাউচার প্রিভিউ
+                      </button>
                     </div>
                   </div>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <input 
-                      type="text" 
-                      placeholder="কুপন কোড (যেমন: EID2026)" 
-                      value={couponForm.code}
-                      onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
-                      className="bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] placeholder-[#64748B] rounded-full px-5 py-2.5 text-sm outline-none font-mono focus:border-[#8D0D1D]"
-                    />
-                    <select 
-                      value={couponForm.type}
-                      onChange={(e) => setCouponForm({ ...couponForm, type: e.target.value })}
-                      className="bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] rounded-full px-4 py-2.5 text-sm outline-none focus:border-[#8D0D1D]"
-                    >
-                      <option value="%">% শতাংশ ছাড়</option>
-                      <option value="Flat">নির্দিষ্ট টাকা (Flat ৳)</option>
-                    </select>
-                    <input 
-                      type="number" 
-                      placeholder="ছাড়ের পরিমাণ (Value)" 
-                      value={couponForm.value !== undefined && couponForm.value !== null ? couponForm.value : ''}
-                      onChange={(e) => {
-                        const val = e.target.value.replace(/^0+(?=\d)/, '');
-                        setCouponForm({ ...couponForm, value: val === '' ? '' : Number(val) });
-                      }}
-                      className="bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] placeholder-[#64748B] rounded-full px-5 py-2.5 text-sm outline-none focus:border-[#8D0D1D]" 
-                    />
-                    <input 
-                      type="number" 
-                      placeholder="নূন্যতম অর্ডার মূল্য (Min Order)" 
-                      value={couponForm.minOrder !== undefined && couponForm.minOrder !== null ? couponForm.minOrder : ''}
-                      onChange={(e) => {
-                        const val = e.target.value.replace(/^0+(?=\d)/, '');
-                        setCouponForm({ ...couponForm, minOrder: val === '' ? '' : Number(val) });
-                      }}
-                      className="bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] placeholder-[#64748B] rounded-full px-5 py-2.5 text-sm outline-none focus:border-[#8D0D1D]" 
-                    />
-                    <input 
-                      type="date" 
-                      value={couponForm.expiry}
-                      onChange={(e) => setCouponForm({ ...couponForm, expiry: e.target.value })}
-                      className="bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] rounded-full px-5 py-2.5 text-sm outline-none focus:border-[#8D0D1D]" 
-                    />
-                    <button 
-                      onClick={() => {
-                        if (!couponForm.code.trim()) return notify("কুপন কোড দিন!");
-                        const newCp = { 
-                          id: "cp" + Date.now(), 
-                          ...couponForm, 
-                          code: couponForm.code.trim(),
-                          value: Number(couponForm.value) || 0,
-                          minOrder: Number(couponForm.minOrder) || 0
-                        };
-                        setCoupons(prev => [...prev, newCp]);
-                        syncDocToCloud("coupons", newCp.id, newCp);
-                        setCouponForm({ code: "", type: "%", value: 10, minOrder: 1500, expiry: "2026-12-31", active: true });
-                        notify("নতুন কুপন সফলভাবে সেভ হয়েছে!");
-                      }}
-                      className="bg-[#8D0D1D] hover:bg-[#730916] text-white rounded-full text-sm font-semibold py-2.5 shadow-xs transition cursor-pointer"
-                    >
-                      + কুপন সেভ করুন
-                    </button>
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {coupons.map(cp => (
-                    <div key={cp.id} className="bg-white text-[#111827] p-5 rounded-3xl border border-[#E5E7EB] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono font-bold text-base bg-[#FDF2F2] px-3.5 py-1 rounded-full border border-[#F2CFD3] text-[#8D0D1D]">
-                            {cp.code}
-                          </span>
-                          
-                          {/* Copy button next to coupon code for marketing campaigns */}
+                  {couponSubTab === "voucher_page" ? (
+                    renderVoucherPageCustomizationStudio()
+                  ) : (
+                    <>
+                      {/* SECTION 1: TARGETED COUPON CREATOR / EDITOR */}
+                      <div className="bg-white text-[#111827] p-5 sm:p-6 rounded-3xl border border-[#E5E7EB] shadow-xs space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h4 className="font-black text-base text-[#111827]">
+                              {editingCouponId ? "✏️ কুপন কোড আপডেট করুন" : "➕ নতুন ডিসকাউন্ট কুপন তৈরি করুন"}
+                            </h4>
+                            <p className="text-xs text-[#64748B]">নির্দিষ্ট ক্যাটাগরি, নির্দিষ্ট প্রোডাক্ট বা নির্দিষ্ট অ্যামাউন্টের উপর কুপন সেট করুন</p>
+                          </div>
+                          {editingCouponId && (
+                            <button
+                              type="button"
+                              onClick={resetCouponBuilderForm}
+                              className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
+                            >
+                              ✕ এডিট বাতিল
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Core Inputs */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                          <div>
+                            <label className="text-[11px] font-bold text-[#64748B] block mb-1">কুপন কোড *</label>
+                            <input
+                              type="text"
+                              placeholder="যেমন: SAREE15"
+                              value={couponForm.code}
+                              onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
+                              className="w-full bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] placeholder-[#64748B] rounded-2xl px-4 py-2.5 text-sm outline-none font-mono font-bold focus:border-[#8D0D1D]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-[#64748B] block mb-1">ছাড়ের ধরন</label>
+                            <select
+                              value={couponForm.isFreeShipping ? "FreeDelivery" : couponForm.type}
+                              onChange={(e) => {
+                                const v = e.target.value;
+                                if (v === "FreeDelivery") {
+                                  setCouponForm({ ...couponForm, type: "Flat", isFreeShipping: true, value: 0 });
+                                } else {
+                                  setCouponForm({ ...couponForm, type: v, isFreeShipping: false });
+                                }
+                              }}
+                              className="w-full bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] rounded-2xl px-4 py-2.5 text-sm outline-none focus:border-[#8D0D1D]"
+                            >
+                              <option value="%">% শতাংশ ছাড়</option>
+                              <option value="Flat">নির্দিষ্ট টাকা (Flat ৳)</option>
+                              <option value="FreeDelivery">🚚 ফ্রি ডেলিভারি</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-[#64748B] block mb-1">
+                              {couponForm.isFreeShipping ? "সর্বোচ্চ ডেলিভারি ছাড় (০ = সম্পূর্ণ)" : "ছাড়ের পরিমাণ (Value)"}
+                            </label>
+                            <input
+                              type="number"
+                              placeholder={couponForm.isFreeShipping ? "0 (সব ফ্রি)" : "Value"}
+                              value={couponForm.value !== undefined && couponForm.value !== null ? couponForm.value : ""}
+                              onChange={(e) => {
+                                const val = e.target.value.replace(/^0+(?=\d)/, "");
+                                setCouponForm({ ...couponForm, value: val === "" ? "" : Number(val) });
+                              }}
+                              className="w-full bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] placeholder-[#64748B] rounded-2xl px-4 py-2.5 text-sm outline-none focus:border-[#8D0D1D]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-[#64748B] block mb-1">ন্যূনতম অর্ডার (Min ৳)</label>
+                            <input
+                              type="number"
+                              placeholder="Min Order (৳)"
+                              value={couponForm.minOrder !== undefined && couponForm.minOrder !== null ? couponForm.minOrder : ""}
+                              onChange={(e) => {
+                                const val = e.target.value.replace(/^0+(?=\d)/, "");
+                                setCouponForm({ ...couponForm, minOrder: val === "" ? "" : Number(val) });
+                              }}
+                              className="w-full bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] placeholder-[#64748B] rounded-2xl px-4 py-2.5 text-sm outline-none focus:border-[#8D0D1D]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-[#64748B] block mb-1">মেয়াদ শেষ তারিখ</label>
+                            <input
+                              type="date"
+                              value={couponForm.expiry}
+                              onChange={(e) => setCouponForm({ ...couponForm, expiry: e.target.value })}
+                              className="w-full bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] rounded-2xl px-4 py-2.5 text-sm outline-none focus:border-[#8D0D1D]"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Target Scope Selector */}
+                        <div className="bg-[#FDF2F2]/60 border border-[#F2CFD3] rounded-2xl p-4 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-black text-[#8D0D1D]">🎯 কিসের উপর কুপন কোড প্রযোজ্য হবে? (Target Scope)</span>
+                            <span className="text-[11px] font-semibold text-[#64748B]">
+                              {couponForm.targetType === "category"
+                                ? `${(couponForm.targetCategories || []).length}টি ক্যাটাগরি নির্বাচিত`
+                                : couponForm.targetType === "product"
+                                  ? `${(couponForm.targetProductIds || []).length}টি প্রোডাক্ট নির্বাচিত`
+                                  : "সব প্রোডাক্ট / ন্যূনতম অ্যামাউন্ট"}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            {[
+                              { id: "min_amount", icon: "💰", title: "নির্দিষ্ট অ্যামাউন্ট / সব পণ্য", desc: "ন্যূনতম অর্ডার পূরণ করলে সব পণ্যে ছাড়" },
+                              { id: "category", icon: "🏷️", title: "নির্দিষ্ট ক্যাটাগরি", desc: "পছন্দের ক্যাটাগরির পণ্যে শুধুমাত্র ছাড়" },
+                              { id: "product", icon: "👗", title: "নির্দিষ্ট প্রোডাক্ট", desc: "বাছাইকৃত প্রোডাক্টের উপর শুধুমাত্র ছাড়" }
+                            ].map(sc => {
+                              const active = (couponForm.targetType || "min_amount") === sc.id;
+                              return (
+                                <button
+                                  key={sc.id}
+                                  type="button"
+                                  onClick={() => setCouponForm(prev => ({ ...prev, targetType: sc.id }))}
+                                  className={`p-3 rounded-2xl border-2 text-left transition cursor-pointer ${
+                                    active
+                                      ? "bg-[#8D0D1D] text-white border-[#8D0D1D] shadow-sm"
+                                      : "bg-white text-[#111827] border-[#E5E7EB] hover:border-[#8D0D1D]/50"
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-1.5 text-xs font-black">
+                                    <span>{sc.icon}</span>
+                                    <span>{sc.title}</span>
+                                  </div>
+                                  <p className={`text-[10.5px] mt-1 ${active ? "text-rose-100" : "text-[#64748B]"}`}>{sc.desc}</p>
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {/* Category Multi-Select Picker */}
+                          {couponForm.targetType === "category" && (
+                            <div className="bg-white rounded-2xl p-3 border border-[#E5E7EB] space-y-2">
+                              <p className="text-xs font-bold text-[#111827]">ক্যাটাগরি নির্বাচন করুন (একাধিক বাছাই করতে পারবেন):</p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {allCategoryNames.map(catName => {
+                                  const selected = (couponForm.targetCategories || []).includes(catName);
+                                  return (
+                                    <button
+                                      key={catName}
+                                      type="button"
+                                      onClick={() => {
+                                        const cur = couponForm.targetCategories || [];
+                                        const next = selected ? cur.filter(x => x !== catName) : [...cur, catName];
+                                        setCouponForm(prev => ({ ...prev, targetCategories: next }));
+                                      }}
+                                      className={`px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                                        selected
+                                          ? "bg-[#8D0D1D] text-white border-[#8D0D1D]"
+                                          : "bg-[#F8F9FA] text-[#111827] border-[#E5E7EB] hover:border-[#8D0D1D]"
+                                      }`}
+                                    >
+                                      {selected ? "✓ " : ""}{catName}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Product Multi-Select Picker */}
+                          {couponForm.targetType === "product" && (
+                            <div className="bg-white rounded-2xl p-3 border border-[#E5E7EB] space-y-2.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-xs font-bold text-[#111827]">প্রোডাক্ট খুঁজে টিক দিন:</p>
+                                <input
+                                  type="text"
+                                  value={couponProductSearch}
+                                  onChange={(e) => setCouponProductSearch(e.target.value)}
+                                  placeholder="🔍 নাম, SKU বা ক্যাটাগরি দিয়ে খুঁজুন..."
+                                  className="w-full sm:w-64 bg-[#F8F9FA] border border-[#E5E7EB] rounded-full px-3.5 py-1.5 text-xs outline-none focus:border-[#8D0D1D]"
+                                />
+                              </div>
+                              <div className="max-h-52 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 pr-1">
+                                {filteredProductsForCoupon.map(prod => {
+                                  const pid = String(prod.id);
+                                  const selected = (couponForm.targetProductIds || []).map(String).includes(pid);
+                                  return (
+                                    <button
+                                      key={pid}
+                                      type="button"
+                                      onClick={() => {
+                                        const cur = (couponForm.targetProductIds || []).map(String);
+                                        const next = selected ? cur.filter(x => x !== pid) : [...cur, pid];
+                                        setCouponForm(prev => ({ ...prev, targetProductIds: next }));
+                                      }}
+                                      className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition cursor-pointer ${
+                                        selected
+                                          ? "bg-[#FDF2F2] border-[#8D0D1D] text-[#111827]"
+                                          : "bg-[#F8F9FA] border-[#E5E7EB] text-[#111827] hover:bg-white"
+                                      }`}
+                                    >
+                                      <img
+                                        src={prod.images?.[0] || prod.imageUrl || imgSharee}
+                                        alt={prod.name}
+                                        className="w-9 h-9 rounded-lg object-cover border shrink-0"
+                                      />
+                                      <div className="flex-1 min-w-0">
+                                        <p className="text-xs font-bold truncate">{prod.name}</p>
+                                        <p className="text-[10px] text-[#64748B] truncate">{prod.category} • {prod.price} ৳ {prod.sku ? `• ${prod.sku}` : ""}</p>
+                                      </div>
+                                      <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${
+                                        selected ? "bg-[#8D0D1D] text-white" : "bg-white border border-slate-300 text-transparent"
+                                      }`}>✓</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Publish to Voucher Center + Save Button */}
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                          <label className="flex items-center gap-2 text-xs font-bold text-[#111827] cursor-pointer bg-[#F8F9FA] px-3.5 py-2 rounded-full border border-[#E5E7EB]">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(couponForm.publishToVoucherCenter)}
+                              onChange={(e) => setCouponForm(prev => ({ ...prev, publishToVoucherCenter: e.target.checked }))}
+                              className="w-4 h-4 accent-[#8D0D1D]"
+                            />
+                            <span>🌟 স্টোরফ্রন্ট Voucher Center-এও কালেক্টেবল ভাউচার হিসেবে দেখান</span>
+                          </label>
+
                           <button
                             type="button"
-                            onClick={() => handleCopyCoupon(cp.code, cp.id)}
-                            className={`px-3 py-1 rounded-full text-xs font-bold transition flex items-center gap-1.5 border cursor-pointer ${
-                              copiedCouponId === cp.id
-                                ? "bg-[#8D0D1D] text-white border-[#8D0D1D]"
-                                : "bg-[#F8F9FA] text-[#111827] border-[#E5E7EB] hover:bg-[#FDF2F2] hover:text-[#8D0D1D] hover:border-[#F2CFD3]"
-                            }`}
-                            title="মার্কেটিং ক্যাম্পেইনের জন্য কুপন কোড কপি করুন (Click to Copy)"
+                            onClick={handleSaveCoupon}
+                            className="bg-[#8D0D1D] hover:bg-[#730916] text-white rounded-full text-sm font-bold px-6 py-2.5 shadow-sm transition cursor-pointer"
                           >
-                            <span>{copiedCouponId === cp.id ? "✓" : "📋"}</span>
-                            <span>{copiedCouponId === cp.id ? "কপি হয়েছে!" : "Copy"}</span>
+                            {editingCouponId ? "✓ কুপন আপডেট করুন" : "+ কুপন সেভ করুন"}
                           </button>
                         </div>
-                        <p className="text-xs text-[#111827] font-semibold mt-2.5">
-                          ছাড়: {cp.type === "%" ? `${cp.value}%` : `${cp.value} ৳`} | ন্যূনতম অর্ডার: {cp.minOrder} ৳
-                        </p>
-                        <p className="text-[11px] text-[#64748B] mt-0.5">মেয়াদ: {cp.expiry}</p>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <button 
-                          onClick={() => {
-                            const updated = { ...cp, active: !cp.active };
-                            setCoupons(prev => prev.map(c => c.id === cp.id ? updated : c));
-                            syncDocToCloud("coupons", cp.id, updated);
-                            notify("কুপন স্ট্যাটাস আপডেট হয়েছে!");
-                          }}
-                          className={`text-xs px-3.5 py-1.5 rounded-full font-bold border transition cursor-pointer ${cp.active ? 'bg-[#FDF2F2] text-[#8D0D1D] border-[#F2CFD3]' : 'bg-[#F8F9FA] text-[#64748B] border-[#E5E7EB]'}`}
-                        >
-                          {cp.active ? "Active" : "Inactive"}
-                        </button>
-                        <button 
-                          onClick={() => {
-                            setCoupons(prev => prev.filter(c => c.id !== cp.id));
-                            deleteDocFromCloud("coupons", cp.id);
-                            notify("কুপন ডিলিট করা হয়েছে!");
-                          }}
-                          className="text-[#8D0D1D] p-2 font-bold hover:bg-[#FDF2F2] rounded-full cursor-pointer"
-                        >
-                          ✕
-                        </button>
+
+                      {/* SECTION 2: COUPONS LIST */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {coupons.map(cp => {
+                          const rule = getCouponTargetRule(cp);
+                          const scopeLabel = formatTargetScopeBadge(rule);
+                          return (
+                            <div key={cp.id} className="bg-white text-[#111827] p-5 rounded-3xl border border-[#E5E7EB] shadow-xs flex flex-col justify-between gap-3">
+                              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                                <div className="space-y-1.5">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="font-mono font-bold text-base bg-[#FDF2F2] px-3.5 py-1 rounded-full border border-[#F2CFD3] text-[#8D0D1D]">
+                                      {cp.code}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopyCoupon(cp.code, cp.id)}
+                                      className={`px-3 py-1 rounded-full text-xs font-bold transition flex items-center gap-1.5 border cursor-pointer ${
+                                        copiedCouponId === cp.id
+                                          ? "bg-[#8D0D1D] text-white border-[#8D0D1D]"
+                                          : "bg-[#F8F9FA] text-[#111827] border-[#E5E7EB] hover:bg-[#FDF2F2] hover:text-[#8D0D1D] hover:border-[#F2CFD3]"
+                                      }`}
+                                    >
+                                      <span>{copiedCouponId === cp.id ? "✓" : "📋"}</span>
+                                      <span>{copiedCouponId === cp.id ? "কপি হয়েছে!" : "Copy"}</span>
+                                    </button>
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                                      {scopeLabel}
+                                    </span>
+                                    {rule.isFreeShipping && (
+                                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-[#00897b] border border-teal-200">
+                                        🚚 ফ্রি ডেলিভারি
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-[#111827] font-semibold">
+                                    ছাড়: {rule.isFreeShipping ? (cp.value > 0 ? `ডেলিভারি -${cp.value} ৳` : "১০০% ফ্রি ডেলিভারি") : (cp.type === "%" ? `${cp.value}%` : `${cp.value} ৳`)} | ন্যূনতম অর্ডার: {cp.minOrder} ৳
+                                  </p>
+                                  <p className="text-[11px] text-[#64748B]">মেয়াদ: {cp.expiry}</p>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingCouponId(cp.id);
+                                      setCouponForm({
+                                        code: cp.code || "",
+                                        type: cp.type || "%",
+                                        value: cp.value ?? 0,
+                                        minOrder: cp.minOrder ?? 0,
+                                        expiry: cp.expiry || "2026-12-31",
+                                        active: cp.active !== false,
+                                        targetType: rule.targetType || "min_amount",
+                                        targetCategories: rule.targetCategories || [],
+                                        targetProductIds: rule.targetProductIds || [],
+                                        isFreeShipping: Boolean(rule.isFreeShipping),
+                                        publishToVoucherCenter: vouchers.some(v => v.code === cp.code),
+                                        note: rule.note || ""
+                                      });
+                                    }}
+                                    className="px-3 py-1.5 rounded-full text-xs font-bold bg-[#F8F9FA] text-[#111827] border border-[#E5E7EB] hover:border-[#8D0D1D] cursor-pointer"
+                                  >
+                                    ✏️ এডিট
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const updated = { ...cp, active: !cp.active };
+                                      setCoupons(prev => prev.map(c => c.id === cp.id ? updated : c));
+                                      syncDocToCloud("coupons", cp.id, updated);
+                                      notify("কুপন স্ট্যাটাস আপডেট হয়েছে!");
+                                    }}
+                                    className={`text-xs px-3 py-1.5 rounded-full font-bold border transition cursor-pointer ${cp.active ? "bg-[#FDF2F2] text-[#8D0D1D] border-[#F2CFD3]" : "bg-[#F8F9FA] text-[#64748B] border-[#E5E7EB]"}`}
+                                  >
+                                    {cp.active ? "Active" : "Inactive"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCoupons(prev => prev.filter(c => c.id !== cp.id));
+                                      deleteDocFromCloud("coupons", cp.id);
+                                      const nextMap = { ...(configRef.current?.pageConfig?.voucherPage?.couponTargetsById || {}) };
+                                      if (nextMap[cp.id]) {
+                                        delete nextMap[cp.id];
+                                        saveVoucherPageCloud({ couponTargetsById: nextMap });
+                                      }
+                                      notify("কুপন ডিলিট করা হয়েছে!");
+                                    }}
+                                    className="text-[#8D0D1D] p-2 font-bold hover:bg-[#FDF2F2] rounded-full cursor-pointer"
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
-                    </div>
-                  ))}
+
+                      {/* SECTION 3: COLLECTIBLE VOUCHERS BUILDER & MANAGER */}
+                      <div className="bg-white text-[#111827] p-5 sm:p-6 rounded-3xl border border-[#E5E7EB] shadow-xs space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
+                          <div>
+                            <h4 className="font-black text-base text-[#111827]">🎁 স্টোরফ্রন্ট কালেক্টেবল ভাউচার (Voucher Center Tickets)</h4>
+                            <p className="text-xs text-[#64748B]">এখানে যুক্ত/এডিট করা প্রতিটি ভাউচার স্টোরফ্রন্ট Voucher Center-এ দেখাবে ও সব ডিভাইসে সিঙ্ক থাকবে</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {voucherForm.id && (
+                              <button
+                                type="button"
+                                onClick={resetVoucherBuilderForm}
+                                className="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 cursor-pointer"
+                              >
+                                ✕ এডিট বাতিল
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (confirm("সব ভাউচার ডিফল্ট তালিকায় রিসেট করতে চান?")) {
+                                  setVouchers(initialVouchers);
+                                  setStored("vouchers", initialVouchers);
+                                  await saveVoucherPageCloud({ customVouchers: initialVouchers });
+                                  notify("ডিফল্ট ভাউচার রিসেট হয়েছে!");
+                                }
+                              }}
+                              className="px-3 py-1.5 rounded-full text-xs font-bold bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] hover:border-[#8D0D1D] cursor-pointer"
+                            >
+                              ↺ ডিফল্ট ভাউচার
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Voucher Builder Inputs */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-[#F8F9FA] p-4 rounded-2xl border border-[#E5E7EB]">
+                          <div>
+                            <label className="text-[11px] font-bold text-[#64748B] block mb-1">ভাউচার কোড</label>
+                            <input
+                              type="text"
+                              value={voucherForm.code}
+                              onChange={(e) => setVoucherForm(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
+                              placeholder="MEGA200"
+                              className="w-full bg-white border border-[#E5E7EB] rounded-xl px-3 py-2 text-xs font-mono font-bold outline-none focus:border-[#8D0D1D]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-[#64748B] block mb-1">ইংরেজি/শর্ট টাইটেল *</label>
+                            <input
+                              type="text"
+                              value={voucherForm.title}
+                              onChange={(e) => setVoucherForm(prev => ({ ...prev, title: e.target.value }))}
+                              placeholder="Flat Tk. 200 Off"
+                              className="w-full bg-white border border-[#E5E7EB] rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-[#8D0D1D]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-[#64748B] block mb-1">বাংলা বিবরণ</label>
+                            <input
+                              type="text"
+                              value={voucherForm.banglaTitle}
+                              onChange={(e) => setVoucherForm(prev => ({ ...prev, banglaTitle: e.target.value }))}
+                              placeholder="নির্বাচিত অর্ডারে ২০০ ৳ ছাড়"
+                              className="w-full bg-white border border-[#E5E7EB] rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-[#8D0D1D]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-[#64748B] block mb-1">ভাউচার সেকশন</label>
+                            <select
+                              value={voucherForm.section}
+                              onChange={(e) => {
+                                const sec = e.target.value;
+                                setVoucherForm(prev => ({
+                                  ...prev,
+                                  section: sec,
+                                  discountType: sec === "shipping" ? "shipping" : (prev.discountType === "shipping" ? "percent" : prev.discountType),
+                                  targetType: sec === "shipping" ? "shipping" : (prev.targetType === "shipping" ? "spend" : prev.targetType)
+                                }));
+                              }}
+                              className="w-full bg-white border border-[#E5E7EB] rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-[#8D0D1D]"
+                            >
+                              <option value="mega">সাজগোজ Mega Voucher</option>
+                              <option value="max">Voucher Max (টপ কার্ড)</option>
+                              <option value="shipping">Free Shipping Voucher</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="text-[11px] font-bold text-[#64748B] block mb-1">ডিসকাউন্ট ধরন</label>
+                            <select
+                              value={voucherForm.discountType}
+                              onChange={(e) => setVoucherForm(prev => ({ ...prev, discountType: e.target.value }))}
+                              className="w-full bg-white border border-[#E5E7EB] rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-[#8D0D1D]"
+                            >
+                              <option value="percent">% শতাংশ ছাড়</option>
+                              <option value="flat">Flat টাকা ছাড় (৳)</option>
+                              <option value="shipping">🚚 ফ্রি শিপিং ছাড় (৳)</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-[#64748B] block mb-1">ছাড়ের মান (Value)</label>
+                            <input
+                              type="number"
+                              value={voucherForm.discountValue ?? ""}
+                              onChange={(e) => setVoucherForm(prev => ({ ...prev, discountValue: e.target.value === "" ? "" : Number(e.target.value) }))}
+                              className="w-full bg-white border border-[#E5E7EB] rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-[#8D0D1D]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-[#64748B] block mb-1">ন্যূনতম খরচ (Min Spend ৳)</label>
+                            <input
+                              type="number"
+                              value={voucherForm.minSpend ?? ""}
+                              onChange={(e) => setVoucherForm(prev => ({ ...prev, minSpend: e.target.value === "" ? "" : Number(e.target.value) }))}
+                              className="w-full bg-white border border-[#E5E7EB] rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-[#8D0D1D]"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-[#64748B] block mb-1">টার্গেট ধরন</label>
+                            <select
+                              value={voucherForm.targetType}
+                              onChange={(e) => setVoucherForm(prev => ({ ...prev, targetType: e.target.value }))}
+                              className="w-full bg-white border border-[#E5E7EB] rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-[#8D0D1D]"
+                            >
+                              <option value="spend">💰 নির্দিষ্ট অ্যামাউন্ট / সব পণ্য</option>
+                              <option value="category">🏷️ নির্দিষ্ট ক্যাটাগরি</option>
+                              <option value="product">👗 নির্দিষ্ট প্রোডাক্ট</option>
+                              <option value="shipping">🚚 শিপিং</option>
+                            </select>
+                          </div>
+
+                          {voucherForm.targetType === "category" && (
+                            <div className="sm:col-span-2 lg:col-span-4 bg-white rounded-xl p-3 border border-[#E5E7EB] space-y-1.5">
+                              <span className="text-xs font-bold text-[#111827] block">ক্যাটাগরি বাছাই করুন:</span>
+                              <div className="flex flex-wrap gap-1.5">
+                                {allCategoryNames.map(catName => {
+                                  const selected = (voucherForm.targetCategories || []).includes(catName);
+                                  return (
+                                    <button
+                                      key={catName}
+                                      type="button"
+                                      onClick={() => {
+                                        const cur = voucherForm.targetCategories || [];
+                                        const next = selected ? cur.filter(x => x !== catName) : [...cur, catName];
+                                        setVoucherForm(prev => ({ ...prev, targetCategories: next }));
+                                      }}
+                                      className={`px-3 py-1 rounded-full text-xs font-bold border cursor-pointer ${
+                                        selected ? "bg-[#8D0D1D] text-white border-[#8D0D1D]" : "bg-[#F8F9FA] text-[#111827] border-[#E5E7EB]"
+                                      }`}
+                                    >
+                                      {selected ? "✓ " : ""}{catName}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          {voucherForm.targetType === "product" && (
+                            <div className="sm:col-span-2 lg:col-span-4 bg-white rounded-xl p-3 border border-[#E5E7EB] space-y-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-[#111827]">নির্দিষ্ট প্রোডাক্ট বাছাই করুন:</span>
+                                <input
+                                  type="text"
+                                  value={voucherProductSearch}
+                                  onChange={(e) => setVoucherProductSearch(e.target.value)}
+                                  placeholder="🔍 প্রোডাক্ট খুঁজুন..."
+                                  className="w-full sm:w-56 bg-[#F8F9FA] border border-[#E5E7EB] rounded-full px-3 py-1 text-xs outline-none"
+                                />
+                              </div>
+                              <div className="max-h-40 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                {filteredProductsForVoucher.map(prod => {
+                                  const pid = String(prod.id);
+                                  const selected = (voucherForm.targetProductIds || []).map(String).includes(pid);
+                                  return (
+                                    <button
+                                      key={pid}
+                                      type="button"
+                                      onClick={() => {
+                                        const cur = (voucherForm.targetProductIds || []).map(String);
+                                        const next = selected ? cur.filter(x => x !== pid) : [...cur, pid];
+                                        setVoucherForm(prev => ({ ...prev, targetProductIds: next }));
+                                      }}
+                                      className={`flex items-center gap-2 p-2 rounded-xl border text-left text-xs cursor-pointer ${
+                                        selected ? "bg-[#FDF2F2] border-[#8D0D1D]" : "bg-[#F8F9FA] border-[#E5E7EB]"
+                                      }`}
+                                    >
+                                      <img src={prod.images?.[0] || prod.imageUrl || imgSharee} alt={prod.name} className="w-8 h-8 rounded object-cover shrink-0" />
+                                      <span className="truncate font-bold flex-1">{prod.name}</span>
+                                      <span className="font-black text-[#8D0D1D]">{selected ? "✓" : "+"}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <input
+                              type="text"
+                              value={voucherForm.tag}
+                              onChange={(e) => setVoucherForm(prev => ({ ...prev, tag: e.target.value }))}
+                              placeholder="ব্যাজ ট্যাগ (যেমন: Voucher Max / Category Offer)"
+                              className="bg-white border border-[#E5E7EB] rounded-full px-4 py-2 text-xs font-semibold outline-none w-full sm:w-64"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleSaveVoucherItem}
+                              className="bg-[#8D0D1D] hover:bg-[#730916] text-white px-5 py-2 rounded-full text-xs font-black shadow-xs cursor-pointer"
+                            >
+                              {voucherForm.id ? "✓ ভাউচার আপডেট করুন" : "+ নতুন ভাউচার যোগ করুন"}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Existing Vouchers Grid */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {vouchers.map(v => {
+                            const vRule = getCouponTargetRule(v);
+                            return (
+                              <div key={v.id} className="p-3.5 rounded-2xl border border-[#E5E7EB] bg-[#fffaf5] flex items-center justify-between gap-3">
+                                <div className="min-w-0 space-y-1">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#8D0D1D] text-white">{v.section === "shipping" ? "🚚 Shipping" : (v.section === "max" ? "👑 Max" : "🎟️ Mega")}</span>
+                                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-white border border-[#E5E7EB]">{v.code}</span>
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">{formatTargetScopeBadge(vRule)}</span>
+                                  </div>
+                                  <p className="text-xs font-black text-[#111827] truncate">{v.title} — {v.banglaTitle}</p>
+                                  <p className="text-[11px] text-[#64748B]">
+                                    ছাড়: {v.discountType === "percent" ? `${v.discountValue}%` : `৳${v.discountValue}`} • Min Spend: ৳{v.minSpend}
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => setVoucherForm({
+                                      id: v.id,
+                                      code: v.code || "",
+                                      title: v.title || "",
+                                      banglaTitle: v.banglaTitle || "",
+                                      discountType: v.discountType || "percent",
+                                      discountValue: v.discountValue ?? 10,
+                                      maxDiscount: v.maxDiscount ?? 300,
+                                      minSpend: v.minSpend ?? 0,
+                                      section: v.section || "mega",
+                                      targetType: vRule.targetType || "spend",
+                                      targetCategories: vRule.targetCategories || [],
+                                      targetProductIds: vRule.targetProductIds || [],
+                                      tag: v.tag || "Voucher Max",
+                                      validity: v.validity || "01/01/2026 - 31/12/2026",
+                                      badge: v.badge || "",
+                                      active: v.active !== false
+                                    })}
+                                    className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-[#E5E7EB] hover:border-[#8D0D1D] cursor-pointer"
+                                  >
+                                    ✏️
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      const nextList = vouchers.map(it => it.id === v.id ? { ...it, active: !it.active } : it);
+                                      setVouchers(nextList);
+                                      setStored("vouchers", nextList);
+                                      await saveVoucherPageCloud({ customVouchers: nextList });
+                                      notify("ভাউচার স্ট্যাটাস আপডেট হয়েছে!");
+                                    }}
+                                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                                      v.active ? "bg-emerald-50 text-emerald-700 border-emerald-300" : "bg-slate-100 text-slate-500 border-slate-200"
+                                    }`}
+                                  >
+                                    {v.active ? "On" : "Off"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      const nextList = vouchers.filter(it => it.id !== v.id);
+                                      setVouchers(nextList);
+                                      setStored("vouchers", nextList);
+                                      await saveVoucherPageCloud({ customVouchers: nextList });
+                                      notify("ভাউচার ডিলিট করা হয়েছে!");
+                                    }}
+                                    className="px-2 py-1 text-[#8D0D1D] font-bold hover:bg-rose-50 rounded-full cursor-pointer"
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* ========================================================= */}
             {/* 6. REVIEWS MANAGEMENT TAB */}
@@ -42880,6 +44115,15 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               🎁 কম্বো প্যাক বান্ডেল
                             </span>
                           )}
+                          {(() => {
+                            const matchedProd = products.find(pr => String(pr.id) === String(item.productId || item.id));
+                            const hasFreeDel = Boolean(item.freeDelivery || matchedProd?.freeDelivery || matchedProd?.attributes?.__freeDelivery);
+                            return hasFreeDel ? (
+                              <span className="inline-block bg-teal-100 text-[#00897b] border border-teal-300 text-[10px] font-black px-2 py-0.5 rounded-full mt-0.5 mr-1">
+                                🚚 ফ্রি ডেলিভারি
+                              </span>
+                            ) : null;
+                          })()}
                           {item.bundledProducts && item.bundledProducts.length > 0 && (
                             <p className="text-[10px] text-gray-500 truncate mt-0.5">
                               অন্তর্ভুক্ত: {item.bundledProducts.map(p => p.name).join(" + ")}
@@ -43590,9 +44834,22 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </button>
                     </div>
                     {appliedCoupon && (
-                      <p className="text-xs text-green-700 font-semibold mt-1.5">
-                        ✓ কুপন {appliedCoupon.code} প্রযোজ্য হয়েছে (-{discountAmount} ৳)
-                      </p>
+                      <div className="flex items-center justify-between gap-2 text-xs text-green-700 font-semibold mt-1.5">
+                        <span>
+                          ✓ কুপন {appliedCoupon.code} প্রযোজ্য হয়েছে (
+                          {couponShippingDiscount > 0
+                            ? `ডেলিভারি -${couponShippingDiscount} ৳`
+                            : (discountAmount > 0 ? `-${discountAmount} ৳` : "শর্ত প্রযোজ্য")}
+                          )
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => { setAppliedCoupon(null); setCouponInput(""); }}
+                          className="text-[11px] text-rose-600 underline cursor-pointer"
+                        >
+                          বাদ দিন
+                        </button>
+                      </div>
                     )}
                   </div>
 
@@ -43646,11 +44903,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </div>
                     )}
 
-                    {/* Delivery Charge with Free Shipping Voucher */}
+                    {/* Delivery Charge with Free Shipping Voucher / Free Delivery Products */}
                     <div className="flex justify-between">
-                      <span>ডেলিভারি চার্জ</span>
+                      <span>
+                        ডেলিভারি চার্জ
+                        {allPaidItemsFreeDelivery && effectiveDeliveryType !== "Express" && (
+                          <span className="ml-1 text-[10px] font-bold text-[#00897b]">(🚚 ফ্রি ডেলিভারি পণ্য)</span>
+                        )}
+                      </span>
                       <div className="text-right">
-                        {shippingVoucherDiscount > 0 ? (
+                        {totalShippingDiscount > 0 ? (
                           <span className="space-x-1.5">
                             <span className="line-through text-gray-400 text-[11px]">{deliveryCharge} ৳</span>
                             <span className="font-bold text-[#00897b]">
@@ -43658,10 +44920,19 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             </span>
                           </span>
                         ) : (
-                          <span>{deliveryCharge === 0 ? "ফ্রি (Free)" : `${deliveryCharge} ৳`}</span>
+                          <span className={deliveryCharge === 0 ? "font-bold text-[#00897b]" : ""}>
+                            {deliveryCharge === 0 ? "ফ্রি (Free 🚚)" : `${deliveryCharge} ৳`}
+                          </span>
                         )}
                       </div>
                     </div>
+
+                    {couponShippingDiscount > 0 && appliedCoupon && (
+                      <div className="flex justify-between text-[#00897b] font-bold bg-teal-50/80 px-2 py-1 rounded-lg border border-teal-200">
+                        <span>🚚 ফ্রি ডেলিভারি কুপন ({appliedCoupon.code}):</span>
+                        <span>- {couponShippingDiscount} ৳</span>
+                      </div>
+                    )}
 
                     {shippingVoucherDiscount > 0 && activeShippingVoucher && (
                       <div className="flex justify-between text-[#00897b] font-bold bg-teal-50/80 px-2 py-1 rounded-lg border border-teal-200">
@@ -47275,6 +48546,18 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 </p>
                               </div>
                             )}
+                            {Boolean(viewProduct.freeDelivery || viewProduct.attributes?.__freeDelivery) && (
+                              <div className="bg-gradient-to-r from-teal-600 to-emerald-600 text-white p-3 shadow-sm flex items-center justify-between gap-2" style={{ borderRadius: dRadius }}>
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="text-lg shrink-0">🚚</span>
+                                  <div className="min-w-0">
+                                    <span className="font-extrabold text-xs sm:text-sm block leading-tight">১০০% ফ্রি হোম ডেলিভারি প্রোডাক্ট</span>
+                                    <span className="text-[10.5px] text-teal-100 block leading-tight">এই পণ্যটি অর্ডার করলে স্ট্যান্ডার্ড ডেলিভারি চার্জ সম্পূর্ণ ফ্রি!</span>
+                                  </div>
+                                </div>
+                                <span className="bg-white text-teal-800 text-[10px] font-black px-2.5 py-0.5 rounded-full shrink-0">০ ৳ ডেলিভারি</span>
+                              </div>
+                            )}
                           </React.Fragment>
                         );
                       }
@@ -50605,6 +51888,22 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           </div>
                         </div>
 
+                        <label className="flex items-center justify-between p-3 rounded-xl bg-teal-50/90 border border-teal-300 cursor-pointer">
+                          <div>
+                            <span className="text-xs font-extrabold text-teal-900 flex items-center gap-1.5">
+                              <span>🚚</span>
+                              <span>ফ্রি ডেলিভারি (Free Delivery Product)</span>
+                            </span>
+                            <span className="text-[11px] text-teal-700 block mt-0.5">মার্ক করলে পণ্যটিতে "ফ্রি ডেলিভারি" ব্যাজ দেখাবে এবং ডেলিভারি চার্জ ০ ৳ হবে</span>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={Boolean(productForm.freeDelivery)}
+                            onChange={(e) => setProductForm(prev => ({ ...prev, freeDelivery: e.target.checked }))}
+                            className="w-4 h-4 accent-[#00897b]"
+                          />
+                        </label>
+
                         <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
                           <div>
                             <span className="text-xs font-extrabold text-slate-800 block">Express Delivery (চাঁদপুর জেলা)</span>
@@ -51718,11 +53017,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         <span style={apLabelStyle} className="min-w-0 leading-snug">
                           {ap.shippingLabel || "Shipping Information"} <span className="text-red-500">*</span>
                         </span>
-                        <span className="text-sm font-medium shrink-0 max-w-[46%] flex items-center justify-end gap-1" style={{ color: ap.subTextColor }}>
-                          <span className="truncate">
-                            {productForm.shippingWeightKg
-                              ? `${productForm.shippingWeightKg} kg${productForm.shippingDimensions ? ` • ${productForm.shippingDimensions}` : ""}`
-                              : "Set"}
+                        <span className="text-sm font-medium shrink-0 max-w-[52%] flex items-center justify-end gap-1" style={{ color: ap.subTextColor }}>
+                          <span className="truncate flex items-center gap-1">
+                            {productForm.freeDelivery && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-teal-100 text-[#00897b] text-[10px] font-black">🚚 ফ্রি ডেলিভারি</span>
+                            )}
+                            <span>
+                              {productForm.shippingWeightKg
+                                ? `${productForm.shippingWeightKg} kg${productForm.shippingDimensions ? ` • ${productForm.shippingDimensions}` : ""}`
+                                : (productForm.freeDelivery ? "" : "Set")}
+                            </span>
                           </span>
                           <span className="font-bold text-base shrink-0">›</span>
                         </span>
@@ -51834,6 +53138,15 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         </button>
                         <button
                           type="button"
+                          onClick={() => setProductForm(prev => ({ ...prev, freeDelivery: !prev.freeDelivery }))}
+                          className={`px-2.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                            productForm.freeDelivery ? "bg-[#00897b] text-white border-[#00897b] shadow-xs" : "bg-slate-50 text-slate-700 border-slate-200"
+                          }`}
+                        >
+                          🚚 ফ্রি ডেলিভারি
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setProductForm(prev => ({ ...prev, enabledForWeb: prev.enabledForWeb === false }))}
                           className={`px-2.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
                             productForm.enabledForWeb !== false ? "bg-emerald-600 text-white border-emerald-600" : "bg-slate-100 text-slate-500 border-slate-200"
@@ -51925,6 +53238,11 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       nextAttributes.__discountMode = "amount";
                       delete nextAttributes.__discountPercent;
                     }
+                    if (productForm.freeDelivery) {
+                      nextAttributes.__freeDelivery = true;
+                    } else {
+                      delete nextAttributes.__freeDelivery;
+                    }
 
                     const normalizedVideoUrl = (productForm.videoUrl || "").trim();
                     const normalizedVideoType = productForm.videoType || "upload";
@@ -51938,6 +53256,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     const payloadFields = {
                       ...productForm,
                       attributes: nextAttributes,
+                      freeDelivery: Boolean(productForm.freeDelivery),
                       price: cleanPrice,
                       regularPrice: cleanRegular,
                       offerPrice: hasValidOffer ? cleanOffer : 0,
@@ -53728,33 +55047,73 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
           {/* ========================================================= */}
           {/* 🎟️ VOUCHER CENTER FULLSCREEN / RESPONSIVE MODAL (স্ক্রিনশট ২ ও ৩ এর মতো) */}
           {/* ========================================================= */}
-          {isVoucherCenterOpen && (
+          {isVoucherCenterOpen && (() => {
+            const vp = getResolvedPageConfig().voucherPage || initialStoreConfig.pageConfig.voucherPage;
+            const accentCol = vp.accentColor || "#e53935";
+            const shipCol = vp.shippingAccentColor || "#00897b";
+            const modalRadius = `${vp.modalRadiusPx ?? 24}px`;
+            const cardRadius = `${vp.cardRadiusPx ?? 16}px`;
+            const maxVouchersList = vouchers.filter(v => v.section === "max" && v.active);
+            const megaVouchersList = vouchers.filter(v => {
+              if (!v.active) return false;
+              if (voucherCenterTab === "category") {
+                return v.targetType === "category" || v.targetType === "product";
+              }
+              return v.section === "mega";
+            });
+            const shippingVouchersList = vouchers.filter(v => v.section === "shipping" && v.active);
+
+            return (
             <div 
               className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 animate-fadeIn"
               onClick={() => setIsVoucherCenterOpen(false)}
             >
               <div 
-                className="bg-[#fef8f4] w-full max-w-xl h-full max-h-[94vh] rounded-3xl shadow-2xl border-2 border-rose-200/90 flex flex-col overflow-hidden animate-fadeIn relative"
+                className="w-full max-w-xl h-full max-h-[94vh] shadow-2xl border-2 flex flex-col overflow-hidden animate-fadeIn relative"
+                style={{
+                  backgroundColor: vp.modalBg || "#fef8f4",
+                  borderColor: vp.modalBorderColor || "#fecdd3",
+                  borderRadius: modalRadius
+                }}
                 onClick={(e) => e.stopPropagation()}
               >
-                {/* 1. Header (Matches Screenshot 2 & 3: Back button, Voucher Center title, coupon icon) */}
-                <div className="bg-white px-4 py-3 border-b border-rose-100 flex items-center justify-between shadow-2xs">
+                {/* 1. Header */}
+                <div
+                  className="px-4 py-3 border-b border-rose-100 flex items-center justify-between shadow-2xs"
+                  style={{ backgroundColor: vp.headerBg || "#ffffff" }}
+                >
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setIsVoucherCenterOpen(false)}
-                      className="w-9 h-9 rounded-full bg-rose-50 text-[#7a1c2b] flex items-center justify-center font-bold text-lg hover:bg-rose-100 transition active:scale-90"
+                      className="w-9 h-9 rounded-full bg-rose-50 text-[#7a1c2b] flex items-center justify-center font-bold text-lg hover:bg-rose-100 transition active:scale-90 cursor-pointer"
                       title="ফিরে যান"
                     >
                       ‹
                     </button>
                     <div>
-                      <h2 className="font-black text-base sm:text-lg text-gray-900 tracking-tight flex items-center gap-1.5">
-                        <span>Voucher Center</span>
-                        <span className="text-xs bg-[#7a1c2b] text-white px-2 py-0.5 rounded-full font-bold">সাজগোজ</span>
+                      <h2
+                        className="font-black text-base sm:text-lg tracking-tight flex items-center gap-1.5"
+                        style={{ color: vp.headerTitleColor || "#111827" }}
+                      >
+                        <span>{vp.modalTitle || "Voucher Center"}</span>
+                        {vp.brandBadgeText && (
+                          <span
+                            className="text-xs px-2 py-0.5 rounded-full font-bold"
+                            style={{
+                              backgroundColor: vp.brandBadgeBg || "#7a1c2b",
+                              color: vp.brandBadgeTextColor || "#ffffff"
+                            }}
+                          >
+                            {vp.brandBadgeText}
+                          </span>
+                        )}
                       </h2>
-                      <p className="text-[11px] text-[#b8956a] font-medium leading-none mt-0.5">
-                        ভাউচার কালেক্ট করুন ও চেকআউটে স্বয়ংক্রিয় ছাড় পান
+                      <p
+                        className="text-[11px] font-medium leading-none mt-0.5"
+                        style={{ color: vp.headerSubColor || "#b8956a" }}
+                      >
+                        {vp.modalSubtitle || "ভাউচার কালেক্ট করুন ও চেকআউটে স্বয়ংক্রিয় ছাড় পান"}
                       </p>
                     </div>
                   </div>
@@ -53764,7 +55123,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     <button
                       type="button"
                       onClick={() => setIsVoucherCenterOpen(false)}
-                      className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-500 hover:text-black hover:bg-gray-200 transition"
+                      className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-500 hover:text-black hover:bg-gray-200 transition cursor-pointer"
                       title="বন্ধ করুন"
                     >
                       ✕
@@ -53772,59 +55131,69 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   </div>
                 </div>
 
-                {/* 2. Top Filter Category Tabs (Red Background + Black Text) */}
-                <div className="bg-white px-3 py-2 border-b border-gray-100 flex items-center gap-2 overflow-x-auto scrollbar-none">
-                  {[
-                    { id: "all", label: "All Vouchers", icon: "✨" },
-                    { id: "max", label: "Voucher Max", icon: "🔥" },
-                    { id: "shipping", label: "Free Shipping Voucher", icon: "🚚" },
-                    { id: "category", label: "Category Voucher", icon: "👗" }
-                  ].map(tab => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setVoucherCenterTab(tab.id)}
-                      className={`px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-all flex items-center gap-1 cursor-pointer ${
-                        voucherCenterTab === tab.id
-                          ? "red-black-tab-active"
-                          : "red-black-tab"
-                      }`}
-                    >
-                      <span>{tab.icon}</span>
-                      <span>{tab.label}</span>
-                    </button>
-                  ))}
-                </div>
+                {/* 2. Top Filter Category Tabs */}
+                {vp.showFilterTabs !== false && (
+                  <div className="bg-white px-3 py-2 border-b border-gray-100 flex items-center gap-2 overflow-x-auto scrollbar-none">
+                    {[
+                      { id: "all", label: vp.tabAllLabel || "All Vouchers", icon: "✨" },
+                      { id: "max", label: vp.tabMaxLabel || "Voucher Max", icon: "🔥" },
+                      { id: "shipping", label: vp.tabShippingLabel || "Free Shipping Voucher", icon: "🚚" },
+                      { id: "category", label: vp.tabCategoryLabel || "Category Voucher", icon: "👗" }
+                    ].map(tab => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setVoucherCenterTab(tab.id)}
+                        className={`px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-all flex items-center gap-1 cursor-pointer ${
+                          voucherCenterTab === tab.id
+                            ? "red-black-tab-active"
+                            : "red-black-tab"
+                        }`}
+                      >
+                        <span>{tab.icon}</span>
+                        <span>{tab.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {/* 3. Scrollable Voucher List Content */}
                 <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
 
-                  {/* TOP HORIZONTAL CAROUSEL: VOUCHER MAX (Matches Screenshot 2 top cards) */}
-                  {(voucherCenterTab === "all" || voucherCenterTab === "max") && (
+                  {/* TOP HORIZONTAL CAROUSEL: VOUCHER MAX */}
+                  {vp.showMaxSection !== false && (voucherCenterTab === "all" || voucherCenterTab === "max") && maxVouchersList.length > 0 && (
                     <div className="space-y-2">
                       <div className="flex items-center justify-between px-1">
                         <span className="text-xs font-black text-gray-800 uppercase tracking-wider flex items-center gap-1">
                           <span>👑</span>
-                          <span>শীর্ষ মেগা সেভার্স (Voucher Max)</span>
+                          <span>{vp.maxSectionTitle || "শীর্ষ মেগা সেভার্স (Voucher Max)"}</span>
                         </span>
-                        <span className="text-[10px] text-gray-500">বড় অর্ডারে সর্বোচ্চ সাশ্রয়</span>
+                        <span className="text-[10px] text-gray-500">{vp.maxSectionSub || "বড় অর্ডারে সর্বোচ্চ সাশ্রয়"}</span>
                       </div>
 
                       <div className="flex items-stretch gap-3 overflow-x-auto pb-2 scrollbar-none snap-x">
-                        {vouchers.filter(v => v.section === "max" && v.active).map(v => {
+                        {maxVouchersList.map(v => {
                           const isCollected = collectedVouchers.includes(v.id);
+                          const vRule = getCouponTargetRule(v);
                           return (
                             <div
                               key={v.id}
-                              className="w-[260px] sm:w-[280px] shrink-0 bg-white rounded-2xl border-2 border-rose-200 shadow-sm p-3 flex flex-col justify-between relative overflow-hidden group snap-start"
+                              style={{ borderRadius: cardRadius, backgroundColor: vp.sectionCardBg || "#ffffff" }}
+                              className="w-[260px] sm:w-[280px] shrink-0 border-2 border-rose-200 shadow-sm p-3 flex flex-col justify-between relative overflow-hidden group snap-start"
                             >
-                              <div className="flex items-start justify-between">
+                              <div className="flex items-start justify-between gap-2">
                                 <div>
-                                  <span className="text-[9px] bg-rose-100 text-[#e53935] font-black px-1.5 py-0.5 rounded-full">
+                                  <span
+                                    className="text-[9px] bg-rose-100 font-black px-1.5 py-0.5 rounded-full"
+                                    style={{ color: accentCol }}
+                                  >
                                     {v.tag || "Voucher Max"}
                                   </span>
-                                  <h3 className="text-xl sm:text-2xl font-black text-[#e53935] mt-1 leading-none">
-                                    ৳{Number(v.discountValue).toLocaleString()}
+                                  <h3
+                                    className="text-xl sm:text-2xl font-black mt-1 leading-none"
+                                    style={{ color: accentCol }}
+                                  >
+                                    {v.discountType === "percent" ? `${v.discountValue}% OFF` : `৳${Number(v.discountValue).toLocaleString()}`}
                                   </h3>
                                   <p className="text-[11px] text-gray-500 mt-1">
                                     Min. Spend ৳{Number(v.minSpend).toLocaleString()}
@@ -53834,31 +55203,47 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   <span className="font-black text-xs text-gray-800 block leading-tight">
                                     {v.title}
                                   </span>
+                                  {vp.showCouponCodeBadge !== false && v.code && (
+                                    <span className="inline-block mt-1 font-mono text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-[#7a1c2b] border border-rose-200">
+                                      {v.code}
+                                    </span>
+                                  )}
                                   <span className="text-[10px] text-gray-400 block mt-1">
                                     {v.validity}
                                   </span>
                                 </div>
                               </div>
 
+                              {vp.showTargetBadge !== false && (vRule.targetType === "category" || vRule.targetType === "product") && (
+                                <div className="mt-2">
+                                  <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                                    {formatTargetScopeBadge(vRule)}
+                                  </span>
+                                </div>
+                              )}
+
                               <div className="mt-3 pt-2 border-t border-dashed border-gray-200 flex items-center justify-between">
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedVoucherForTc(v)}
-                                  className="text-[10px] text-gray-400 hover:text-gray-600 underline"
-                                >
-                                  T&C
-                                </button>
+                                {vp.showTcLink !== false ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedVoucherForTc(v)}
+                                    className="text-[10px] text-gray-400 hover:text-gray-600 underline cursor-pointer"
+                                  >
+                                    T&C
+                                  </button>
+                                ) : <span />}
                                 <button
                                   type="button"
                                   onClick={() => handleCollectVoucher(v.id)}
+                                  style={!isCollected ? { backgroundColor: vp.collectBtnBg || accentCol, color: vp.collectBtnText || "#ffffff" } : undefined}
                                   className={`px-4 py-1.5 rounded-full font-bold text-xs transition active:scale-95 shadow-sm flex items-center gap-1 cursor-pointer ${
                                     isCollected
                                       ? "bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200"
-                                      : "bg-[#e53935] hover:bg-[#c62828] text-white shadow-rose-200"
+                                      : ""
                                   }`}
                                   title={isCollected ? "ক্লিক করে আনসিলেক্ট করুন" : "ভাউচার কালেক্ট করুন"}
                                 >
-                                  {isCollected ? "Collected ✓" : "Collect"}
+                                  {isCollected ? (vp.collectedBtnLabel || "Collected ✓") : (vp.collectBtnLabel || "Collect")}
                                 </button>
                               </div>
                             </div>
@@ -53868,59 +55253,69 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     </div>
                   )}
 
-                  {/* ========================================================= */}
-                  {/* SECTION 1: সাজগোজ Mega Voucher (Matches Screenshot 2) */}
-                  {/* ========================================================= */}
-                  {(voucherCenterTab === "all" || voucherCenterTab === "max" || voucherCenterTab === "category") && (
-                    <div className="bg-white rounded-3xl p-3.5 sm:p-4 border border-rose-100 shadow-sm space-y-3">
-                      {/* Section Header */}
+                  {/* SECTION 1: সাজগোজ Mega Voucher */}
+                  {vp.showMegaSection !== false && (voucherCenterTab === "all" || voucherCenterTab === "max" || voucherCenterTab === "category") && (
+                    <div
+                      className="rounded-3xl p-3.5 sm:p-4 border border-rose-100 shadow-sm space-y-3"
+                      style={{ backgroundColor: vp.sectionCardBg || "#ffffff" }}
+                    >
                       <div className="flex items-center justify-between pb-2 border-b border-gray-100">
                         <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-xl bg-rose-100 text-[#e53935] flex items-center justify-center font-bold text-sm">
+                          <div
+                            className="w-7 h-7 rounded-xl bg-rose-100 flex items-center justify-center font-bold text-sm"
+                            style={{ color: accentCol }}
+                          >
                             🎟️
                           </div>
                           <div>
                             <h3 className="font-black text-sm sm:text-base text-gray-900 leading-none">
-                              সাজগোজ Mega Voucher
+                              {voucherCenterTab === "category" ? (vp.tabCategoryLabel || "Category & Product Vouchers") : (vp.megaSectionTitle || "সাজগোজ Mega Voucher")}
                             </h3>
                             <p className="text-[10px] sm:text-[11px] text-gray-500 mt-0.5 leading-none">
-                              Platform Wide Sajgoj Vouchers
+                              {vp.megaSectionSub || "Platform Wide Sajgoj Vouchers"}
                             </p>
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const megaIds = vouchers.filter(v => v.section === "mega" && v.active).map(v => v.id);
-                            handleCollectAllVouchers(megaIds);
-                          }}
-                          className={`px-3 py-1 rounded-full text-[11px] font-bold transition active:scale-95 shadow-2xs cursor-pointer ${
-                            vouchers.filter(v => v.section === "mega" && v.active).every(v => collectedVouchers.includes(v.id))
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-rose-50 hover:text-rose-700"
-                              : "border border-[#e53935] text-[#e53935] hover:bg-rose-50"
-                          }`}
-                          title="ক্লিক করে এই সেকশনের সবগুলো কালেক্ট বা আনসিলেক্ট করুন"
-                        >
-                          {vouchers.filter(v => v.section === "mega" && v.active).every(v => collectedVouchers.includes(v.id)) ? "✓ Collected all" : "Collect all"}
-                        </button>
+                        {megaVouchersList.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleCollectAllVouchers(megaVouchersList.map(v => v.id))}
+                            style={!megaVouchersList.every(v => collectedVouchers.includes(v.id)) ? { borderColor: accentCol, color: accentCol } : undefined}
+                            className={`px-3 py-1 rounded-full text-[11px] font-bold transition active:scale-95 shadow-2xs cursor-pointer border ${
+                              megaVouchersList.every(v => collectedVouchers.includes(v.id))
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-rose-50 hover:text-rose-700"
+                                : "hover:bg-rose-50"
+                            }`}
+                          >
+                            {megaVouchersList.every(v => collectedVouchers.includes(v.id)) ? (vp.collectedAllLabel || "✓ Collected all") : (vp.collectAllLabel || "Collect all")}
+                          </button>
+                        )}
                       </div>
 
-                      {/* Mega Voucher Tickets List */}
                       <div className="space-y-2.5">
-                        {vouchers.filter(v => (v.section === "mega" || (voucherCenterTab === "category" && v.targetType === "category")) && v.active).map(v => {
+                        {megaVouchersList.length === 0 ? (
+                          <p className="text-center text-xs text-gray-400 py-4">এই ক্যাটাগরিতে কোনো সক্রিয় ভাউচার নেই</p>
+                        ) : megaVouchersList.map(v => {
                           const isCollected = collectedVouchers.includes(v.id);
+                          const vRule = getCouponTargetRule(v);
                           return (
                             <div
                               key={v.id}
-                              className="relative bg-gradient-to-r from-white via-white to-rose-50/40 rounded-2xl border border-rose-100 p-3 shadow-2xs flex items-center justify-between gap-3 overflow-hidden group hover:border-rose-300 transition-all"
+                              style={{ borderRadius: cardRadius }}
+                              className="relative bg-gradient-to-r from-white via-white to-rose-50/40 border border-rose-100 p-3 shadow-2xs flex items-center justify-between gap-3 overflow-hidden group hover:border-rose-300 transition-all"
                             >
-                              {/* Left Voucher Amount Badge */}
                               <div className="w-[88px] sm:w-[98px] shrink-0 border-r border-dashed border-rose-200 pr-2">
-                                <span className="inline-block text-[8px] bg-rose-100 text-[#e53935] font-black px-1.5 py-0.2 rounded-full mb-0.5">
+                                <span
+                                  className="inline-block text-[8px] bg-rose-100 font-black px-1.5 py-0.2 rounded-full mb-0.5"
+                                  style={{ color: accentCol }}
+                                >
                                   {v.tag || "Voucher Max"}
                                 </span>
-                                <div className="text-base sm:text-lg font-black text-[#e53935] leading-tight">
+                                <div
+                                  className="text-base sm:text-lg font-black leading-tight"
+                                  style={{ color: accentCol }}
+                                >
                                   {v.discountType === "percent" ? `${v.discountValue}% OFF` : `৳${v.discountValue} OFF`}
                                 </div>
                                 <div className="text-[10px] text-gray-500 leading-tight mt-0.5">
@@ -53928,42 +55323,54 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 </div>
                               </div>
 
-                              {/* Middle Description */}
                               <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex items-center gap-1.5 flex-wrap">
                                   <h4 className="font-extrabold text-xs sm:text-sm text-gray-900 truncate">
                                     {v.title}
                                   </h4>
+                                  {vp.showCouponCodeBadge !== false && v.code && (
+                                    <span className="font-mono text-[9px] font-bold px-1.5 py-0.2 rounded bg-rose-50 text-[#7a1c2b] border border-rose-200">
+                                      {v.code}
+                                    </span>
+                                  )}
                                 </div>
                                 <p className="text-[11px] text-[#7a1c2b] font-medium mt-0.5 truncate">
                                   {v.banglaTitle}
                                 </p>
+                                {vp.showTargetBadge !== false && (vRule.targetType === "category" || vRule.targetType === "product") && (
+                                  <span className="inline-block mt-1 text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                                    {formatTargetScopeBadge(vRule)}
+                                  </span>
+                                )}
                                 <div className="flex items-center gap-2 mt-1 text-[10px] text-gray-400">
                                   <span>{v.validity}</span>
-                                  <span>•</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => setSelectedVoucherForTc(v)}
-                                    className="text-gray-400 hover:text-gray-700 underline"
-                                  >
-                                    T&C
-                                  </button>
+                                  {vp.showTcLink !== false && (
+                                    <>
+                                      <span>•</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedVoucherForTc(v)}
+                                        className="text-gray-400 hover:text-gray-700 underline cursor-pointer"
+                                      >
+                                        T&C
+                                      </button>
+                                    </>
+                                  )}
                                 </div>
                               </div>
 
-                              {/* Right Collect Button */}
                               <div className="shrink-0">
                                 <button
                                   type="button"
                                   onClick={() => handleCollectVoucher(v.id)}
+                                  style={!isCollected ? { backgroundColor: vp.collectBtnBg || accentCol, color: vp.collectBtnText || "#ffffff" } : undefined}
                                   className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-full font-bold text-xs transition active:scale-95 shadow-sm flex items-center gap-1 cursor-pointer ${
                                     isCollected
                                       ? "bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200"
-                                      : "bg-[#e53935] hover:bg-[#c62828] text-white shadow-rose-200"
+                                      : ""
                                   }`}
-                                  title={isCollected ? "ক্লিক করে আনসিলেক্ট করুন" : "ভাউচার কালেক্ট করুন"}
                                 >
-                                  {isCollected ? "Collected ✓" : "Collect"}
+                                  {isCollected ? (vp.collectedBtnLabel || "Collected ✓") : (vp.collectBtnLabel || "Collect")}
                                 </button>
                               </div>
                             </div>
@@ -53973,56 +55380,61 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     </div>
                   )}
 
-                  {/* ========================================================= */}
-                  {/* SECTION 2: Free shipping vouchers (Matches Screenshot 3) */}
-                  {/* ========================================================= */}
-                  {(voucherCenterTab === "all" || voucherCenterTab === "shipping") && (
-                    <div className="bg-white rounded-3xl p-3.5 sm:p-4 border border-teal-100 shadow-sm space-y-3">
-                      {/* Section Header */}
+                  {/* SECTION 2: Free shipping vouchers */}
+                  {vp.showShippingSection !== false && (voucherCenterTab === "all" || voucherCenterTab === "shipping") && (
+                    <div
+                      className="rounded-3xl p-3.5 sm:p-4 border border-teal-100 shadow-sm space-y-3"
+                      style={{ backgroundColor: vp.sectionCardBg || "#ffffff" }}
+                    >
                       <div className="flex items-center justify-between pb-2 border-b border-gray-100">
                         <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-xl bg-teal-100 text-[#00897b] flex items-center justify-center font-bold text-sm">
+                          <div
+                            className="w-7 h-7 rounded-xl bg-teal-100 flex items-center justify-center font-bold text-sm"
+                            style={{ color: shipCol }}
+                          >
                             🚚
                           </div>
                           <div>
                             <h3 className="font-black text-sm sm:text-base text-gray-900 leading-none">
-                              Free shipping vouchers
+                              {vp.shippingSectionTitle || "Free shipping vouchers"}
                             </h3>
                             <p className="text-[10px] sm:text-[11px] text-gray-500 mt-0.5 leading-none">
-                              ফ্রি ও ছাড়যুক্ত ডেলিভারি ভাউচার
+                              {vp.shippingSectionSub || "ফ্রি ও ছাড়যুক্ত ডেলিভারি ভাউচার"}
                             </p>
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const shipIds = vouchers.filter(v => v.section === "shipping" && v.active).map(v => v.id);
-                            handleCollectAllVouchers(shipIds);
-                          }}
-                          className={`px-3 py-1 rounded-full text-[11px] font-bold transition active:scale-95 shadow-2xs cursor-pointer ${
-                            vouchers.filter(v => v.section === "shipping" && v.active).every(v => collectedVouchers.includes(v.id))
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-teal-50 hover:text-teal-700"
-                              : "border border-[#00897b] text-[#00897b] hover:bg-teal-50"
-                          }`}
-                          title="ক্লিক করে এই সেকশনের সবগুলো কালেক্ট বা আনসিলেক্ট করুন"
-                        >
-                          {vouchers.filter(v => v.section === "shipping" && v.active).every(v => collectedVouchers.includes(v.id)) ? "✓ Collected all" : "Collect all"}
-                        </button>
+                        {shippingVouchersList.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleCollectAllVouchers(shippingVouchersList.map(v => v.id))}
+                            style={!shippingVouchersList.every(v => collectedVouchers.includes(v.id)) ? { borderColor: shipCol, color: shipCol } : undefined}
+                            className={`px-3 py-1 rounded-full text-[11px] font-bold transition active:scale-95 shadow-2xs cursor-pointer border ${
+                              shippingVouchersList.every(v => collectedVouchers.includes(v.id))
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-teal-50 hover:text-teal-700"
+                                : "hover:bg-teal-50"
+                            }`}
+                          >
+                            {shippingVouchersList.every(v => collectedVouchers.includes(v.id)) ? (vp.collectedAllLabel || "✓ Collected all") : (vp.collectAllLabel || "Collect all")}
+                          </button>
+                        )}
                       </div>
 
-                      {/* Free Shipping Tickets List */}
                       <div className="space-y-2.5">
-                        {vouchers.filter(v => v.section === "shipping" && v.active).map(v => {
+                        {shippingVouchersList.map(v => {
                           const isCollected = collectedVouchers.includes(v.id);
+                          const vRule = getCouponTargetRule(v);
                           return (
                             <div
                               key={v.id}
-                              className="relative bg-gradient-to-r from-white via-white to-teal-50/40 rounded-2xl border border-teal-100 p-3 shadow-2xs flex items-center justify-between gap-3 overflow-hidden group hover:border-teal-300 transition-all"
+                              style={{ borderRadius: cardRadius }}
+                              className="relative bg-gradient-to-r from-white via-white to-teal-50/40 border border-teal-100 p-3 shadow-2xs flex items-center justify-between gap-3 overflow-hidden group hover:border-teal-300 transition-all"
                             >
-                              {/* Left Voucher Amount Badge */}
                               <div className="w-[88px] sm:w-[98px] shrink-0 border-r border-dashed border-teal-200 pr-2">
-                                <div className="text-base sm:text-lg font-black text-[#00897b] leading-tight">
+                                <div
+                                  className="text-base sm:text-lg font-black leading-tight"
+                                  style={{ color: shipCol }}
+                                >
                                   ৳{v.discountValue}
                                 </div>
                                 <div className="text-[10px] text-gray-500 leading-tight mt-0.5">
@@ -54030,47 +55442,59 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 </div>
                               </div>
 
-                              {/* Middle Description */}
                               <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex items-center gap-1.5 flex-wrap">
                                   <h4 className="font-extrabold text-xs sm:text-sm text-gray-900 truncate">
                                     {v.title}
                                   </h4>
+                                  {vp.showCouponCodeBadge !== false && v.code && (
+                                    <span className="font-mono text-[9px] font-bold px-1.5 py-0.2 rounded bg-teal-50 text-teal-800 border border-teal-200">
+                                      {v.code}
+                                    </span>
+                                  )}
                                 </div>
                                 <p className="text-[11px] text-teal-800 font-medium mt-0.5 truncate">
                                   {v.banglaTitle}
                                 </p>
+                                {vp.showTargetBadge !== false && (vRule.targetType === "category" || vRule.targetType === "product") && (
+                                  <span className="inline-block mt-1 text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                                    {formatTargetScopeBadge(vRule)}
+                                  </span>
+                                )}
                                 <div className="flex items-center gap-2 mt-1 text-[10px] text-gray-400">
                                   <span>{v.validity}</span>
-                                  <span>•</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => setSelectedVoucherForTc(v)}
-                                    className="text-gray-400 hover:text-gray-700 underline"
-                                  >
-                                    T&C
-                                  </button>
+                                  {vp.showTcLink !== false && (
+                                    <>
+                                      <span>•</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedVoucherForTc(v)}
+                                        className="text-gray-400 hover:text-gray-700 underline cursor-pointer"
+                                      >
+                                        T&C
+                                      </button>
+                                    </>
+                                  )}
                                 </div>
                               </div>
 
-                              {/* Right Collect Button */}
                               <div className="shrink-0 flex flex-col items-end gap-1">
                                 {v.badge && (
-                                  <span className="text-[9px] bg-teal-500 text-white font-black px-1.5 py-0.2 rounded-full">
+                                  <span className="text-[9px] text-white font-black px-1.5 py-0.2 rounded-full" style={{ backgroundColor: shipCol }}>
                                     {v.badge}
                                   </span>
                                 )}
                                 <button
                                   type="button"
                                   onClick={() => handleCollectVoucher(v.id)}
+                                  style={!isCollected ? { backgroundColor: shipCol, color: vp.collectBtnText || "#ffffff" } : undefined}
                                   className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-full font-bold text-xs transition active:scale-95 shadow-sm flex items-center gap-1 cursor-pointer ${
                                     isCollected
                                       ? "bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-teal-50 hover:text-teal-700 hover:border-teal-200"
-                                      : "bg-[#00897b] hover:bg-[#00695c] text-white shadow-teal-200"
+                                      : ""
                                   }`}
-                                  title={isCollected ? "ক্লিক করে আনসিলেক্ট করুন" : "ভাউচার কালেক্ট করুন"}
                                 >
-                                  {isCollected ? "Collected ✓" : (v.badge ? `Collect ${v.badge}` : "Collect")}
+                                  {isCollected ? (vp.collectedBtnLabel || "Collected ✓") : (v.badge ? `${vp.collectBtnLabel || "Collect"} ${v.badge}` : (vp.collectBtnLabel || "Collect"))}
                                 </button>
                               </div>
                             </div>
@@ -54083,26 +55507,37 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 </div>
 
                 {/* 4. Bottom Quick Checkout / Shop Bar */}
-                <div className="bg-white p-3 border-t border-rose-100 flex items-center justify-between gap-3 shadow-lg">
+                <div
+                  className="p-3 border-t border-rose-100 flex items-center justify-between gap-3 shadow-lg"
+                  style={{ backgroundColor: vp.headerBg || "#ffffff" }}
+                >
                   <div className="text-xs">
                     <span className="text-gray-500">সংগৃহীত ভাউচার: </span>
-                    <span className="font-black text-[#7a1c2b]">{collectedVouchers.length} টি</span>
+                    <span className="font-black" style={{ color: vp.shopCtaBg || "#7a1c2b" }}>{collectedVouchers.length} টি</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
                       setIsVoucherCenterOpen(false);
-                      const el = document.getElementById("products-section");
-                      if (el) el.scrollIntoView({ behavior: "smooth" });
+                      setActiveTab("Storefront");
+                      setTimeout(() => {
+                        const el = document.getElementById("products-section");
+                        if (el) el.scrollIntoView({ behavior: "smooth" });
+                      }, 80);
                     }}
-                    className="px-5 py-2.5 rounded-full bg-[#7a1c2b] text-white text-xs font-bold shadow hover:bg-[#681727] transition active:scale-95"
+                    style={{
+                      backgroundColor: vp.shopCtaBg || "#7a1c2b",
+                      color: vp.shopCtaText || "#ffffff"
+                    }}
+                    className="px-5 py-2.5 rounded-full text-xs font-bold shadow hover:opacity-95 transition active:scale-95 cursor-pointer"
                   >
-                    🛍️ স্টোরে পণ্য ব্রাউজ করুন
+                    {vp.shopCtaLabel || "🛍️ স্টোরে পণ্য ব্রাউজ করুন"}
                   </button>
                 </div>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* ========================================================= */}
           {/* 📄 VOUCHER TERMS & CONDITIONS (T&C) MODAL */}
