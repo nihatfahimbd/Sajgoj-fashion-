@@ -2775,10 +2775,10 @@
           searchToolBtnBg: "#f8f9fa",
           searchToolBtnText: "#111827",
           searchToolBtnBorder: "#e5e7eb",
-          searchScanBtnBg: "#8d0d1d",
-          searchScanBtnBgEnd: "#730916",
-          searchScanBtnText: "#ffffff",
-          searchScanBtnBorder: "#8d0d1d",
+          searchScanBtnBg: "transparent",
+          searchScanBtnBgEnd: "transparent",
+          searchScanBtnText: "#111827",
+          searchScanBtnBorder: "transparent",
           searchBorderWidthPx: 1,
           searchRadiusPx: 24,
           // 4. Voucher Strip Block
@@ -10169,6 +10169,7 @@
         setVoiceInterimText("");
         setVoiceDictationActive(false);
         setVoiceActiveFieldKey("");
+        setIsVoiceStudioOpen(false);
       }, []);
 
       const isSupportedVoiceInputEl = (el) => {
@@ -10467,7 +10468,9 @@
 
         setVoiceDictationError("");
         setVoiceActiveFieldKey(requestedFieldKey || "__global__");
-        setIsVoiceStudioOpen(true);
+        if (!requestedFieldKey) {
+          setIsVoiceStudioOpen(true);
+        }
         voiceShouldContinueRef.current = true;
         setVoiceDictationActive(true);
 
@@ -21905,12 +21908,11 @@
                                           return (
                                             <span
                                               key={tKey}
-                                              className="px-1.5 py-0.5 text-[8px] font-black inline-flex items-center gap-0.5"
+                                              className="px-1 py-0.5 text-[8px] font-black inline-flex items-center gap-0.5"
                                               style={{
-                                                background: `linear-gradient(135deg, ${hp.searchScanBtnBg || "#8d0d1d"}, ${hp.searchScanBtnBgEnd || "#730916"})`,
-                                                color: hp.searchScanBtnText || "#ffffff",
-                                                border: `1px solid ${hp.searchScanBtnBorder || "#8d0d1d"}`,
-                                                borderRadius: `${hp.searchRadiusPx ?? 24}px`
+                                                background: "transparent",
+                                                color: hp.searchInputText || "#111827",
+                                                border: "none"
                                               }}
                                             >
                                               <ScanFrameIcon className="w-2.5 h-2.5" />
@@ -29227,17 +29229,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                         setIsScannerOpen(true);
                                         startScanner();
                                       }}
-                                      className="px-2.5 py-1 text-xs flex items-center gap-1 active:scale-95 cursor-pointer font-black"
+                                      className="px-1.5 py-1 text-xs flex items-center gap-1 active:scale-95 cursor-pointer font-black bg-transparent hover:opacity-80 transition"
                                       style={{
-                                        background: `linear-gradient(135deg, ${hp.searchScanBtnBg} 0%, ${hp.searchScanBtnBgEnd} 100%)`,
-                                        color: hp.searchScanBtnText,
-                                        border: `${hp.searchBorderWidthPx}px solid ${hp.searchScanBtnBorder}`,
-                                        borderRadius: `${hp.searchRadiusPx}px`
+                                        background: "transparent",
+                                        color: hp.searchInputText || "#111827",
+                                        border: "none"
                                       }}
                                       title="QR বা বারকোড স্ক্যান করুন"
                                       aria-label="স্ক্যান করুন"
                                     >
-                                      <ScanFrameIcon className="w-3.5 h-3.5" />
+                                      <ScanFrameIcon className="w-4 h-4" />
                                       <span className="text-[10px]">{hp.scanBtnLabel || "স্ক্যান"}</span>
                                     </button>
                                   );
@@ -29762,17 +29763,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                             setIsScannerOpen(true);
                                             startScanner();
                                           }}
-                                          className="active:scale-95 px-2 py-1 text-[10px] flex items-center gap-1 cursor-pointer font-black"
+                                          className="active:scale-95 px-1.5 py-1 text-[10px] flex items-center gap-1 cursor-pointer font-black bg-transparent hover:opacity-80 transition"
                                           style={{
-                                            background: `linear-gradient(135deg, ${hp.searchScanBtnBg} 0%, ${hp.searchScanBtnBgEnd} 100%)`,
-                                            color: hp.searchScanBtnText,
-                                            border: `${hp.searchBorderWidthPx}px solid ${hp.searchScanBtnBorder}`,
-                                            borderRadius: `${hp.searchRadiusPx}px`
+                                            background: "transparent",
+                                            color: hp.searchInputText || "#111827",
+                                            border: "none"
                                           }}
                                           title="QR বা বারকোড স্ক্যান করুন"
                                           aria-label="স্ক্যান করুন"
                                         >
-                                          <ScanFrameIcon className="w-3.5 h-3.5" />
+                                          <ScanFrameIcon className="w-4 h-4" />
                                           <span className="font-black">{hp.scanBtnLabel || "স্ক্যান"}</span>
                                         </button>
                                       );
@@ -54327,7 +54327,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
             );
           })()}
 
-          {/* UNIVERSAL BENGALI VOICE-TO-TEXT STUDIO DOCK (ADMIN + STOREFRONT) */}
+          {/* UNIVERSAL BENGALI VOICE-TO-TEXT STUDIO DOCK (HIDDEN WHEN IDLE — SHOWS ONLY WHILE DICTATING) */}
+          {(voiceDictationActive || isVoiceStudioOpen) && (
           <div
             data-voice-studio-ui="true"
             className={`fixed ${activeTab === "Storefront" ? "bottom-20 left-3 sm:bottom-5 sm:left-5" : "bottom-20 lg:bottom-5 left-3 sm:left-5"} z-[115] flex flex-col items-start`}
@@ -54347,9 +54348,12 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => setIsVoiceStudioOpen(false)}
+                    onClick={() => {
+                      if (voiceDictationActive) stopUniversalVoiceDictation(false);
+                      setIsVoiceStudioOpen(false);
+                    }}
                     className="w-7 h-7 rounded-full bg-white border border-[#E5E7EB] text-[#111827] hover:bg-slate-100 text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer"
-                    title="প্যানেল ছোট করুন"
+                    title="বন্ধ করুন"
                   >
                     ✕
                   </button>
@@ -54505,7 +54509,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
               </div>
             )}
 
-            {/* Main Compact Floating Mic Pill */}
+            {/* Compact Active Mic Pill (Visible ONLY while dictating or studio open) */}
             <div className="flex items-center gap-1 bg-white/95 backdrop-blur-md rounded-full p-1 border border-[#E5E7EB] shadow-xl">
               <button
                 type="button"
@@ -54518,13 +54522,13 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       ? "bg-[#FDF2F2] text-[#8D0D1D] hover:bg-[#FCE7E9]"
                       : "bg-slate-100 text-[#64748B]"
                 }`}
-                title="যেকোনো লেখার বক্সে ট্যাপ করে বাংলায় মুখে বলে টাইপ করুন"
+                title="ভয়েস টাইপিং থামান বা শুরু করুন"
                 aria-label="বাংলা ভয়েস-টু-টেক্সট মাইক"
               >
                 <span className="flex items-center justify-center leading-none">
                   {voiceDictationActive ? "⏹" : <StraightMicIcon className="w-4 h-4" />}
                 </span>
-                <span>{voiceDictationActive ? "শুনছি..." : "ভয়েস টেক্সট"}</span>
+                <span>{voiceDictationActive ? "শুনছি... (থামান)" : "ভয়েস টেক্সট"}</span>
               </button>
               <button
                 type="button"
@@ -54540,8 +54544,22 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
               >
                 {isVoiceStudioOpen ? "▾" : "▴"}
               </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  if (voiceDictationActive) stopUniversalVoiceDictation(false);
+                  setIsVoiceStudioOpen(false);
+                }}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-700 flex items-center justify-center text-xs font-bold transition cursor-pointer"
+                title="বন্ধ করুন"
+                aria-label="ভয়েস বার বন্ধ করুন"
+              >
+                ✕
+              </button>
             </div>
           </div>
+          )}
 
           {/* Toast Notification */}
           {toast && (
