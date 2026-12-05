@@ -35348,7 +35348,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             className="w-full overflow-x-auto scroll-smooth"
                             style={{ WebkitOverflowScrolling: "touch" }}
                           >
-                            <table className="w-full min-w-[740px] border-collapse text-left">
+                            <table className="w-full min-w-[830px] border-collapse text-left">
                               <thead>
                                 <tr style={{ backgroundColor: "#5e121c" }} className="text-white text-[11px] font-extrabold uppercase tracking-wider">
                                   <th className="px-3.5 py-3 whitespace-nowrap">ORDER ID</th>
@@ -35357,7 +35357,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   <th className="px-3 py-3 whitespace-nowrap">DATE</th>
                                   <th className="px-3 py-3 text-center whitespace-nowrap">STATUS</th>
                                   <th className="px-3 py-3 text-right whitespace-nowrap">TOTAL</th>
-                                  <th className="px-3 py-3 text-right whitespace-nowrap w-[88px]"></th>
+                                  <th className="px-3 py-3 text-center whitespace-nowrap min-w-[92px]">Order View</th>
+                                  <th className="px-3 py-3 text-center whitespace-nowrap min-w-[76px]">Print</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-100">
@@ -35472,35 +35473,37 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                         </span>
                                       </td>
 
-                                      {/* 7. ACTIONS (#3 Eye View + Three Dots Menu) */}
-                                      <td className="px-3 py-3 align-middle text-right whitespace-nowrap">
-                                        <div className="inline-flex items-center justify-end gap-1.5">
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setOpenOrderStatusMenuId(null);
-                                              setOpenOrderDotsMenuId(null);
-                                              setViewInvoiceOrder(o);
-                                            }}
-                                            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-xs cursor-pointer transition"
-                                            title="অর্ডার বিবরণী দেখুন"
-                                            aria-label={`View order ${o.id}`}
-                                          >
-                                            👁️
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setOpenOrderStatusMenuId(null);
-                                              setOpenOrderDotsMenuId(openOrderDotsMenuId === o.id ? null : o.id);
-                                            }}
-                                            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center justify-center font-black text-xs cursor-pointer transition"
-                                            title="প্রিন্ট ও অন্যান্য অপশন"
-                                            aria-label={`More actions for order ${o.id}`}
-                                          >
-                                            •••
-                                          </button>
-                                        </div>
+                                      {/* 7. ORDER VIEW (#3 Eye View) */}
+                                      <td className="px-3 py-3 align-middle text-center whitespace-nowrap">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenOrderStatusMenuId(null);
+                                            setOpenOrderDotsMenuId(null);
+                                            setViewInvoiceOrder(o);
+                                          }}
+                                          className="w-8 h-8 mx-auto rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 border border-slate-200 flex items-center justify-center text-xs cursor-pointer transition"
+                                          title="অর্ডার বিবরণী দেখুন"
+                                          aria-label={`View order ${o.id}`}
+                                        >
+                                          👁️
+                                        </button>
+                                      </td>
+
+                                      {/* 8. PRINT (#3 Three Dots Print & Actions Menu) */}
+                                      <td className="px-3 py-3 align-middle text-center whitespace-nowrap">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenOrderStatusMenuId(null);
+                                            setOpenOrderDotsMenuId(openOrderDotsMenuId === o.id ? null : o.id);
+                                          }}
+                                          className="w-8 h-8 mx-auto rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center justify-center font-black text-xs cursor-pointer transition"
+                                          title="প্রিন্ট ও অন্যান্য অপশন"
+                                          aria-label={`More actions for order ${o.id}`}
+                                        >
+                                          •••
+                                        </button>
                                       </td>
                                     </tr>
                                   );
