@@ -23,6 +23,7 @@ import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
+import android.webkit.ServiceWorkerController
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -71,6 +72,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -164,7 +166,8 @@ fun SajgojWebAppScreen(
   var popupWebView by remember { mutableStateOf<WebView?>(null) }
 
   var isInitialSplashVisible by remember { mutableStateOf(true) }
-  var loadProgress by remember { mutableIntStateOf(0) }
+  var showSlowNetworkReload by remember { mutableStateOf(false) }
+  var loadProgress by remember { mutableIntStateOf(5) }
   var isPageLoading by remember { mutableStateOf(true) }
   var hasMainFrameError by remember { mutableStateOf(false) }
   var canGoBack by remember { mutableStateOf(false) }
@@ -177,10 +180,17 @@ fun SajgojWebAppScreen(
     SajgojWebConfig.resolveLaunchUrl(deepLinkUrl, deepLinkOrderId)
   }
 
-  // Fallback splash dismiss guard so splash never stays stuck indefinitely
-  LaunchedEffect(Unit) {
-    delay(4500L)
-    isInitialSplashVisible = false
+  // Keep splash visible with live progress until storefront renders; show reload hint if slow, and guard against indefinite hang
+  LaunchedEffect(isInitialSplashVisible) {
+    if (isInitialSplashVisible) {
+      showSlowNetworkReload = false
+      delay(8000L)
+      if (isInitialSplashVisible) {
+        showSlowNetworkReload = true
+      }
+      delay(14000L)
+      isInitialSplashVisible = false
+    }
   }
 
   LaunchedEffect(confirmExitPending) {
@@ -328,21 +338,29 @@ fun SajgojWebAppScreen(
         createConfiguredWebView(
           context = viewContext,
           onProgressChanged = { progress ->
-            loadProgress = progress
-            if (progress >= 85) {
-              isInitialSplashVisible = false
+            if (progress > 0) {
+              loadProgress = progress
             }
           },
           onPageStarted = {
             isPageLoading = true
             hasMainFrameError = false
           },
+          onPageCommit = { view ->
+            attachRootReadyWatcher(view)
+          },
           onPageFinished = { view ->
             isPageLoading = false
-            isInitialSplashVisible = false
             canGoBack = view.canGoBack()
             injectWebAppHelpers(view)
+            attachRootReadyWatcher(view)
             CookieManager.getInstance().flush()
+            view.postDelayed({
+              isInitialSplashVisible = false
+            }, 350L)
+          },
+          onAppRendered = {
+            isInitialSplashVisible = false
           },
           onHistoryUpdated = { view ->
             canGoBack = view.canGoBack()
@@ -473,7 +491,17 @@ fun SajgojWebAppScreen(
       enter = fadeIn(tween(150)),
       exit = fadeOut(tween(320))
     ) {
-      BrandedSplashOverlay()
+      BrandedSplashOverlay(
+        progress = loadProgress.coerceIn(5, 100),
+        showSlowReload = showSlowNetworkReload,
+        onReload = {
+          showSlowNetworkReload = false
+          hasMainFrameError = false
+          isPageLoading = true
+          loadProgress = 5
+          webViewRef?.reload()
+        }
+      )
     }
   }
 
@@ -537,7 +565,11 @@ fun SajgojWebAppScreen(
 }
 
 @Composable
-private fun BrandedSplashOverlay() {
+private fun BrandedSplashOverlay(
+  progress: Int,
+  showSlowReload: Boolean,
+  onReload: () -> Unit,
+) {
   Box(
     modifier = Modifier
       .fillMaxSize()
@@ -551,7 +583,10 @@ private fun BrandedSplashOverlay() {
     Column(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(14.dp),
-      modifier = Modifier.padding(horizontal = 32.dp)
+      modifier = Modifier
+        .fillMaxWidth()
+        .widthIn(max = 360.dp)
+        .padding(horizontal = 32.dp)
     ) {
       Box(
         modifier = Modifier
@@ -586,18 +621,65 @@ private fun BrandedSplashOverlay() {
 
       Spacer(modifier = Modifier.height(6.dp))
 
-      CircularProgressIndicator(
-        modifier = Modifier.size(28.dp),
+      LinearProgressIndicator(
+        progress = { progress / 100f },
+        modifier = Modifier
+          .fillMaxWidth(0.72f)
+          .height(6.dp)
+          .clip(RoundedCornerShape(99.dp)),
         color = BrandMaroon,
-        trackColor = BrandGold.copy(alpha = 0.25f),
-        strokeWidth = 3.dp
+        trackColor = BrandGold.copy(alpha = 0.25f)
       )
 
       Text(
-        text = stringResource(R.string.web_loading_hint),
+        text = if (progress >= 25) {
+          stringResource(R.string.web_loading_progress_fmt, progress)
+        } else {
+          stringResource(R.string.web_loading_hint)
+        },
         color = BrandMuted,
-        fontSize = 12.sp
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium
       )
+
+      AnimatedVisibility(visible = showSlowReload) {
+        Column(
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+          modifier = Modifier.padding(top = 6.dp)
+        ) {
+          Text(
+            text = stringResource(R.string.web_slow_reload_hint),
+            color = BrandMuted,
+            fontSize = 11.sp,
+            textAlign = TextAlign.Center
+          )
+          OutlinedButton(
+            onClick = onReload,
+            modifier = Modifier
+              .height(44.dp)
+              .testTag("splash_reload_button"),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, BrandGold),
+            colors = ButtonDefaults.outlinedButtonColors(
+              containerColor = Color.White,
+              contentColor = BrandMaroon
+            )
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.Refresh,
+              contentDescription = null,
+              modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.size(6.dp))
+            Text(
+              text = stringResource(R.string.web_retry_button),
+              fontWeight = FontWeight.Bold,
+              fontSize = 13.sp
+            )
+          }
+        }
+      }
     }
   }
 }
@@ -699,7 +781,9 @@ private fun createConfiguredWebView(
   context: Context,
   onProgressChanged: (Int) -> Unit,
   onPageStarted: () -> Unit,
+  onPageCommit: (WebView) -> Unit,
   onPageFinished: (WebView) -> Unit,
+  onAppRendered: () -> Unit,
   onHistoryUpdated: (WebView) -> Unit,
   onMainFrameError: () -> Unit,
   onShowFileChooser: (ValueCallback<Array<Uri>>?, WebChromeClient.FileChooserParams?) -> Boolean,
@@ -715,12 +799,22 @@ private fun createConfiguredWebView(
     setBackgroundColor(android.graphics.Color.parseColor("#FFFDF9"))
     overScrollMode = WebView.OVER_SCROLL_NEVER
 
-    applyStandardWebSettings(this)
+    applyStandardWebSettings(this, context)
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+      runCatching {
+        ServiceWorkerController.getInstance().serviceWorkerWebSettings.apply {
+          allowContentAccess = true
+          allowFileAccess = false
+          cacheMode = WebSettings.LOAD_DEFAULT
+        }
+      }
+    }
 
     CookieManager.getInstance().setAcceptCookie(true)
     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
-    addJavascriptInterface(SajgojNativeBridge(context, this), "SajgojApp")
+    addJavascriptInterface(SajgojNativeBridge(context, this, onAppRendered), "SajgojApp")
 
     setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
       handleWebDownload(context, this, url, userAgent, contentDisposition, mimeType)
@@ -739,6 +833,13 @@ private fun createConfiguredWebView(
       override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
         onPageStarted()
+      }
+
+      override fun onPageCommitVisible(view: WebView?, url: String?) {
+        super.onPageCommitVisible(view, url)
+        if (view != null) {
+          onPageCommit(view)
+        }
       }
 
       override fun onPageFinished(view: WebView?, url: String?) {
@@ -799,7 +900,7 @@ private fun createConfiguredWebView(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT
           )
-          applyStandardWebSettings(this)
+          applyStandardWebSettings(this, context)
           CookieManager.getInstance().setAcceptCookie(true)
           CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
@@ -839,7 +940,7 @@ private fun createConfiguredWebView(
 }
 
 @SuppressLint("SetJavaScriptEnabled")
-private fun applyStandardWebSettings(webView: WebView) {
+private fun applyStandardWebSettings(webView: WebView, context: Context) {
   webView.settings.apply {
     javaScriptEnabled = true
     domStorageEnabled = true
@@ -854,7 +955,11 @@ private fun applyStandardWebSettings(webView: WebView) {
     javaScriptCanOpenWindowsAutomatically = true
     setSupportMultipleWindows(true)
     mediaPlaybackRequiresUserGesture = false
-    cacheMode = WebSettings.LOAD_DEFAULT
+    cacheMode = if (isNetworkConnected(context)) {
+      WebSettings.LOAD_DEFAULT
+    } else {
+      WebSettings.LOAD_CACHE_ELSE_NETWORK
+    }
     mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
 
     val defaultUa = userAgentString.orEmpty()
@@ -863,6 +968,34 @@ private fun applyStandardWebSettings(webView: WebView) {
       .replace(" wv ", " ")
       .trim()
   }
+}
+
+private fun attachRootReadyWatcher(webView: WebView) {
+  val js = """
+    (function() {
+      if (window.__sajgojReadyObserverAttached) return;
+      window.__sajgojReadyObserverAttached = true;
+      function checkReady() {
+        var root = document.getElementById('root');
+        if (root && root.childElementCount > 0) {
+          if (window.SajgojApp && window.SajgojApp.notifyAppReady) {
+            try { window.SajgojApp.notifyAppReady(); } catch (e) {}
+          }
+          return true;
+        }
+        return false;
+      }
+      if (checkReady()) return;
+      var target = document.getElementById('root') || document.body || document.documentElement;
+      if (target && typeof MutationObserver !== 'undefined') {
+        var obs = new MutationObserver(function() {
+          if (checkReady()) obs.disconnect();
+        });
+        obs.observe(target, { childList: true, subtree: true });
+      }
+    })();
+  """.trimIndent()
+  webView.evaluateJavascript(js, null)
 }
 
 private fun injectWebAppHelpers(webView: WebView) {
@@ -915,7 +1048,15 @@ private fun injectWebAppHelpers(webView: WebView) {
 private class SajgojNativeBridge(
   private val context: Context,
   private val webView: WebView,
+  private val onAppRendered: () -> Unit,
 ) {
+  @JavascriptInterface
+  fun notifyAppReady() {
+    webView.post {
+      onAppRendered()
+    }
+  }
+
   @JavascriptInterface
   fun printPage() {
     webView.post {

@@ -2,6 +2,8 @@
     <string name="app_name">SAJGOJ FASHION</string>
     <string name="web_splash_tagline">ঐতিহ্যবাহী আভিজাত্য, আধুনিক সাজ</string>
     <string name="web_loading_hint">সাজগোজ ফ্যাশন স্টোর লোড হচ্ছে...</string>
+    <string name="web_loading_progress_fmt">লোড হচ্ছে... %d%%</string>
+    <string name="web_slow_reload_hint">নেটওয়ার্ক ধীর মনে হচ্ছে, চাইলে রিলোড করতে পারেন</string>
     <string name="web_offline_title">ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না</string>
     <string name="web_offline_subtitle">আপনার মোবাইল ডেটা বা Wi-Fi সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</string>
     <string name="web_retry_button">আবার চেষ্টা করুন</string>
