@@ -70,12 +70,26 @@ object GoogleAuthHelper {
     )
   }
 
+  private fun resolveDefaultWebClientId(context: Context): String {
+    val appCtx = context.applicationContext
+    val resId = appCtx.resources.getIdentifier(
+      "default_web_client_id",
+      "string",
+      appCtx.packageName
+    )
+    if (resId == 0) return ""
+    return runCatching { appCtx.getString(resId).trim() }.getOrDefault("")
+  }
+
   /**
    * Explicit interactive Google Sign-In flow via Jetpack Credential Manager.
    */
   suspend fun signInInteractive(context: Context): Result<FirebaseUser> {
     return try {
-      val webClientId = context.getString(R.string.default_web_client_id)
+      val webClientId = resolveDefaultWebClientId(context)
+      if (webClientId.isBlank()) {
+        return Result.failure(IllegalStateException("Google Sign-In কনফিগার করা নেই (google-services.json অনুপস্থিত)।"))
+      }
       val credentialManager = CredentialManager.create(context)
       val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(webClientId).build()
       val request = GetCredentialRequest.Builder()
@@ -115,9 +129,13 @@ object GoogleAuthHelper {
    */
   suspend fun trySilentSignIn(context: Context): Result<FirebaseUser?> {
     return try {
+      if (FirebaseApp.getApps(context.applicationContext).isEmpty()) {
+        return Result.success(null)
+      }
       val existing = Firebase.auth.currentUser
       if (existing != null) return Result.success(existing)
-      val webClientId = context.getString(R.string.default_web_client_id)
+      val webClientId = resolveDefaultWebClientId(context)
+      if (webClientId.isBlank()) return Result.success(null)
       val credentialManager = CredentialManager.create(context)
       val googleIdOption = GetGoogleIdOption.Builder()
         .setFilterByAuthorizedAccounts(true)
@@ -148,7 +166,9 @@ object GoogleAuthHelper {
 
   suspend fun signOut(context: Context) {
     try {
-      Firebase.auth.signOut()
+      if (FirebaseApp.getApps(context.applicationContext).isNotEmpty()) {
+        Firebase.auth.signOut()
+      }
       val credentialManager = CredentialManager.create(context)
       credentialManager.clearCredentialState(ClearCredentialStateRequest())
     } catch (e: CancellationException) {
