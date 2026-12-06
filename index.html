@@ -1005,304 +1005,6 @@
     .v2-sidebar-scroll::-webkit-scrollbar { width: 4px; }
     .v2-sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
     .v2-sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 99px; }
-
-    /* ===================================================================== */
-    /* GLOBAL SOFT GRADIENT BUTTON SYSTEM (ALL PAGES — TWO MONOCHROME STYLES)*/
-    /* Variant 1 (Gold / New Collection): #FCF7E8 -> #E7C374 | Ink #6E480D   */
-    /* Variant 2 (Rose-Maroon / Add Product): #FCF7F6 -> #C99199 | #581721   */
-    /* ===================================================================== */
-    :root {
-      --sg-gold-bg: linear-gradient(100deg, #FCF7E8 0%, #F7E8C2 55%, #E7C374 100%);
-      --sg-gold-bg-hover: linear-gradient(100deg, #FAF1D6 0%, #F3DDA8 55%, #DFB55B 100%);
-      --sg-gold-border: #DFBF7B;
-      --sg-gold-border-hover: #D2AD5E;
-      --sg-gold-ink: #6E480D;
-      --sg-gold-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 4px 10px -3px rgba(138, 102, 24, 0.18);
-
-      --sg-rose-bg: linear-gradient(100deg, #FCF7F6 0%, #E7C8CC 55%, #C99199 100%);
-      --sg-rose-bg-hover: linear-gradient(100deg, #FAEEF0 0%, #DFB7BC 55%, #BD7E88 100%);
-      --sg-rose-border: #C8939B;
-      --sg-rose-border-hover: #B87B85;
-      --sg-rose-ink: #581721;
-      --sg-rose-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 4px 10px -3px rgba(92, 24, 36, 0.18);
-    }
-
-    /* Variant 1: Default / Secondary / Neutral / Utility / Inactive Tab Buttons */
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]),
-    .admin-premium-workspace button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]),
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]):not(.keep-custom-preview *),
-    .red-black-tab,
-    .admin-premium-workspace .red-black-tab,
-    .admin-premium-workspace .admin-cream-red-hub .red-black-tab,
-    .navy-pill-action,
-    a.red-black-tab,
-    a.navy-pill-action,
-    a[href^="tel:"][class*="rounded-"] {
-      background-color: #F7E8C2 !important;
-      background-image: var(--sg-gold-bg) !important;
-      border: 1px solid var(--sg-gold-border) !important;
-      box-shadow: var(--sg-gold-shadow) !important;
-      color: var(--sg-gold-ink) !important;
-      text-shadow: none !important;
-      -webkit-text-fill-color: var(--sg-gold-ink) !important;
-    }
-
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]):hover,
-    .admin-premium-workspace button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]):hover,
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]):not(.keep-custom-preview *):hover,
-    .red-black-tab:hover,
-    .admin-premium-workspace .red-black-tab:hover,
-    .admin-premium-workspace .admin-cream-red-hub .red-black-tab:hover,
-    .navy-pill-action:hover,
-    a.red-black-tab:hover,
-    a.navy-pill-action:hover,
-    a[href^="tel:"][class*="rounded-"]:hover {
-      background-color: #F3DDA8 !important;
-      background-image: var(--sg-gold-bg-hover) !important;
-      border-color: var(--sg-gold-border-hover) !important;
-      color: var(--sg-gold-ink) !important;
-      -webkit-text-fill-color: var(--sg-gold-ink) !important;
-    }
-
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]) *,
-    .admin-premium-workspace button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]) *,
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]):not(.keep-custom-preview *) *,
-    .red-black-tab *,
-    .admin-premium-workspace .red-black-tab *,
-    .admin-premium-workspace .admin-cream-red-hub .red-black-tab *,
-    .navy-pill-action *,
-    a.red-black-tab *,
-    a.navy-pill-action *,
-    a[href^="tel:"][class*="rounded-"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]).keep-white-text,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]).keep-white-text * {
-      color: var(--sg-gold-ink) !important;
-      -webkit-text-fill-color: var(--sg-gold-ink) !important;
-      background-image: none !important;
-      -webkit-background-clip: border-box !important;
-      background-clip: border-box !important;
-    }
-
-    /* Monochrome inner badges/pills inside Champagne Gold buttons (no multi-color boxes/text) */
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]) [class*="bg-"],
-    .red-black-tab [class*="bg-"],
-    .navy-pill-action [class*="bg-"] {
-      background-color: rgba(110, 72, 13, 0.11) !important;
-      background-image: none !important;
-      border-color: rgba(110, 72, 13, 0.28) !important;
-      color: var(--sg-gold-ink) !important;
-    }
-
-    /* Variant 2: Primary / CTA / Active Tab / Submit / Accent / Dark / Gradient Buttons */
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[type="submit"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[data-btn-variant="primary"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[data-hub-btn="primary"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]).cta-dark-pill,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]).red-black-tab-active,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#8d0d1d]"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#8D0D1D]"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#7a1c2b]"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#7c1d2a]"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#730916]"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#dc2626]"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#ef4444]"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#e11d48]"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#0f294a]"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#1e3a8a]"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#1877F2]"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#2c1810]"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-emerald-6"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-emerald-7"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-green-6"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-green-7"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-red-6"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-red-7"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-rose-6"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-rose-7"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-blue-6"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-blue-7"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-sky-6"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-sky-7"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-indigo-"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-purple-"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-violet-"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-pink-6"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-orange-5"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-orange-6"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-amber-5"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-amber-6"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-slate-8"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-slate-9"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-gray-9"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-black"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-white/25"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-gradient-to-"],
-    .admin-premium-workspace .cta-dark-pill,
-    .admin-premium-workspace .red-black-tab-active,
-    .admin-premium-workspace .admin-cream-red-hub [data-hub-btn="primary"],
-    .admin-premium-workspace .admin-cream-red-hub .red-black-tab-active,
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[type="submit"],
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#8d0d1d]"],
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#dc2626]"],
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-emerald-6"],
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-emerald-7"],
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-red-6"],
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-gradient-to-"],
-    a.cta-dark-pill,
-    span.cta-dark-pill,
-    a.red-black-tab-active,
-    a[href*="wa.me"][class*="rounded-"] {
-      background-color: #E7C8CC !important;
-      background-image: var(--sg-rose-bg) !important;
-      border: 1px solid var(--sg-rose-border) !important;
-      box-shadow: var(--sg-rose-shadow) !important;
-      color: var(--sg-rose-ink) !important;
-      text-shadow: none !important;
-      -webkit-text-fill-color: var(--sg-rose-ink) !important;
-    }
-
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[type="submit"]:hover,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[data-btn-variant="primary"]:hover,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[data-hub-btn="primary"]:hover,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]).cta-dark-pill:hover,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]).red-black-tab-active:hover,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#8d0d1d]"]:hover,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#8D0D1D]"]:hover,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#7a1c2b]"]:hover,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#dc2626]"]:hover,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-emerald-6"]:hover,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-emerald-7"]:hover,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-red-6"]:hover,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-sky-6"]:hover,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-gradient-to-"]:hover,
-    .admin-premium-workspace .cta-dark-pill:hover,
-    .admin-premium-workspace .red-black-tab-active:hover,
-    .admin-premium-workspace .admin-cream-red-hub [data-hub-btn="primary"]:hover,
-    .admin-premium-workspace .admin-cream-red-hub .red-black-tab-active:hover,
-    a.cta-dark-pill:hover,
-    a.red-black-tab-active:hover,
-    a[href*="wa.me"][class*="rounded-"]:hover {
-      background-color: #DFB7BC !important;
-      background-image: var(--sg-rose-bg-hover) !important;
-      border-color: var(--sg-rose-border-hover) !important;
-      color: var(--sg-rose-ink) !important;
-      -webkit-text-fill-color: var(--sg-rose-ink) !important;
-    }
-
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[type="submit"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[data-btn-variant="primary"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[data-hub-btn="primary"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]).cta-dark-pill *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]).red-black-tab-active *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#8d0d1d]"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#8D0D1D]"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#7a1c2b]"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#7c1d2a]"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#730916]"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#dc2626]"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#ef4444]"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#e11d48]"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#0f294a]"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#1e3a8a]"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#1877F2]"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#2c1810]"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-emerald-6"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-emerald-7"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-green-6"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-green-7"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-red-6"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-red-7"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-rose-6"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-rose-7"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-blue-6"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-blue-7"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-sky-6"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-sky-7"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-indigo-"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-purple-"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-violet-"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-pink-6"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-orange-5"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-orange-6"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-amber-5"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-amber-6"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-slate-8"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-slate-9"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-gray-9"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-black"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-white/25"] *,
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-gradient-to-"] *,
-    .admin-premium-workspace .cta-dark-pill *,
-    .admin-premium-workspace .red-black-tab-active *,
-    .admin-premium-workspace .admin-cream-red-hub [data-hub-btn="primary"] *,
-    .admin-premium-workspace .admin-cream-red-hub .red-black-tab-active *,
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[type="submit"] *,
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#8d0d1d]"] *,
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-[#dc2626]"] *,
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-emerald-6"] *,
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-emerald-7"] *,
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-red-6"] *,
-    .admin-premium-workspace .admin-cream-red-hub button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-gradient-to-"] *,
-    a.cta-dark-pill *,
-    span.cta-dark-pill *,
-    a.red-black-tab-active *,
-    a[href*="wa.me"][class*="rounded-"] * {
-      color: var(--sg-rose-ink) !important;
-      -webkit-text-fill-color: var(--sg-rose-ink) !important;
-      background-image: none !important;
-      -webkit-background-clip: border-box !important;
-      background-clip: border-box !important;
-    }
-
-    /* Monochrome inner badges/pills inside Rose-Maroon buttons (override earlier white/red badges) */
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[type="submit"] [class*="bg-"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[data-btn-variant="primary"] [class*="bg-"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[data-hub-btn="primary"] [class*="bg-"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]).cta-dark-pill [class*="bg-"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch]).red-black-tab-active [class*="bg-"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-gradient-to-"] [class*="bg-"],
-    button:not([data-no-btn-override]):not([role="switch"]):not([data-swatch])[class*="bg-white/25"] [class*="bg-"],
-    .admin-premium-workspace .red-black-tab-active [class*="bg-"],
-    .admin-premium-workspace .admin-cream-red-hub .red-black-tab-active [class*="bg-"] {
-      background-color: rgba(88, 23, 33, 0.11) !important;
-      background-image: none !important;
-      border-color: rgba(88, 23, 33, 0.28) !important;
-      color: var(--sg-rose-ink) !important;
-    }
-
-    /* Compact Mobile Bottom Navigation Bar Tabs (Storefront 5-tab + Admin 4-tab) */
-    [data-nav-btn="1"] {
-      margin: 4px 2px !important;
-      padding: 2px 4px !important;
-      border-radius: 12px !important;
-      border: 1px solid transparent !important;
-      background: transparent !important;
-      color: var(--sg-gold-ink) !important;
-      -webkit-text-fill-color: var(--sg-gold-ink) !important;
-      box-shadow: none !important;
-    }
-    [data-nav-btn="1"] * {
-      color: var(--sg-gold-ink) !important;
-      -webkit-text-fill-color: var(--sg-gold-ink) !important;
-    }
-    [data-nav-btn="1"][data-nav-active="1"] {
-      background-color: #E7C8CC !important;
-      background-image: var(--sg-rose-bg) !important;
-      border: 1px solid var(--sg-rose-border) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
-      color: var(--sg-rose-ink) !important;
-      -webkit-text-fill-color: var(--sg-rose-ink) !important;
-    }
-    [data-nav-btn="1"][data-nav-active="1"] * {
-      color: var(--sg-rose-ink) !important;
-      -webkit-text-fill-color: var(--sg-rose-ink) !important;
-    }
-    [data-nav-btn="1"] [data-nav-badge="1"] {
-      background-color: rgba(88, 23, 33, 0.14) !important;
-      border-color: rgba(88, 23, 33, 0.35) !important;
-      color: var(--sg-rose-ink) !important;
-      -webkit-text-fill-color: var(--sg-rose-ink) !important;
-    }
   </style>
 
   <!-- Instant Head Script: Pre-applies saved brand color and favicon immediately to eliminate any flash of demo styling on page reload -->
@@ -4630,7 +4332,6 @@
                 {searchInput && (
                   <button
                     type="button"
-                    data-btn-variant="primary"
                     onClick={() => {
                       setSearchInput("");
                       setSubmittedQuery("");
@@ -4825,7 +4526,6 @@
                         </div>
                         <button
                           type="button"
-                          data-btn-variant="primary"
                           onClick={() => {
                             navigator.clipboard?.writeText(activeOrder.trackingId);
                             notify(`ট্র্যাকিং কোড "${activeOrder.trackingId}" কপি হয়েছে!`);
@@ -30022,7 +29722,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               {(storeSearch || imageSearchResult) && (
                                 <button
                                   type="button"
-                                  data-no-btn-override="1"
                                   onClick={() => { setStoreSearch(""); setImageSearchResult(null); setIsSearchSuggestOpen(false); }}
                                   className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] opacity-75 hover:opacity-100 cursor-pointer"
                                   style={{ color: hp.searchInputText }}
@@ -30075,7 +29774,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                     <button
                                       key="scan"
                                       type="button"
-                                      data-no-btn-override="1"
                                       onClick={() => {
                                         setIsScannerOpen(true);
                                         startScanner();
@@ -30083,7 +29781,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                       className="px-1.5 py-1 text-xs flex items-center gap-1 active:scale-95 cursor-pointer font-black bg-transparent hover:opacity-80 transition"
                                       style={{
                                         background: "transparent",
-                                        color: "#6E480D",
+                                        color: hp.searchInputText || "#111827",
                                         border: "none"
                                       }}
                                       title="QR বা বারকোড স্ক্যান করুন"
@@ -30210,7 +29908,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           </button>
                           <button
                             type="button"
-                            data-no-btn-override="1"
                             onClick={handleCustomerLogout}
                             style={{
                               background: hasLBg ? lBg : "transparent",
@@ -30231,7 +29928,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     })() : (
                       <button 
                         type="button"
-                        data-btn-variant="primary"
                         onClick={() => { setAuthMode("login"); setIsAuthModalOpen(true); }}
                         style={{
                           background: `linear-gradient(135deg, ${resolvedHomePageCfg.loginBtnBg} 0%, ${resolvedHomePageCfg.loginBtnBgEnd} 100%)`,
@@ -30272,7 +29968,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       return (
                         <button
                           type="button"
-                          data-no-btn-override="1"
                           onClick={() => setIsWishlistOpen(true)}
                           style={{
                             background: hasWBg ? wBg : "transparent",
@@ -30318,7 +30013,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       return (
                         <button
                           type="button"
-                          data-no-btn-override="1"
                           onClick={() => setIsCartOpen(true)}
                           style={{
                             background: hasCBg ? cBg : "transparent",
@@ -30562,7 +30256,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   {(storeSearch || imageSearchResult) && (
                                     <button
                                       type="button"
-                                      data-no-btn-override="1"
                                       onClick={() => { setStoreSearch(""); setImageSearchResult(null); setIsSearchSuggestOpen(false); }}
                                       className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] opacity-75 hover:opacity-100 cursor-pointer"
                                       style={{ color: hp.searchInputText }}
@@ -30615,7 +30308,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                         <button
                                           key="scan"
                                           type="button"
-                                          data-no-btn-override="1"
                                           onClick={() => {
                                             setIsScannerOpen(true);
                                             startScanner();
@@ -30623,7 +30315,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                           className="active:scale-95 px-1.5 py-1 text-[10px] flex items-center gap-1 cursor-pointer font-black bg-transparent hover:opacity-80 transition"
                                           style={{
                                             background: "transparent",
-                                            color: "#6E480D",
+                                            color: hp.searchInputText || "#111827",
                                             border: "none"
                                           }}
                                           title="QR বা বারকোড স্ক্যান করুন"
@@ -31080,7 +30772,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                           <button
                             type="button"
-                            data-no-btn-override="1"
                             onClick={(e) => {
                               e.stopPropagation();
                               toggleWishlist(p);
@@ -31212,7 +30903,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 <button
                                   key={i}
                                   type="button"
-                                  data-no-btn-override="1"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setCurrentSlide(i);
@@ -31301,7 +30991,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 <div key="cta" className="px-1.5 shrink-0">
                                   <button
                                     type="button"
-                                    data-btn-variant="primary"
                                     onClick={() => {
                                       setVoucherCenterTab("all");
                                       setIsVoucherCenterOpen(true);
@@ -33136,7 +32825,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           {/* Left: Store Emblem + SAJGOJ FASHION */}
                           <button
                             type="button"
-                            data-no-btn-override="1"
                             onClick={() => setActiveTab("Dashboard")}
                             className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
                           >
@@ -33172,7 +32860,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             {adminV2GlobalSearch && (
                               <button
                                 type="button"
-                                data-no-btn-override="1"
                                 onClick={() => setAdminV2GlobalSearch("")}
                                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] text-xs font-bold"
                               >
@@ -35753,7 +35440,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           {orderSkuOrProductLookup && (
                             <button
                               type="button"
-                              data-no-btn-override="1"
                               onClick={() => setOrderSkuOrProductLookup("")}
                               className="absolute right-2.5 text-slate-400 hover:text-slate-700 font-bold text-xs cursor-pointer"
                             >
@@ -35772,7 +35458,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           {orderPhoneFilter && (
                             <button
                               type="button"
-                              data-no-btn-override="1"
                               onClick={() => setOrderPhoneFilter("")}
                               className="absolute right-2.5 text-slate-400 hover:text-slate-700 font-bold text-xs cursor-pointer"
                             >
@@ -41888,7 +41573,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             {homeBlockSearchQueries["__offers_custom__"] && (
                               <button
                                 type="button"
-                                data-no-btn-override="1"
                                 onClick={() => setHomeBlockSearchQueries(prev => ({ ...prev, ["__offers_custom__"]: "" }))}
                                 className="text-xs text-[#000000] px-2 cursor-pointer"
                               >
@@ -43758,9 +43442,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             <button
                               key={item.id}
                               type="button"
-                              data-no-btn-override="1"
-                              data-nav-btn="1"
-                              data-nav-active={item.isActive ? "1" : "0"}
                               onClick={item.onClick}
                               className={`flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
                                 item.isActive ? "text-[#8D0D1D]" : "text-[#64748B]"
@@ -56122,7 +55803,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     </svg>
                     {cartQty > 0 && hp.bottomNavShowCartBadge !== false && (
                       <span
-                        data-nav-badge="1"
                         className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-black flex items-center justify-center border border-white"
                         style={{ background: hp.bottomNavBadgeBg, color: hp.bottomNavBadgeText }}
                       >
@@ -56153,9 +55833,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <button
                         key={k}
                         type="button"
-                        data-no-btn-override="1"
-                        data-nav-btn="1"
-                        data-nav-active={isAct ? "1" : "0"}
                         onClick={navItem.onClick}
                         className="flex flex-col items-center justify-center gap-0.5 min-h-[48px] transition active:scale-95 cursor-pointer rounded-xl my-1"
                         style={{
