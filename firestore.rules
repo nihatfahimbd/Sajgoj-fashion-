@@ -132,9 +132,18 @@ service cloud.firestore {
         (!('date' in data) || (data.date is string && data.date.size() <= 40)) &&
         (!('trackingId' in data) || (data.trackingId is string && data.trackingId.size() <= 80)) &&
         (!('stockRestockedOnCancel' in data) || data.stockRestockedOnCancel is bool) &&
+        (!('hasReturn' in data) || data.hasReturn is bool) &&
+        (!('lastReturnId' in data) || (data.lastReturnId is string && data.lastReturnId.size() <= 128)) &&
+        (!('walletPaidAmount' in data) || (data.walletPaidAmount is int && data.walletPaidAmount >= 0)) &&
+        (!('walletUsed' in data) || data.walletUsed is bool) &&
+        (!('walletRefunded' in data) || data.walletRefunded is bool) &&
         (!('createdAtMs' in data) || (data.createdAtMs is int && data.createdAtMs >= 0)) &&
         data.createdAt is timestamp && data.createdAt <= request.time &&
         data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReturnStatus(statusVal) {
+      return statusVal is string && statusVal in ['Processing', 'Received Sajgoj Store', 'Under Review', 'Accepted', 'Rejected'];
     }
 
     function isValidReturn(data) {
@@ -143,7 +152,9 @@ service cloud.firestore {
         data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
         (!('customer' in data) || (data.customer is string && data.customer.size() <= 120)) &&
         data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 30 &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 400)) &&
         (!('date' in data) || (data.date is string && data.date.size() <= 40)) &&
+        (!('timestamp' in data) || (data.timestamp is int && data.timestamp >= 0)) &&
         data.returnedItems is list && data.returnedItems.size() <= 50 &&
         (!('isExchange' in data) || data.isExchange is bool) &&
         (!('exchangeItems' in data) || (data.exchangeItems is list && data.exchangeItems.size() <= 50)) &&
@@ -152,9 +163,19 @@ service cloud.firestore {
         (!('deliveryFee' in data) || (data.deliveryFee is int && data.deliveryFee >= 0)) &&
         (!('priceDifference' in data) || data.priceDifference is int) &&
         (!('differenceType' in data) || (data.differenceType is string && data.differenceType.size() <= 60)) &&
+        (!('refundMethod' in data) || (data.refundMethod is string && data.refundMethod.size() <= 40)) &&
         (!('settlementMethod' in data) || (data.settlementMethod is string && data.settlementMethod.size() <= 60)) &&
         (!('settlementTrxId' in data) || (data.settlementTrxId is string && data.settlementTrxId.size() <= 100)) &&
         (!('settlementStatus' in data) || (data.settlementStatus is string && data.settlementStatus.size() <= 40)) &&
+        (!('requestedBy' in data) || (data.requestedBy is string && data.requestedBy in ['customer', 'admin'])) &&
+        (!('returnStatus' in data) || isValidReturnStatus(data.returnStatus)) &&
+        (!('status' in data) || (data.status is string && data.status.size() <= 60)) &&
+        (!('stockRestocked' in data) || data.stockRestocked is bool) &&
+        (!('walletCredited' in data) || data.walletCredited is bool) &&
+        (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 500)) &&
+        (!('resendTrackingId' in data) || (data.resendTrackingId is string && data.resendTrackingId.size() <= 100)) &&
+        (!('resendStatus' in data) || (data.resendStatus is string && data.resendStatus.size() <= 200)) &&
+        (!('statusHistory' in data) || (data.statusHistory is list && data.statusHistory.size() <= 30)) &&
         (!('reason' in data) || (data.reason is string && data.reason.size() <= 300)) &&
         (!('note' in data) || (data.note is string && data.note.size() <= 1000)) &&
         data.createdAt is timestamp && data.createdAt <= request.time &&
@@ -227,6 +248,11 @@ service cloud.firestore {
         (!('address' in data) || (data.address is string && data.address.size() <= 400)) &&
         (!('fcmToken' in data) || (data.fcmToken is string && data.fcmToken.size() <= 512)) &&
         (!('notificationsEnabled' in data) || data.notificationsEnabled is bool) &&
+        (!('walletBalance' in data) || (data.walletBalance is int && data.walletBalance >= 0 && data.walletBalance <= 10000000)) &&
+        (!('walletHistory' in data) || (data.walletHistory is list && data.walletHistory.size() <= 100)) &&
+        (!('isVerified' in data) || data.isVerified is bool) &&
+        (!('accountStatus' in data) || (data.accountStatus is string && data.accountStatus in ['active', 'blocked'])) &&
+        (!('blockReason' in data) || (data.blockReason is string && data.blockReason.size() <= 300)) &&
         data.createdAt is timestamp && data.createdAt <= request.time &&
         (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
     }
@@ -382,6 +408,7 @@ service cloud.firestore {
           'orderType', 'deliveryType', 'deliveredBy',
           'items', 'subtotal', 'deliveryCharge', 'discount', 'couponCode', 'total',
           'paymentMethod', 'status', 'date', 'trackingId', 'stockRestockedOnCancel',
+          'hasReturn', 'lastReturnId', 'walletPaidAmount', 'walletUsed', 'walletRefunded',
           'createdAtMs', 'createdAt', 'updatedAt'
         ]) &&
         isValidOrder(incoming());
@@ -392,37 +419,55 @@ service cloud.firestore {
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&
         (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'trackingId', 'deliveredBy', 'deliveryType', 'orderType', 'stockRestockedOnCancel', 'updatedAt'])) ||
-          (existing().userId == request.auth.uid && existing().status == 'Pending' && incoming().status == 'Cancelled' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'trackingId', 'deliveredBy', 'deliveryType', 'orderType', 'stockRestockedOnCancel', 'hasReturn', 'lastReturnId', 'walletRefunded', 'updatedAt'])) ||
+          (existing().userId == request.auth.uid && existing().status == 'Pending' && incoming().status == 'Cancelled' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (existing().userId == request.auth.uid && existing().status == 'Delivered' && incoming().hasReturn == true && incoming().diff(existing()).affectedKeys().hasOnly(['hasReturn', 'lastReturnId', 'updatedAt']))
         );
 
       allow delete: if isAdmin() && isValidId(orderId);
     }
 
-    // Returns & Exchanges contain PII & financial settlement details: verified admin only
+    // Returns & Exchanges: customers can submit Processing return requests & read their own; verified admin manages review/acceptance/exchanges
     match /returns/{returnId} {
-      allow get: if isValidId(returnId) && isAdmin();
-      allow list: if isAdmin();
+      allow get: if isValidId(returnId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
 
-      allow create: if isAdmin() &&
+      allow create: if isSignedIn() &&
         isValidId(returnId) &&
-        incoming().userId == request.auth.uid &&
         incoming().keys().hasAll(['userId', 'orderId', 'customerName', 'phone', 'totalReturnValue', 'createdAt', 'updatedAt']) &&
         incoming().keys().hasOnly([
-          'userId', 'orderId', 'customer', 'customerName', 'phone', 'date',
+          'userId', 'orderId', 'customer', 'customerName', 'phone', 'address', 'date', 'timestamp',
           'returnedItems', 'isExchange', 'exchangeItems', 'totalReturnValue',
           'totalExchangeValue', 'deliveryFee', 'priceDifference', 'differenceType',
-          'settlementMethod', 'settlementTrxId', 'settlementStatus', 'reason', 'note',
-          'createdAt', 'updatedAt'
+          'refundMethod', 'settlementMethod', 'settlementTrxId', 'settlementStatus',
+          'requestedBy', 'returnStatus', 'status', 'stockRestocked', 'walletCredited',
+          'rejectionReason', 'resendTrackingId', 'resendStatus', 'statusHistory',
+          'reason', 'note', 'createdAt', 'updatedAt'
         ]) &&
-        isValidReturn(incoming());
+        isValidReturn(incoming()) &&
+        (
+          (isAdmin() && incoming().userId == request.auth.uid) ||
+          (
+            incoming().userId == request.auth.uid &&
+            incoming().requestedBy == 'customer' &&
+            incoming().returnStatus == 'Processing' &&
+            incoming().isExchange == false &&
+            incoming().stockRestocked == false &&
+            incoming().walletCredited == false &&
+            incoming().returnedItems.size() >= 1
+          )
+        );
 
       allow update: if isAdmin() &&
         isValidId(returnId) &&
         isValidReturn(incoming()) &&
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['settlementStatus', 'settlementTrxId', 'note', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'returnStatus', 'status', 'stockRestocked', 'walletCredited',
+          'rejectionReason', 'resendTrackingId', 'resendStatus', 'statusHistory',
+          'returnedItems', 'settlementStatus', 'settlementTrxId', 'note', 'updatedAt'
+        ]);
 
       allow delete: if isAdmin() && isValidId(returnId);
     }
@@ -494,20 +539,23 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(comboId);
     }
 
-    // Store config documents: only 'store' theme/header is public; courier/pixel secrets are admin-only
+    // Store config documents: public non-PII storefront configs ('store', 'home_sections', 'loyalty'); courier/pixel/seo/loyalty_customers secrets are admin-only
     match /config/{configDoc} {
-      allow get: if isValidId(configDoc) && (configDoc == 'store' || isAdmin());
+      allow get: if isValidId(configDoc) && (configDoc in ['store', 'home_sections', 'loyalty'] || isAdmin());
       allow list: if isAdmin();
       allow create, update: if isAdmin() && isValidId(configDoc) && incoming().keys().size() <= 40;
       allow delete: if false;
     }
 
-    // Customer profiles contain PII: strictly owner or admin
+    // Customer profiles contain PII: strictly owner or admin (only admin may adjust wallet/status)
     match /customers/{customerId} {
       allow get: if isValidId(customerId) && isSignedIn() && (request.auth.uid == customerId || isAdmin());
       allow list: if isAdmin();
-      allow create: if isSignedIn() && isValidId(customerId) && request.auth.uid == customerId && incoming().userId == request.auth.uid && incoming().keys().hasAll(['userId', 'name', 'createdAt']) && incoming().keys().hasOnly(['userId', 'name', 'phone', 'email', 'address', 'fcmToken', 'notificationsEnabled', 'createdAt', 'updatedAt']) && isValidCustomerProfile(incoming());
-      allow update: if isSignedIn() && isValidId(customerId) && isValidCustomerProfile(incoming()) && (request.auth.uid == customerId || isAdmin()) && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'email', 'address', 'fcmToken', 'notificationsEnabled', 'updatedAt']);
+      allow create: if isSignedIn() && isValidId(customerId) && (request.auth.uid == customerId || isAdmin()) && incoming().userId == customerId && incoming().keys().hasAll(['userId', 'name', 'createdAt']) && incoming().keys().hasOnly(['userId', 'name', 'phone', 'email', 'address', 'fcmToken', 'notificationsEnabled', 'walletBalance', 'walletHistory', 'isVerified', 'accountStatus', 'blockReason', 'createdAt', 'updatedAt']) && (isAdmin() || (!('walletBalance' in incoming()) && !('walletHistory' in incoming()) && !('isVerified' in incoming()) && !('accountStatus' in incoming()))) && isValidCustomerProfile(incoming());
+      allow update: if isSignedIn() && isValidId(customerId) && isValidCustomerProfile(incoming()) && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt && (
+        (request.auth.uid == customerId && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'email', 'address', 'fcmToken', 'notificationsEnabled', 'updatedAt'])) ||
+        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'email', 'address', 'walletBalance', 'walletHistory', 'isVerified', 'accountStatus', 'blockReason', 'updatedAt']))
+      );
       allow delete: if isAdmin() && isValidId(customerId);
     }
 

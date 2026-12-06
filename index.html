@@ -7364,6 +7364,9 @@
         const map = {};
 
         (returns || []).forEach(ret => {
+          const retSt = ret?.returnStatus || ret?.status || "";
+          if (retSt === "Rejected") return;
+          if (ret?.requestedBy === "customer" && retSt !== "Accepted") return;
           // 1. Process Returned Items
           (ret.returnedItems || []).forEach(item => {
             const rawId = item.productId || item.id || "";
@@ -8219,6 +8222,131 @@
         });
       };
 
+      const buildFirestoreOrderDoc = (ord) => {
+        if (!ord || typeof ord !== "object") return null;
+        const serverTs = getFirestoreServerTimestamp();
+        if (!Array.isArray(ord.items)) {
+          const patch = { updatedAt: serverTs };
+          if ("status" in ord) patch.status = String(ord.status).slice(0, 40);
+          if ("trackingId" in ord) patch.trackingId = String(ord.trackingId || "").slice(0, 80);
+          if ("deliveredBy" in ord) patch.deliveredBy = String(ord.deliveredBy || "").slice(0, 40);
+          if ("deliveryType" in ord) patch.deliveryType = String(ord.deliveryType || "Standard").slice(0, 20);
+          if ("orderType" in ord) patch.orderType = String(ord.orderType || "Normal").slice(0, 20);
+          if ("stockRestockedOnCancel" in ord) patch.stockRestockedOnCancel = Boolean(ord.stockRestockedOnCancel);
+          if ("hasReturn" in ord) patch.hasReturn = Boolean(ord.hasReturn);
+          if ("lastReturnId" in ord) patch.lastReturnId = String(ord.lastReturnId || "").slice(0, 128);
+          if ("walletRefunded" in ord) patch.walletRefunded = Boolean(ord.walletRefunded);
+          return patch;
+        }
+        const curUid = firebaseAuth?.currentUser?.uid || ord.userId || "guest";
+        const addrCat = (ord.addressCategory === "Home" || ord.addressCategory === "Office") ? ord.addressCategory : "";
+        return {
+          userId: String(curUid).slice(0, 128),
+          customer: String(ord.customer || ord.customerName || "সম্মানিত গ্রাহক").trim().slice(0, 120) || "সম্মানিত গ্রাহক",
+          customerName: String(ord.customerName || ord.customer || "সম্মানিত গ্রাহক").trim().slice(0, 120) || "সম্মানিত গ্রাহক",
+          phone: String(ord.phone || ord.customerPhone || "01700000000").trim().slice(0, 30) || "01700000000",
+          district: String(ord.district || "").slice(0, 80),
+          thana: String(ord.thana || "").slice(0, 80),
+          address: String(ord.address || "").slice(0, 400),
+          landmark: String(ord.landmark || "").slice(0, 200),
+          addressCategory: addrCat,
+          defaultShippingAddress: Boolean(ord.defaultShippingAddress),
+          orderType: ord.orderType === "Custom" ? "Custom" : "Normal",
+          deliveryType: ord.deliveryType === "Express" ? "Express" : "Standard",
+          deliveredBy: String(ord.deliveredBy || "SteadFast").slice(0, 40),
+          items: ord.items.slice(0, 50).map(it => ({
+            productId: String(it.productId || it.id || ""),
+            name: String(it.name || "পণ্য").slice(0, 200),
+            qty: Math.max(1, toFirestoreInt(it.qty ?? it.quantity ?? 1, 10000)),
+            price: toFirestoreInt(it.price),
+            color: String(it.color || it.selectedColor || "").slice(0, 60),
+            size: String(it.size || it.selectedSize || "").slice(0, 60)
+          })),
+          subtotal: toFirestoreInt(ord.subtotal ?? ord.total),
+          deliveryCharge: toFirestoreInt(ord.deliveryCharge, 100000),
+          discount: toFirestoreInt(ord.discount),
+          couponCode: String(ord.couponCode || "").slice(0, 40),
+          total: toFirestoreInt(ord.total),
+          paymentMethod: String(ord.paymentMethod || "Cash on Delivery").slice(0, 60),
+          status: String(ord.status || "Pending").slice(0, 40),
+          date: String(ord.date || "").slice(0, 40),
+          trackingId: String(ord.trackingId || "").slice(0, 80),
+          stockRestockedOnCancel: Boolean(ord.stockRestockedOnCancel),
+          hasReturn: Boolean(ord.hasReturn),
+          lastReturnId: String(ord.lastReturnId || "").slice(0, 128),
+          walletPaidAmount: toFirestoreInt(ord.walletPaidAmount),
+          walletUsed: Boolean(ord.walletUsed),
+          walletRefunded: Boolean(ord.walletRefunded),
+          createdAtMs: Math.max(0, Math.round(Number(ord.createdAtMs) || Date.now())),
+          createdAt: serverTs,
+          updatedAt: serverTs
+        };
+      };
+
+      const buildFirestoreReturnDoc = (ret) => {
+        if (!ret || typeof ret !== "object") return null;
+        const serverTs = getFirestoreServerTimestamp();
+        if (!Array.isArray(ret.returnedItems)) {
+          const patch = { updatedAt: serverTs };
+          if ("returnStatus" in ret) patch.returnStatus = String(ret.returnStatus).slice(0, 40);
+          if ("status" in ret) patch.status = String(ret.status).slice(0, 60);
+          if ("stockRestocked" in ret) patch.stockRestocked = Boolean(ret.stockRestocked);
+          if ("walletCredited" in ret) patch.walletCredited = Boolean(ret.walletCredited);
+          if ("rejectionReason" in ret) patch.rejectionReason = String(ret.rejectionReason || "").slice(0, 500);
+          if ("resendTrackingId" in ret) patch.resendTrackingId = String(ret.resendTrackingId || "").slice(0, 100);
+          if ("resendStatus" in ret) patch.resendStatus = String(ret.resendStatus || "").slice(0, 200);
+          if ("statusHistory" in ret && Array.isArray(ret.statusHistory)) patch.statusHistory = ret.statusHistory.slice(0, 30);
+          if ("settlementStatus" in ret) patch.settlementStatus = String(ret.settlementStatus || "").slice(0, 40);
+          if ("settlementTrxId" in ret) patch.settlementTrxId = String(ret.settlementTrxId || "").slice(0, 100);
+          if ("note" in ret) patch.note = String(ret.note || "").slice(0, 1000);
+          return patch;
+        }
+        const curUid = firebaseAuth?.currentUser?.uid || ret.userId || "";
+        return {
+          userId: String(curUid).slice(0, 128),
+          orderId: String(ret.orderId || "").slice(0, 128),
+          customer: String(ret.customer || ret.customerName || "সম্মানিত গ্রাহক").trim().slice(0, 120) || "সম্মানিত গ্রাহক",
+          customerName: String(ret.customerName || ret.customer || "সম্মানিত গ্রাহক").trim().slice(0, 120) || "সম্মানিত গ্রাহক",
+          phone: String(ret.phone || "01700000000").trim().slice(0, 30) || "01700000000",
+          address: String(ret.address || "").slice(0, 400),
+          date: String(ret.date || "").slice(0, 40),
+          timestamp: Math.max(0, Math.round(Number(ret.timestamp) || Date.now())),
+          returnedItems: (ret.returnedItems || []).slice(0, 50).map(it => ({
+            productId: String(it.productId || it.id || ""),
+            name: String(it.name || "পণ্য").slice(0, 200),
+            price: toFirestoreInt(it.price),
+            qty: Math.max(1, toFirestoreInt(it.qty ?? it.quantity ?? 1, 10000)),
+            restock: Boolean(it.restock),
+            color: String(it.color || "").slice(0, 60),
+            size: String(it.size || "").slice(0, 60)
+          })),
+          isExchange: Boolean(ret.isExchange),
+          exchangeItems: Array.isArray(ret.exchangeItems) ? ret.exchangeItems.slice(0, 50) : [],
+          totalReturnValue: toFirestoreInt(ret.totalReturnValue),
+          totalExchangeValue: toFirestoreInt(ret.totalExchangeValue),
+          deliveryFee: toFirestoreInt(ret.deliveryFee ?? ret.exchangeDeliveryFee),
+          priceDifference: Math.round(Number(ret.priceDifference) || 0),
+          differenceType: String(ret.differenceType || "").slice(0, 60),
+          refundMethod: String(ret.refundMethod || "wallet").slice(0, 40),
+          settlementMethod: String(ret.settlementMethod || "wallet").slice(0, 60),
+          settlementTrxId: String(ret.settlementTrxId || "").slice(0, 100),
+          settlementStatus: String(ret.settlementStatus || "pending").slice(0, 40),
+          requestedBy: ret.requestedBy === "customer" ? "customer" : "admin",
+          returnStatus: String(ret.returnStatus || (ret.requestedBy === "customer" ? "Processing" : "Accepted")).slice(0, 40),
+          status: String(ret.status || ret.returnStatus || "Processing").slice(0, 60),
+          stockRestocked: Boolean(ret.stockRestocked),
+          walletCredited: Boolean(ret.walletCredited),
+          rejectionReason: String(ret.rejectionReason || "").slice(0, 500),
+          resendTrackingId: String(ret.resendTrackingId || "").slice(0, 100),
+          resendStatus: String(ret.resendStatus || "").slice(0, 200),
+          statusHistory: Array.isArray(ret.statusHistory) ? ret.statusHistory.slice(0, 30) : [],
+          reason: String(ret.reason || "").slice(0, 300),
+          note: String(ret.note || "").slice(0, 1000),
+          createdAt: serverTs,
+          updatedAt: serverTs
+        };
+      };
+
       const CLOUD_BUCKET_BY_COLLECTION = {
         products: "products",
         categories: "categories",
@@ -8235,7 +8363,7 @@
         combos: "deletedCombos"
       };
       const ADMIN_ONLY_WRITE_COLLECTIONS = new Set([
-        "products", "categories", "banners", "coupons", "combos", "config", "pos_inventory", "returns", "sms_queue"
+        "products", "categories", "banners", "coupons", "combos", "config", "pos_inventory", "sms_queue"
       ]);
 
       const syncDocToCloud = async (collectionName, docId, data) => {
@@ -8252,6 +8380,15 @@
           setCloudSyncStatus("connected");
           return { ok: false, code: "ADMIN_AUTH_REQUIRED", needsAdminAuth: true };
         }
+        const curFirebaseUser = firebaseAuth?.currentUser || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth().currentUser : null);
+        if ((collectionName === "orders" || collectionName === "returns") && !curFirebaseUser) {
+          setCloudSyncStatus("connected");
+          return { ok: false, code: "AUTH_REQUIRED" };
+        }
+        if (collectionName === "returns" && !isFirebaseVerifiedAdmin() && data?.requestedBy !== "customer") {
+          setCloudSyncStatus("connected");
+          return { ok: false, code: "ADMIN_AUTH_REQUIRED", needsAdminAuth: true };
+        }
         try {
           setCloudSyncStatus("syncing");
           const timeoutPromise = new Promise((_, reject) =>
@@ -8261,6 +8398,10 @@
           let cloudPayload = data;
           if (collectionName === "products") {
             cloudPayload = buildFirestoreProductDoc(data);
+          } else if (collectionName === "orders") {
+            cloudPayload = buildFirestoreOrderDoc(data);
+          } else if (collectionName === "returns") {
+            cloudPayload = buildFirestoreReturnDoc(data);
           } else if (collectionName === "categories") {
             cloudPayload = buildFirestoreCategoryDoc(data);
           } else if (collectionName === "banners") {
@@ -8325,7 +8466,7 @@
           return { ok: true };
         } catch(e) {
           console.warn(`Cloud sync notice [${collectionName}/${cleanDocId}]:`, e.message || e);
-          if (collectionName === "products" || collectionName === "pos_inventory" || collectionName === "inventory_sync_events") {
+          if (isFirebaseVerifiedAdmin() && (collectionName === "products" || collectionName === "pos_inventory" || collectionName === "inventory_sync_events")) {
             recordPosSyncError({
               source: "FIRESTORE_WRITE",
               severity: "ERROR",
@@ -8632,13 +8773,15 @@
           }
         }, (err) => {
           console.warn("Firestore products sync error:", err);
-          recordPosSyncError({
-            source: "FIRESTORE_PRODUCTS_LISTENER",
-            severity: "ERROR",
-            code: err?.code || "LISTENER_ERROR",
-            message: err?.message || "Firestore products স্ন্যাপশট লিসেনার ব্যর্থ হয়েছে",
-            details: "collection=products"
-          });
+          if (isFirebaseVerifiedAdmin()) {
+            recordPosSyncError({
+              source: "FIRESTORE_PRODUCTS_LISTENER",
+              severity: "ERROR",
+              code: err?.code || "LISTENER_ERROR",
+              message: err?.message || "Firestore products স্ন্যাপশট লিসেনার ব্যর্থ হয়েছে",
+              details: "collection=products"
+            });
+          }
           setCloudSyncStatus("offline");
         });
 
@@ -8679,49 +8822,7 @@
           }
         }, (err) => console.warn("Categories sync error:", err));
 
-        // 3. Orders Subscription with Real-time Firestore Metadata & Status Alerts
-        const unsubOrders = firestoreDb.collection("orders").onSnapshot({ includeMetadataChanges: true }, (snapshot) => {
-          if (!isMounted) return;
-          setOrdersFirestoreSync({
-            connected: !snapshot.metadata.fromCache,
-            isFromCache: !!snapshot.metadata.fromCache,
-            hasPendingWrites: !!snapshot.metadata.hasPendingWrites,
-            lastSyncedAt: Date.now(),
-            error: ""
-          });
-          if (!snapshot.empty) {
-            const list = [];
-            snapshot.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
-            list.sort((a,b) => (b.date || "").localeCompare(a.date || "") || (b.id || "").localeCompare(a.id || ""));
-            setOrders(list);
-            setStored("orders", list);
-
-            // Real-time detection of newly received orders via Firebase
-            if (!isInitialOrdersLoad.current) {
-              snapshot.docChanges().forEach((change) => {
-                if (change.type === "added") {
-                  const newDoc = change.doc.data();
-                  setNewOrderAlert(newDoc);
-                  setNewOrdersCount(prev => prev + 1);
-                  notify(`🔔 নতুন অর্ডার পাওয়া গেছে! #${newDoc.id} (${newDoc.customer || newDoc.customerName || "ক্রেতা"}) — ${newDoc.total || newDoc.totalAmount || 0} ৳ 🎉`);
-                }
-              });
-            } else {
-              isInitialOrdersLoad.current = false;
-            }
-          } else {
-            isInitialOrdersLoad.current = false;
-          }
-        }, (err) => {
-          console.warn("Orders sync error:", err);
-          if (isMounted) {
-            setOrdersFirestoreSync(prev => ({
-              ...prev,
-              connected: false,
-              error: err?.message || "Firestore সংযোগ ব্যর্থ"
-            }));
-          }
-        });
+        // 3. Orders Subscription moved to auth-aware hook below (Admin gets all, Customer gets own userId, Guest stays local without permission error)
 
         // 4. Coupons Subscription
         const unsubCoupons = firestoreDb.collection("coupons").onSnapshot((snapshot) => {
@@ -8883,47 +8984,7 @@
           }
         }, (err) => console.warn("Config sync error:", err));
 
-        const unsubCourier = firestoreDb.collection("config").doc("courier").onSnapshot((doc) => {
-          if (!isMounted) return;
-          const dirty = readDirtySyncMap();
-          if (doc.exists) {
-            if (dirty.config?.courier) return;
-            const remoteData = doc.data();
-            setCourier(prev => ({ ...prev, ...remoteData }));
-            setStored("courier", { ...getStored("courier", initialCourierConfig), ...remoteData });
-          } else if (isFirebaseVerifiedAdmin()) {
-            const currentCourier = getStored("courier", initialCourierConfig);
-            firestoreDb.collection("config").doc("courier").set(stripUndefinedForFirestore(currentCourier)).catch(() => {});
-          }
-        }, (err) => console.warn("Courier sync note:", err?.code || err));
-
-        const unsubPixel = firestoreDb.collection("config").doc("pixel").onSnapshot((doc) => {
-          if (!isMounted) return;
-          const dirty = readDirtySyncMap();
-          if (doc.exists) {
-            if (dirty.config?.pixel) return;
-            const remoteData = doc.data();
-            setPixel(prev => ({ ...prev, ...remoteData }));
-            setStored("pixel", { ...getStored("pixel", initialPixelConfig), ...remoteData });
-          } else if (isFirebaseVerifiedAdmin()) {
-            const currentPixel = getStored("pixel", initialPixelConfig);
-            firestoreDb.collection("config").doc("pixel").set(stripUndefinedForFirestore(currentPixel)).catch(() => {});
-          }
-        }, (err) => console.warn("Pixel sync note:", err?.code || err));
-
-        const unsubSeo = firestoreDb.collection("config").doc("seo").onSnapshot((doc) => {
-          if (!isMounted) return;
-          const dirty = readDirtySyncMap();
-          if (doc.exists) {
-            if (dirty.config?.seo) return;
-            const remoteData = doc.data();
-            setSeo(prev => ({ ...prev, ...remoteData }));
-            setStored("seo", { ...getStored("seo", initialSeoConfig), ...remoteData });
-          } else if (isFirebaseVerifiedAdmin()) {
-            const currentSeo = getStored("seo", initialSeoConfig);
-            firestoreDb.collection("config").doc("seo").set(stripUndefinedForFirestore(currentSeo)).catch(() => {});
-          }
-        }, (err) => console.warn("Seo sync error:", err));
+        // Admin-only config docs (courier, pixel, seo) subscribed inside auth-aware Admin hook below
 
         // 7. Reviews Subscription
         const unsubReviews = firestoreDb.collection("reviews").onSnapshot((snapshot) => {
@@ -9002,137 +9063,6 @@
           }
         }, (err) => console.warn("Loyalty sync error:", err));
 
-        const unsubLoyaltyCust = firestoreDb.collection("config").doc("loyalty_customers").onSnapshot((doc) => {
-          if (!isMounted) return;
-          const dirty = readDirtySyncMap();
-          if (doc.exists) {
-            if (dirty.config?.loyalty_customers) return;
-            const remoteData = unwrapFirestoreLoyaltyCustomersDoc(doc.data());
-            setLoyaltyCustomerMap(prev => {
-              const nextMap = { ...prev, ...remoteData };
-              setStored("loyalty_customers", nextMap);
-              return nextMap;
-            });
-          }
-        }, (err) => console.warn("Loyalty customers sync error:", err));
-
-        // 10. Returns & Exchanges Subscription
-        const unsubReturns = firestoreDb.collection("returns").onSnapshot((snapshot) => {
-          if (!isMounted) return;
-          if (!snapshot.empty) {
-            const list = [];
-            snapshot.forEach(doc => list.push(doc.data()));
-            list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-            setReturns(list);
-            setStored("returns", list);
-          }
-        }, (err) => console.warn("Returns sync error:", err));
-
-        // 11. Real-time Bidirectional POS Inventory Mirror Subscription
-        const unsubPosInventory = firestoreDb.collection("pos_inventory").onSnapshot((snapshot) => {
-          if (!isMounted) return;
-          const map = {};
-          const posUpdates = [];
-          snapshot.forEach(doc => {
-            const d = doc.data();
-            if (d && (d.productId || doc.id)) {
-              const pid = String(d.productId || doc.id);
-              map[pid] = d;
-              if (d.lastOrigin !== syncOriginIdRef.current) {
-                posUpdates.push({ ...d, productId: pid });
-              }
-            }
-          });
-          setPosInventoryCloudMap(map);
-          markFirestorePosSync(Date.now());
-
-          if (posUpdates.length > 0) {
-            const currentList = productsRef.current || [];
-            let changed = false;
-            const nextList = currentList.map(p => {
-              const remote = posUpdates.find(u =>
-                String(u.productId) === String(p.id) ||
-                (u.sku && p.sku && u.sku === p.sku)
-              );
-              if (remote && remote.stock !== undefined) {
-                const remoteStock = Math.max(0, Number(remote.stock) || 0);
-                const remoteTime = Number(remote.updatedAt) || 0;
-                const localTime = Number(p.stockUpdatedAt) || 0;
-                if (remoteStock !== Number(p.stock) && remoteTime > localTime) {
-                  changed = true;
-                  return {
-                    ...p,
-                    stock: remoteStock,
-                    stockUpdatedAt: remoteTime,
-                    lastSyncSource: remote.lastSource || "POS_CLOUD"
-                  };
-                }
-              }
-              return p;
-            });
-            if (changed) {
-              suppressPosPushRef.current = true;
-              setProducts(nextList);
-              setStored("products", nextList);
-              nextList.forEach(np => {
-                const matched = posUpdates.find(u => String(u.productId) === String(np.id));
-                if (matched && Number(matched.updatedAt || 0) === Number(np.stockUpdatedAt || 0) && isFirebaseVerifiedAdmin()) {
-                  firestoreDb.collection("products").doc(String(np.id)).set({
-                    stock: toFirestoreInt(np.stock, 1000000),
-                    stockUpdatedAt: Math.max(0, Math.round(Number(np.stockUpdatedAt) || 0)),
-                    updatedAt: getFirestoreServerTimestamp()
-                  }, { merge: true }).catch((err) => {
-                    recordPosSyncError({
-                      source: "FIRESTORE_WRITE",
-                      severity: "ERROR",
-                      code: err?.code || "WRITE_FAILED",
-                      message: err?.message || "POS থেকে স্টোরফ্রন্ট প্রোডাক্ট স্টক আপডেট ব্যর্থ",
-                      details: `collection=products doc=${np.id}`
-                    });
-                  });
-                }
-              });
-              setTimeout(() => {
-                suppressPosPushRef.current = false;
-                syncProductsToPos(nextList, { syncCloud: false });
-              }, 60);
-              markFirestorePosSync(Date.now());
-            }
-          }
-        }, (err) => {
-          console.warn("POS inventory sync error:", err);
-          recordPosSyncError({
-            source: "FIRESTORE_POS_LISTENER",
-            severity: "ERROR",
-            code: err?.code || "LISTENER_ERROR",
-            message: err?.message || "Firestore pos_inventory স্ন্যাপশট ত্রুটি",
-            details: "collection=pos_inventory"
-          });
-        });
-
-        // 12. Real-time Bidirectional Sync Audit Events Feed
-        const unsubSyncEvents = firestoreDb.collection("inventory_sync_events")
-          .orderBy("timestamp", "desc")
-          .limit(50)
-          .onSnapshot((snapshot) => {
-            if (!isMounted) return;
-            markFirestorePosSync(Date.now());
-            if (!snapshot.empty) {
-              const evList = [];
-              snapshot.forEach(doc => evList.push(doc.data()));
-              setInventorySyncEvents(evList);
-            }
-          }, (err) => {
-            console.warn("Inventory sync events error:", err);
-            recordPosSyncError({
-              source: "FIRESTORE_EVENTS_LISTENER",
-              severity: "ERROR",
-              code: err?.code || "LISTENER_ERROR",
-              message: err?.message || "Firestore inventory_sync_events লিসেনার ত্রুটি",
-              details: "collection=inventory_sync_events"
-            });
-          });
-
         // 13. Home Page Sections Layout Subscription
         const unsubHomeSections = firestoreDb.collection("config").doc("home_sections").onSnapshot((doc) => {
           if (!isMounted) return;
@@ -9153,55 +9083,17 @@
           }
         }, (err) => console.warn("Home sections sync error:", err));
 
-        // 14. Customers / User Management Registry Subscription
-        const unsubCustomers = firestoreDb.collection("customers").onSnapshot((snapshot) => {
-          if (!isMounted) return;
-          if (!snapshot.empty) {
-            const remoteList = [];
-            snapshot.forEach(doc => {
-              const d = doc.data() || {};
-              remoteList.push({ ...d, id: d.id || doc.id });
-            });
-            setManagedUsers(prev => {
-              const map = new Map();
-              (Array.isArray(prev) ? prev : []).forEach(u => {
-                if (u && (u.id || u.phone || u.email)) {
-                  const k = String(u.id || u.phone || u.email);
-                  map.set(k, u);
-                }
-              });
-              remoteList.forEach(ru => {
-                const k = String(ru.id || ru.phone || ru.email);
-                const prevItem = map.get(k) || {};
-                map.set(k, { ...prevItem, ...ru });
-              });
-              const merged = Array.from(map.values());
-              setStored("users_registry", merged);
-              return merged;
-            });
-          }
-        }, (err) => console.warn("Customers sync note:", err?.code || err));
-
         return () => {
           isMounted = false;
           unsubLoyalty();
-          unsubLoyaltyCust();
           unsubProducts();
           unsubCombos();
           unsubCategories();
-          unsubOrders();
           unsubCoupons();
           unsubBanners();
           unsubReviews();
-          unsubReturns();
-          unsubPosInventory();
-          unsubSyncEvents();
           unsubStore();
-          unsubCourier();
-          unsubPixel();
-          unsubSeo();
           unsubHomeSections();
-          unsubCustomers();
         };
       }, []);
 
@@ -9211,6 +9103,337 @@
         String(fbAuthUser.email || "").trim().toLowerCase() === "nihatfahimbd@gmail.com" &&
         fbAuthUser.emailVerified
       );
+
+      // Auth-Scoped Private & Admin Realtime Firestore Subscriptions (Zero permission-denied errors for Guests/Customers)
+      useEffect(() => {
+        if (!firestoreDb) return;
+        let isMounted = true;
+        const cleanups = [];
+
+        if (isAdminFbVerified) {
+          // Admin Orders Subscription
+          cleanups.push(
+            firestoreDb.collection("orders").onSnapshot({ includeMetadataChanges: true }, (snapshot) => {
+              if (!isMounted) return;
+              setOrdersFirestoreSync({
+                connected: !snapshot.metadata.fromCache,
+                isFromCache: !!snapshot.metadata.fromCache,
+                hasPendingWrites: !!snapshot.metadata.hasPendingWrites,
+                lastSyncedAt: Date.now(),
+                error: ""
+              });
+              if (!snapshot.empty) {
+                const list = [];
+                snapshot.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+                list.sort((a,b) => (b.date || "").localeCompare(a.date || "") || (b.id || "").localeCompare(a.id || ""));
+                setOrders(list);
+                setStored("orders", list);
+
+                if (!isInitialOrdersLoad.current) {
+                  snapshot.docChanges().forEach((change) => {
+                    if (change.type === "added") {
+                      const newDoc = change.doc.data();
+                      setNewOrderAlert(newDoc);
+                      setNewOrdersCount(prev => prev + 1);
+                      notify(`🔔 নতুন অর্ডার পাওয়া গেছে! #${newDoc.id} (${newDoc.customer || newDoc.customerName || "ক্রেতা"}) — ${newDoc.total || newDoc.totalAmount || 0} ৳ 🎉`);
+                    }
+                  });
+                } else {
+                  isInitialOrdersLoad.current = false;
+                }
+              } else {
+                isInitialOrdersLoad.current = false;
+              }
+            }, (err) => {
+              console.warn("Admin orders sync error:", err);
+              if (isMounted) {
+                setOrdersFirestoreSync(prev => ({
+                  ...prev,
+                  connected: false,
+                  error: err?.message || "Firestore সংযোগ ব্যর্থ"
+                }));
+              }
+            })
+          );
+
+          // Admin Returns Subscription (all customer & admin return records)
+          cleanups.push(
+            firestoreDb.collection("returns").onSnapshot((snapshot) => {
+              if (!isMounted) return;
+              const remoteList = [];
+              snapshot.forEach(doc => {
+                const d = doc.data() || {};
+                remoteList.push({ ...d, id: d.id || doc.id });
+              });
+              if (remoteList.length > 0) {
+                setReturns(prev => {
+                  const map = new Map();
+                  remoteList.forEach(r => { if (r?.id) map.set(r.id, r); });
+                  (Array.isArray(prev) ? prev : []).forEach(lr => {
+                    if (lr?.id && !map.has(lr.id)) map.set(lr.id, lr);
+                  });
+                  const merged = Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                  setStored("returns", merged);
+                  return merged;
+                });
+              }
+            }, (err) => console.warn("Admin returns sync error:", err))
+          );
+
+          // Admin Configs (Courier, Pixel, SEO, Loyalty Customers)
+          cleanups.push(
+            firestoreDb.collection("config").doc("courier").onSnapshot((doc) => {
+              if (!isMounted) return;
+              const dirty = readDirtySyncMap();
+              if (doc.exists) {
+                if (dirty.config?.courier) return;
+                const remoteData = doc.data();
+                setCourier(prev => ({ ...prev, ...remoteData }));
+                setStored("courier", { ...getStored("courier", initialCourierConfig), ...remoteData });
+              } else {
+                const currentCourier = getStored("courier", initialCourierConfig);
+                firestoreDb.collection("config").doc("courier").set(stripUndefinedForFirestore(currentCourier)).catch(() => {});
+              }
+            }, (err) => console.warn("Courier sync note:", err?.code || err))
+          );
+
+          cleanups.push(
+            firestoreDb.collection("config").doc("pixel").onSnapshot((doc) => {
+              if (!isMounted) return;
+              const dirty = readDirtySyncMap();
+              if (doc.exists) {
+                if (dirty.config?.pixel) return;
+                const remoteData = doc.data();
+                setPixel(prev => ({ ...prev, ...remoteData }));
+                setStored("pixel", { ...getStored("pixel", initialPixelConfig), ...remoteData });
+              } else {
+                const currentPixel = getStored("pixel", initialPixelConfig);
+                firestoreDb.collection("config").doc("pixel").set(stripUndefinedForFirestore(currentPixel)).catch(() => {});
+              }
+            }, (err) => console.warn("Pixel sync note:", err?.code || err))
+          );
+
+          cleanups.push(
+            firestoreDb.collection("config").doc("seo").onSnapshot((doc) => {
+              if (!isMounted) return;
+              const dirty = readDirtySyncMap();
+              if (doc.exists) {
+                if (dirty.config?.seo) return;
+                const remoteData = doc.data();
+                setSeo(prev => ({ ...prev, ...remoteData }));
+                setStored("seo", { ...getStored("seo", initialSeoConfig), ...remoteData });
+              } else {
+                const currentSeo = getStored("seo", initialSeoConfig);
+                firestoreDb.collection("config").doc("seo").set(stripUndefinedForFirestore(currentSeo)).catch(() => {});
+              }
+            }, (err) => console.warn("Seo sync error:", err))
+          );
+
+          cleanups.push(
+            firestoreDb.collection("config").doc("loyalty_customers").onSnapshot((doc) => {
+              if (!isMounted) return;
+              const dirty = readDirtySyncMap();
+              if (doc.exists) {
+                if (dirty.config?.loyalty_customers) return;
+                const remoteData = unwrapFirestoreLoyaltyCustomersDoc(doc.data());
+                setLoyaltyCustomerMap(prev => {
+                  const nextMap = { ...prev, ...remoteData };
+                  setStored("loyalty_customers", nextMap);
+                  return nextMap;
+                });
+              }
+            }, (err) => console.warn("Loyalty customers sync error:", err))
+          );
+
+          // Admin POS Inventory Mirror
+          cleanups.push(
+            firestoreDb.collection("pos_inventory").onSnapshot((snapshot) => {
+              if (!isMounted) return;
+              const map = {};
+              const posUpdates = [];
+              snapshot.forEach(doc => {
+                const d = doc.data();
+                if (d && (d.productId || doc.id)) {
+                  const pid = String(d.productId || doc.id);
+                  map[pid] = d;
+                  if (d.lastOrigin !== syncOriginIdRef.current) {
+                    posUpdates.push({ ...d, productId: pid });
+                  }
+                }
+              });
+              setPosInventoryCloudMap(map);
+              markFirestorePosSync(Date.now());
+
+              if (posUpdates.length > 0) {
+                const currentList = productsRef.current || [];
+                let changed = false;
+                const nextList = currentList.map(p => {
+                  const remote = posUpdates.find(u =>
+                    String(u.productId) === String(p.id) ||
+                    (u.sku && p.sku && u.sku === p.sku)
+                  );
+                  if (remote && remote.stock !== undefined) {
+                    const remoteStock = Math.max(0, Number(remote.stock) || 0);
+                    const remoteTime = Number(remote.updatedAt) || 0;
+                    const localTime = Number(p.stockUpdatedAt) || 0;
+                    if (remoteStock !== Number(p.stock) && remoteTime > localTime) {
+                      changed = true;
+                      return {
+                        ...p,
+                        stock: remoteStock,
+                        stockUpdatedAt: remoteTime,
+                        lastSyncSource: remote.lastSource || "POS_CLOUD"
+                      };
+                    }
+                  }
+                  return p;
+                });
+                if (changed) {
+                  suppressPosPushRef.current = true;
+                  setProducts(nextList);
+                  setStored("products", nextList);
+                  nextList.forEach(np => {
+                    const matched = posUpdates.find(u => String(u.productId) === String(np.id));
+                    if (matched && Number(matched.updatedAt || 0) === Number(np.stockUpdatedAt || 0)) {
+                      firestoreDb.collection("products").doc(String(np.id)).set({
+                        stock: toFirestoreInt(np.stock, 1000000),
+                        stockUpdatedAt: Math.max(0, Math.round(Number(np.stockUpdatedAt) || 0)),
+                        updatedAt: getFirestoreServerTimestamp()
+                      }, { merge: true }).catch((err) => {
+                        recordPosSyncError({
+                          source: "FIRESTORE_WRITE",
+                          severity: "ERROR",
+                          code: err?.code || "WRITE_FAILED",
+                          message: err?.message || "POS থেকে স্টোরফ্রন্ট প্রোডাক্ট স্টক আপডেট ব্যর্থ",
+                          details: `collection=products doc=${np.id}`
+                        });
+                      });
+                    }
+                  });
+                  setTimeout(() => {
+                    suppressPosPushRef.current = false;
+                    syncProductsToPos(nextList, { syncCloud: false });
+                  }, 60);
+                  markFirestorePosSync(Date.now());
+                }
+              }
+            }, (err) => {
+              console.warn("POS inventory sync error:", err);
+              recordPosSyncError({
+                source: "FIRESTORE_POS_LISTENER",
+                severity: "ERROR",
+                code: err?.code || "LISTENER_ERROR",
+                message: err?.message || "Firestore pos_inventory স্ন্যাপশট ত্রুটি",
+                details: "collection=pos_inventory"
+              });
+            })
+          );
+
+          // Admin Inventory Sync Events
+          cleanups.push(
+            firestoreDb.collection("inventory_sync_events")
+              .orderBy("timestamp", "desc")
+              .limit(50)
+              .onSnapshot((snapshot) => {
+                if (!isMounted) return;
+                markFirestorePosSync(Date.now());
+                if (!snapshot.empty) {
+                  const evList = [];
+                  snapshot.forEach(doc => evList.push(doc.data()));
+                  setInventorySyncEvents(evList);
+                }
+              }, (err) => {
+                console.warn("Inventory sync events error:", err);
+                recordPosSyncError({
+                  source: "FIRESTORE_EVENTS_LISTENER",
+                  severity: "ERROR",
+                  code: err?.code || "LISTENER_ERROR",
+                  message: err?.message || "Firestore inventory_sync_events লিসেনার ত্রুটি",
+                  details: "collection=inventory_sync_events"
+                });
+              })
+          );
+
+          // Admin Customers Registry
+          cleanups.push(
+            firestoreDb.collection("customers").onSnapshot((snapshot) => {
+              if (!isMounted) return;
+              if (!snapshot.empty) {
+                const remoteList = [];
+                snapshot.forEach(doc => {
+                  const d = doc.data() || {};
+                  remoteList.push({ ...d, id: d.id || doc.id });
+                });
+                setManagedUsers(prev => {
+                  const map = new Map();
+                  (Array.isArray(prev) ? prev : []).forEach(u => {
+                    if (u && (u.id || u.phone || u.email)) {
+                      const k = String(u.id || u.phone || u.email);
+                      map.set(k, u);
+                    }
+                  });
+                  remoteList.forEach(ru => {
+                    const k = String(ru.id || ru.phone || ru.email);
+                    const prevItem = map.get(k) || {};
+                    map.set(k, { ...prevItem, ...ru });
+                  });
+                  const merged = Array.from(map.values());
+                  setStored("users_registry", merged);
+                  return merged;
+                });
+              }
+            }, (err) => console.warn("Customers sync note:", err?.code || err))
+          );
+        } else if (fbAuthUser?.uid) {
+          const uid = fbAuthUser.uid;
+          // Owner-scoped Customer Orders listener
+          cleanups.push(
+            firestoreDb.collection("orders").where("userId", "==", uid).onSnapshot((snapshot) => {
+              if (!isMounted) return;
+              setOrdersFirestoreSync({ connected: true, isFromCache: false, hasPendingWrites: false, lastSyncedAt: Date.now(), error: "" });
+              const remoteList = [];
+              snapshot.forEach(doc => remoteList.push({ id: doc.id, ...doc.data() }));
+              if (remoteList.length > 0) {
+                setOrders(prev => {
+                  const map = new Map();
+                  (Array.isArray(prev) ? prev : []).forEach(o => { if (o?.id) map.set(o.id, o); });
+                  remoteList.forEach(ro => { if (ro?.id) map.set(ro.id, { ...(map.get(ro.id) || {}), ...ro }); });
+                  const merged = Array.from(map.values()).sort((a,b) => (b.date || "").localeCompare(a.date || "") || (b.id || "").localeCompare(a.id || ""));
+                  setStored("orders", merged);
+                  return merged;
+                });
+              }
+            }, (err) => console.warn("Customer orders sync note:", err?.code || err))
+          );
+
+          // Owner-scoped Customer Returns listener (live courier/review/accepted/rejected updates)
+          cleanups.push(
+            firestoreDb.collection("returns").where("userId", "==", uid).onSnapshot((snapshot) => {
+              if (!isMounted) return;
+              const remoteList = [];
+              snapshot.forEach(doc => {
+                const d = doc.data() || {};
+                remoteList.push({ ...d, id: d.id || doc.id });
+              });
+              if (remoteList.length > 0) {
+                setReturns(prev => {
+                  const map = new Map();
+                  (Array.isArray(prev) ? prev : []).forEach(r => { if (r?.id) map.set(r.id, r); });
+                  remoteList.forEach(rr => { if (rr?.id) map.set(rr.id, { ...(map.get(rr.id) || {}), ...rr }); });
+                  const merged = Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                  setStored("returns", merged);
+                  return merged;
+                });
+              }
+            }, (err) => console.warn("Customer returns sync note:", err?.code || err))
+          );
+        }
+
+        return () => {
+          isMounted = false;
+          cleanups.forEach(fn => { try { if (typeof fn === "function") fn(); } catch (e) {} });
+        };
+      }, [isAdminFbVerified, fbAuthUser?.uid]);
 
       const googleRedirectCallbackRef = useRef(null);
       const googleRedirectClaimedRef = useRef(false);
@@ -16473,6 +16696,10 @@
       // =========================================================
       const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
       const [activeReturnTab, setActiveReturnTab] = useState("new"); // "new", "history"
+      const [returnModalMode, setReturnModalMode] = useState("admin"); // "customer" | "admin"
+      const [customerReturnFocusIdx, setCustomerReturnFocusIdx] = useState(null);
+      const [adminReturnsStatusFilter, setAdminReturnsStatusFilter] = useState("All");
+      const [adminRejectDraft, setAdminRejectDraft] = useState({ returnId: "", reason: "", trackingId: "" });
       const [returnOrder, setReturnOrder] = useState(null);
       // returnItemsSelection map: { [idx]: { selected: boolean, returnQty: number, condition: string, restock: boolean } }
       const [returnItemsSelection, setReturnItemsSelection] = useState({});
@@ -16489,6 +16716,53 @@
       const [settlementStatus, setSettlementStatus] = useState("paid"); // "paid" (পরিশোধিত) or "due" (বকেয়া)
       const [viewReturnSlip, setViewReturnSlip] = useState(null);
       const [returnSearchFilter, setReturnSearchFilter] = useState("");
+
+      const RETURN_STEPS_ORDER = ["Processing", "Received Sajgoj Store", "Under Review", "Accepted"];
+      const RETURN_STATUS_META = {
+        "Processing": {
+          label: "Processing",
+          titleBn: "প্রসেসিং (কুরিয়ার পিকআপ)",
+          hintBn: "আপনার রিটার্ন রিকোয়েস্ট গ্রহণ করা হয়েছে। কুরিয়ার রাইডার পণ্যটি সংগ্রহ করে সাজগোজ স্টোরে পাঠাবেন।",
+          badgeCls: "bg-amber-50 text-amber-800 border-amber-300",
+          icon: "🚚"
+        },
+        "Received Sajgoj Store": {
+          label: "Received Sajgoj Store",
+          titleBn: "সাজগোজ স্টোরে রিসিভড",
+          hintBn: "কুরিয়ার থেকে আপনার ফেরত পাঠানো পণ্যটি সাজগোজ স্টোরে সফলভাবে পৌঁছেছে।",
+          badgeCls: "bg-sky-50 text-sky-800 border-sky-300",
+          icon: "🏬"
+        },
+        "Under Review": {
+          label: "Under Review",
+          titleBn: "পণ্য রিভিউ চলছে",
+          hintBn: "আমাদের টিম আপনার দেওয়া তথ্য ও ফেরত পাঠানো পণ্যের অবস্থা যাচাই করছে।",
+          badgeCls: "bg-indigo-50 text-indigo-800 border-indigo-300",
+          icon: "🔍"
+        },
+        "Accepted": {
+          label: "Accepted",
+          titleBn: "অনুমোদিত ও ওয়ালেটে রিফান্ড সম্পন্ন",
+          hintBn: "সবকিছু সঠিক পাওয়ায় রিটার্নটি Accepted হয়েছে এবং রিফান্ড আপনার সাজগোজ ওয়ালেটে যোগ হয়েছে।",
+          badgeCls: "bg-emerald-50 text-emerald-800 border-emerald-300",
+          icon: "✅"
+        },
+        "Rejected": {
+          label: "Rejected",
+          titleBn: "বাতিল ও পুনরায় প্রেরিত",
+          hintBn: "তথ্যের সাথে পণ্যের মিল না থাকায় রিটার্নটি বাতিল করা হয়েছে এবং পণ্যটি পুনরায় আপনার ঠিকানায় পাঠানো হচ্ছে।",
+          badgeCls: "bg-rose-50 text-rose-800 border-rose-300",
+          icon: "↩️"
+        }
+      };
+
+      const getReturnDisplayStatus = (ret) => {
+        if (!ret) return "Processing";
+        const s = String(ret.returnStatus || ret.status || "").trim();
+        if (RETURN_STATUS_META[s]) return s;
+        if (ret.requestedBy === "customer") return "Processing";
+        return "Accepted";
+      };
 
       // =========================================================
       // QR CODE & BARCODE SCANNER & INVENTORY IN/OUT STATES
@@ -16525,9 +16799,49 @@
         { id: "STK-102", date: "2026-10-21", type: "out", productName: "কুন্দন ব্রাইডাল চোকার ও ঝুমকা সেট", qty: 2, source: "বিক্রয় (POS Sale)", user: "Counter 1" }
       ]));
 
-      // Open Return & Exchange modal for a specific order
-      const openReturnModalForOrder = (order) => {
+      // Open clean Customer-only Return Request Modal (no Admin/Exchange/Restock controls)
+      const openCustomerReturnModal = (order, focusItemIdx = null) => {
         if (!order) return;
+        const focusNum = (typeof focusItemIdx === "number" && focusItemIdx >= 0) ? focusItemIdx : null;
+        setReturnModalMode("customer");
+        setCustomerReturnFocusIdx(focusNum);
+        setReturnOrder(order);
+        setActiveReturnTab("new");
+
+        const initialSelection = {};
+        (order.items || []).forEach((it, idx) => {
+          const isTarget = focusNum === null ? true : idx === focusNum;
+          initialSelection[idx] = {
+            selected: isTarget,
+            returnQty: Math.max(1, Number(it.qty || it.quantity) || 1),
+            condition: "ভালো (বিক্রিযোগ্য)",
+            restock: false
+          };
+        });
+        setReturnItemsSelection(initialSelection);
+        setReturnRefundMethod("wallet");
+        setExchangeItems([]);
+        setExchangeSearchQuery("");
+        setExchangeCategoryFilter("All");
+        setReturnReason("সাইজ / ফিটিং সমস্যা");
+        setReturnNote("");
+        setSettlementPaymentMethod("Cash");
+        setSettlementRefundMethod("wallet");
+        setExchangeDeliveryFee(0);
+        setSettlementTrxId("");
+        setSettlementStatus("pending");
+        setIsReturnModalOpen(true);
+      };
+
+      // Open Return & Exchange modal for a specific order (Admin POS vs Customer isolation)
+      const openReturnModalForOrder = (order, modeOverride = null) => {
+        if (!order) return;
+        if (modeOverride === "customer" || !isAdminLoggedIn || activeTab === "Storefront") {
+          openCustomerReturnModal(order, null);
+          return;
+        }
+        setReturnModalMode("admin");
+        setCustomerReturnFocusIdx(null);
         setReturnOrder(order);
         setActiveReturnTab("new");
         
@@ -16536,7 +16850,7 @@
         (order.items || []).forEach((it, idx) => {
           initialSelection[idx] = {
             selected: true,
-            returnQty: Math.max(1, Number(it.qty) || 1),
+            returnQty: Math.max(1, Number(it.qty || it.quantity) || 1),
             condition: "ভালো (বিক্রিযোগ্য)",
             restock: true
           };
@@ -17583,7 +17897,231 @@
         return (exVal + fee) - retVal;
       };
 
-      // Execute and Confirm Sales Return & Exchange
+      // Customer Return Request Submission (starts at Processing; zero stock/wallet mutation until Admin accepts)
+      const handleSubmitCustomerReturnRequest = async () => {
+        if (!returnOrder) {
+          notify("অর্ডার পাওয়া যায়নি!");
+          return;
+        }
+        const selectedReturnIndices = Object.keys(returnItemsSelection).filter(idx => returnItemsSelection[idx]?.selected);
+        if (selectedReturnIndices.length === 0) {
+          notify("অনুগ্রহ করে অন্তত ১টি রিটার্ন করার পণ্য নিশ্চিত করুন!");
+          return;
+        }
+
+        // Prevent duplicate active return request for the exact same item(s)
+        const existingActiveReturns = (returns || []).filter(r =>
+          String(r.orderId) === String(returnOrder.id) && getReturnDisplayStatus(r) !== "Rejected"
+        );
+        const alreadyReturnedKeys = new Set();
+        existingActiveReturns.forEach(r => {
+          (r.returnedItems || []).forEach(ri => {
+            alreadyReturnedKeys.add(`${String(ri.productId || "")}__${String(ri.name || "")}`);
+          });
+        });
+
+        const returnedProductsList = selectedReturnIndices.map(idx => {
+          const orig = returnOrder.items[idx];
+          const sel = returnItemsSelection[idx];
+          return {
+            productId: orig.productId || orig.id || "",
+            name: orig.name,
+            price: Number(orig.price) || 0,
+            qty: Math.max(1, Number(sel.returnQty) || 1),
+            restock: false,
+            size: orig.size || orig.selectedSize || "",
+            color: orig.color || orig.selectedColor || ""
+          };
+        });
+
+        const hasDuplicate = returnedProductsList.some(ri =>
+          alreadyReturnedKeys.has(`${String(ri.productId || "")}__${String(ri.name || "")}`)
+        );
+        if (hasDuplicate) {
+          notify("এই পণ্যের জন্য ইতিমধ্যেই একটি রিটার্ন রিকোয়েস্ট চলমান রয়েছে। ট্র্যাকিং দেখুন।");
+          setActiveReturnTab("history");
+          return;
+        }
+
+        const returnTotal = returnedProductsList.reduce((sum, it) => sum + ((Number(it.price) || 0) * (Number(it.qty) || 1)), 0);
+        const returnId = "RET-" + Math.floor(100000 + Math.random() * 900000);
+        const nowMs = Date.now();
+        const curUid = firebaseAuth?.currentUser?.uid || fbAuthUser?.uid || currentUser?.uid || returnOrder.userId || "";
+
+        const record = {
+          id: returnId,
+          userId: curUid,
+          orderId: returnOrder.id,
+          customer: returnOrder.customer || returnOrder.customerName || currentUser?.name || "সম্মানিত গ্রাহক",
+          customerName: returnOrder.customerName || returnOrder.customer || currentUser?.name || "সম্মানিত গ্রাহক",
+          phone: returnOrder.phone || returnOrder.customerPhone || currentUser?.phone || "",
+          address: [returnOrder.address, returnOrder.thana, returnOrder.district].filter(Boolean).join(", "),
+          date: new Date(nowMs).toLocaleDateString('bn-BD', { year: 'numeric', month: 'long', day: 'numeric' }),
+          timestamp: nowMs,
+          returnedItems: returnedProductsList,
+          totalReturnValue: returnTotal,
+          refundMethod: "wallet",
+          isExchange: false,
+          exchangeItems: [],
+          totalExchangeValue: 0,
+          exchangeDeliveryFee: 0,
+          priceDifference: -returnTotal,
+          differenceType: "full_refund",
+          settlementMethod: "wallet",
+          settlementTrxId: "",
+          settlementStatus: "pending",
+          requestedBy: "customer",
+          returnStatus: "Processing",
+          status: "Processing",
+          stockRestocked: false,
+          walletCredited: false,
+          rejectionReason: "",
+          resendTrackingId: "",
+          resendStatus: "",
+          statusHistory: [{
+            status: "Processing",
+            label: RETURN_STATUS_META["Processing"].titleBn,
+            note: "কাস্টমার রিটার্ন রিকোয়েস্ট পাঠিয়েছেন; কুরিয়ার পিকআপ প্রক্রিয়াধীন।",
+            timestamp: nowMs,
+            actor: "customer"
+          }],
+          reason: returnReason || "সাইজ / ফিটিং সমস্যা",
+          note: (returnNote || "").trim()
+        };
+
+        const updatedReturns = [record, ...returns];
+        setReturns(updatedReturns);
+        setStored("returns", updatedReturns);
+        await syncDocToCloud("returns", record.id, record);
+
+        const updatedOrders = orders.map(o => {
+          if (o.id === returnOrder.id) {
+            return {
+              ...o,
+              hasReturn: true,
+              lastReturnId: record.id,
+              returnHistory: [...(o.returnHistory || []), record.id]
+            };
+          }
+          return o;
+        });
+        setOrders(updatedOrders);
+        setStored("orders", updatedOrders);
+        await syncDocToCloud("orders", returnOrder.id, { hasReturn: true, lastReturnId: record.id });
+
+        setActiveReturnTab("history");
+        notify(`✅ রিটার্ন রিকোয়েস্ট (#${record.id}) পাঠানো হয়েছে! লাইভ ট্র্যাকিং দেখুন।`);
+      };
+
+      // Admin Lifecycle Review Handler (Processing -> Received Sajgoj Store -> Under Review -> Accepted / Rejected)
+      const handleAdminUpdateReturnStatus = async (ret, nextStatus, opts = {}) => {
+        if (!ret || !nextStatus) return;
+        const nowMs = Date.now();
+        const prevStatus = getReturnDisplayStatus(ret);
+        if (prevStatus === "Accepted" || prevStatus === "Rejected") {
+          notify(`এই রিটার্নটি ইতিমধ্যেই "${prevStatus}" হিসেবে নিষ্পন্ন হয়েছে।`);
+          return;
+        }
+
+        const isAccepting = nextStatus === "Accepted";
+        const isRejecting = nextStatus === "Rejected";
+        const cleanRejectReason = String(opts.rejectionReason || "").trim();
+        const cleanResendTrk = String(opts.resendTrackingId || "").trim();
+
+        let nextReturnedItems = Array.isArray(ret.returnedItems) ? ret.returnedItems.map(it => ({ ...it })) : [];
+        let nextStockRestocked = Boolean(ret.stockRestocked);
+        let nextWalletCredited = Boolean(ret.walletCredited);
+        let nextSettlementStatus = ret.settlementStatus || "pending";
+
+        if (isAccepting) {
+          // 1. Idempotent automatic restock upon Admin Acceptance
+          if (!ret.stockRestocked && nextReturnedItems.length > 0) {
+            const restockChanges = nextReturnedItems.map(rit => ({
+              productId: rit.productId || rit.id || "",
+              name: rit.productName || rit.name,
+              delta: Math.max(1, Number(rit.qty ?? rit.quantity ?? 1)),
+              reason: `রিটার্ন গ্রহণ ও অটো রিস্টক (#${ret.id})`
+            }));
+            await applyBidirectionalStockChanges(restockChanges, {
+              source: "RETURN_RESTOCK",
+              reason: `রিটার্ন গ্রহণ ও অটো রিস্টক (#${ret.id})`,
+              referenceId: ret.id
+            });
+            nextReturnedItems = nextReturnedItems.map(rit => ({ ...rit, restock: true }));
+            nextStockRestocked = true;
+          }
+
+          // 2. Idempotent automatic Customer Wallet credit upon Admin Acceptance
+          const refundAmt = Math.max(0, Math.round(Number(ret.totalReturnValue) || 0));
+          if (!ret.walletCredited && refundAmt > 0) {
+            const matchedOrder = orders.find(o => String(o.id) === String(ret.orderId));
+            const refundUserKey = resolveUserLookupKey({
+              phone: ret.phone || matchedOrder?.phone || matchedOrder?.customerPhone,
+              email: matchedOrder?.customerEmail,
+              name: ret.customerName || ret.customer || matchedOrder?.customerName || matchedOrder?.customer
+            });
+            if (refundUserKey) {
+              adjustUserWallet(
+                refundUserKey,
+                "refund",
+                refundAmt,
+                `রিটার্ন #${ret.id} অনুমোদিত রিফান্ড (${ret.orderId})`,
+                ret.orderId
+              );
+              nextWalletCredited = true;
+            }
+          }
+          nextSettlementStatus = "completed";
+        } else if (isRejecting) {
+          nextSettlementStatus = "rejected";
+        }
+
+        const meta = RETURN_STATUS_META[nextStatus] || { titleBn: nextStatus };
+        const historyNote = isRejecting
+          ? `${cleanRejectReason || "কাস্টমার তথ্যের সাথে পণ্যের মিল পাওয়া যায়নি"}${cleanResendTrk ? ` • রি-সেন্ড ট্র্যাকিং: ${cleanResendTrk}` : ""}`
+          : (opts.note || meta.hintBn || "");
+
+        const prevHistory = Array.isArray(ret.statusHistory) ? ret.statusHistory : [];
+        const nextHistory = [
+          ...prevHistory,
+          {
+            status: nextStatus,
+            label: meta.titleBn || nextStatus,
+            note: historyNote,
+            timestamp: nowMs,
+            actor: "admin"
+          }
+        ].slice(-30);
+
+        const updatedFields = {
+          returnStatus: nextStatus,
+          status: nextStatus,
+          returnedItems: nextReturnedItems,
+          stockRestocked: nextStockRestocked,
+          walletCredited: nextWalletCredited,
+          settlementStatus: nextSettlementStatus,
+          rejectionReason: isRejecting ? (cleanRejectReason || "কাস্টমার তথ্যের সাথে ফেরতকৃত পণ্যের মিল পাওয়া যায়নি") : (ret.rejectionReason || ""),
+          resendTrackingId: isRejecting ? cleanResendTrk : (ret.resendTrackingId || ""),
+          resendStatus: isRejecting ? "পণ্যটি পুনরায় কাস্টমারের ঠিকানায় পাঠানো হচ্ছে" : (ret.resendStatus || ""),
+          statusHistory: nextHistory
+        };
+
+        const updatedReturns = (returns || []).map(r => (r.id === ret.id ? { ...r, ...updatedFields } : r));
+        setReturns(updatedReturns);
+        setStored("returns", updatedReturns);
+        await syncDocToCloud("returns", ret.id, updatedFields);
+
+        if (isRejecting) {
+          setAdminRejectDraft({ returnId: "", reason: "", trackingId: "" });
+          notify(`↩️ রিটার্ন #${ret.id} বাতিল করে পণ্য পুনরায় পাঠানোর স্ট্যাটাস আপডেট করা হয়েছে।`);
+        } else if (isAccepting) {
+          notify(`✅ রিটার্ন #${ret.id} Accepted! পণ্য স্টকে যুক্ত ও কাস্টমার ওয়ালেটে ৳${ret.totalReturnValue} যোগ হয়েছে।`);
+        } else {
+          notify(`🔄 রিটার্ন #${ret.id} স্ট্যাটাস আপডেট: ${nextStatus}`);
+        }
+      };
+
+      // Execute and Confirm Sales Return & Exchange (Admin POS Flow)
       const handleConfirmReturnAndExchange = async () => {
         if (!returnOrder) {
           notify("অনুগ্রহ করে একটি অর্ডার নির্বাচন করুন!");
@@ -17624,8 +18162,6 @@
         });
 
         // 1. Update Product Stocks Bidirectionally across Storefront, POS & Firestore:
-        // A. Restock returned items if restock is true
-        // B. Deduct new exchanged items from inventory stock
         const returnId = "RET-" + Math.floor(100000 + Math.random() * 900000);
         const stockAdjustments = [];
 
@@ -17660,18 +18196,28 @@
           });
         }
 
-        // 2. Create the Sales Return Record
+        // 2. Check wallet refund eligibility
+        const walletRefundAmt = (!isExchange && returnRefundMethod === "wallet")
+          ? returnTotal
+          : (isExchange && netDiff < 0 && settlementRefundMethod === "wallet")
+          ? Math.abs(netDiff)
+          : 0;
+        const nowMs = Date.now();
+
+        // 3. Create the Sales Return Record
         const record = {
           id: returnId,
+          userId: firebaseAuth?.currentUser?.uid || returnOrder.userId || "",
           orderId: returnOrder.id,
           customer: returnOrder.customer || returnOrder.customerName || "সম্মানিত গ্রাহক",
+          customerName: returnOrder.customerName || returnOrder.customer || "সম্মানিত গ্রাহক",
           phone: returnOrder.phone || returnOrder.customerPhone || "",
           address: returnOrder.address || "",
-          date: new Date().toLocaleDateString('bn-BD', { year: 'numeric', month: 'long', day: 'numeric' }),
-          timestamp: Date.now(),
+          date: new Date(nowMs).toLocaleDateString('bn-BD', { year: 'numeric', month: 'long', day: 'numeric' }),
+          timestamp: nowMs,
           returnedItems: returnedProductsList,
           totalReturnValue: returnTotal,
-          refundMethod: returnRefundMethod, // "exchange", "cash", "bkash", "nagad", "credit"
+          refundMethod: returnRefundMethod, // "exchange", "cash", "bkash", "nagad", "wallet", "credit"
           isExchange: isExchange,
           exchangeItems: isExchange ? exchangeItems.map(ei => ({
             productId: ei.product.id,
@@ -17693,17 +18239,29 @@
             : returnRefundMethod,
           settlementTrxId: settlementTrxId.trim(),
           settlementStatus: netDiff > 0 ? settlementStatus : "completed",
+          requestedBy: "admin",
+          returnStatus: "Accepted",
+          status: "Accepted",
+          stockRestocked: returnedProductsList.some(r => r.restock),
+          walletCredited: walletRefundAmt > 0,
+          statusHistory: [{
+            status: "Accepted",
+            label: "অ্যাডমিন দ্বারা রিটার্ন ও এক্সচেঞ্জ সম্পন্ন",
+            note: isExchange ? "এক্সচেঞ্জ ও ইনভেন্টরি সমন্বয় সম্পন্ন" : "সরাসরি রিটার্ন অনুমোদিত",
+            timestamp: nowMs,
+            actor: "admin"
+          }],
           reason: returnReason || "পণ্য পরিবর্তন / অপছন্দ",
           note: returnNote || ""
         };
 
-        // 3. Save to Returns State and Cloud
+        // 4. Save to Returns State and Cloud
         const updatedReturns = [record, ...returns];
         setReturns(updatedReturns);
         setStored("returns", updatedReturns);
         await syncDocToCloud("returns", record.id, record);
 
-        // 4. Update Original Order returnStatus
+        // 5. Update Original Order returnStatus
         const updatedOrders = orders.map(o => {
           if (o.id === returnOrder.id) {
             return {
@@ -17719,12 +18277,7 @@
         setStored("orders", updatedOrders);
         await syncDocToCloud("orders", returnOrder.id, { hasReturn: true, lastReturnId: record.id });
 
-        // 5. Auto-Credit Wallet when refundMethod === "wallet" or Exchange negative diff settled to wallet
-        const walletRefundAmt = (!isExchange && returnRefundMethod === "wallet")
-          ? returnTotal
-          : (isExchange && netDiff < 0 && settlementRefundMethod === "wallet")
-          ? Math.abs(netDiff)
-          : 0;
+        // 6. Auto-Credit Wallet when refundMethod === "wallet" or Exchange negative diff settled to wallet
         if (walletRefundAmt > 0) {
           const refundUserKey = resolveUserLookupKey({ phone: returnOrder.phone || returnOrder.customerPhone, email: returnOrder.customerEmail });
           if (refundUserKey) {
@@ -25946,7 +26499,8 @@
             };
             list[idx] = savedRecord;
           } else {
-            const docId = patch.id || (pNorm ? `phone_${pNorm}` : eLow ? `email_${eLow.replace(/[^a-z0-9]/g, "_")}` : `usr_${Date.now()}`);
+            const rawDocId = patch.id || (pNorm ? `phone_${pNorm}` : eLow ? `email_${eLow.replace(/[^a-z0-9]/g, "_")}` : `usr_${Date.now()}`);
+            const docId = String(rawDocId).replace(/[^a-zA-Z0-9_\-]/g, "_");
             savedRecord = {
               id: docId,
               name: patch.name || "সম্মানিত ক্রেতা",
@@ -26763,6 +27317,7 @@
         const nowTimestamp = Date.now();
         const orderData = {
           id: newOrderId,
+          userId: firebaseAuth?.currentUser?.uid || fbAuthUser?.uid || currentUser?.uid || "",
           customer: checkoutForm.name,
           customerName: checkoutForm.name,
           phone: checkoutForm.phone,
@@ -28275,119 +28830,139 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
         });
         const allTiersSorted = [...getLoyaltyTiers(loyalty)].sort((a, b) => (Number(a.minSpend) || 0) - (Number(b.minSpend) || 0));
 
-        const refreshDashboardOrdersFromFirestore = async () => {
-          if (!firestoreDb) return;
-          try {
-            const snap = await firestoreDb.collection("orders").get({ source: "server" });
-            const list = [];
-            snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
-            if (list.length > 0) {
-              list.sort((a,b) => (b.date || "").localeCompare(a.date || "") || (b.id || "").localeCompare(a.id || ""));
-              setOrders(list);
-              setStored("orders", list);
-            }
-            setOrdersFirestoreSync({
-              connected: true,
-              isFromCache: false,
-              hasPendingWrites: false,
-              lastSyncedAt: Date.now(),
-              error: ""
-            });
-            notify("🔄 Firestore থেকে সর্বশেষ অর্ডার স্ট্যাটাস আপডেট হয়েছে!");
-          } catch (err) {
-            setOrdersFirestoreSync(prev => ({
-              ...prev,
-              connected: false,
-              error: err?.message || "রিফ্রেশ ব্যর্থ"
-            }));
-          }
-        };
+        const myReturnOrderIds = new Set(myOrders.map(o => String(o.id)));
+        const myReturns = (returns || []).filter(r => {
+          const matchOrder = r?.orderId && myReturnOrderIds.has(String(r.orderId));
+          const rPhone = normalizePhone(r?.phone || "");
+          const matchPhone = userNormPhone && rPhone === userNormPhone;
+          const matchUid = fbAuthUser?.uid && r?.userId === fbAuthUser.uid;
+          return matchOrder || matchPhone || matchUid;
+        });
 
-        const resolveDashboardOrderProgress = (status) => {
-          const s = String(status || "Pending").trim().toLowerCase();
-          if (s === "cancelled" || s === "cancellation") {
-            return {
-              stepIdx: 0,
-              isException: true,
-              labelBn: "অর্ডার বাতিল (Cancelled)",
-              hintBn: "এই অর্ডারটি বাতিল করা হয়েছে। সহায়তার জন্য সাপোর্টে যোগাযোগ করুন।"
-            };
-          }
-          if (s.includes("fail")) {
-            return {
-              stepIdx: 2,
-              isException: true,
-              labelBn: "ডেলিভারি ব্যর্থ (Failed Delivery)",
-              hintBn: "কুরিয়ার ডেলিভারি সম্পন্ন করতে পারেনি। রি-ডেলিভারির জন্য যোগাযোগ করুন।"
-            };
-          }
-          if (s.includes("deliver")) {
-            return {
-              stepIdx: 3,
-              isException: false,
-              labelBn: "ডেলিভারড (Delivered)",
-              hintBn: "আপনার পার্সেলটি সফলভাবে ডেলিভারি সম্পন্ন হয়েছে!"
-            };
-          }
-          if (s === "shipped" || s === "shipping" || s.includes("transit")) {
-            return {
-              stepIdx: 2,
-              isException: false,
-              labelBn: "কুরিয়ারে প্রেরিত (Shipped)",
-              hintBn: "পার্সেলটি কুরিয়ারে হস্তান্তর করা হয়েছে এবং আপনার ঠিকানার পথে রয়েছে।"
-            };
-          }
-          if (s === "processing" || s === "confirmed" || s === "to ship" || s.includes("pack")) {
-            return {
-              stepIdx: 1,
-              isException: false,
-              labelBn: s === "confirmed" ? "অনুমোদিত ও প্রসেসিং (Processing)" : "প্যাকেজিং ও প্রসেসিং (Processing)",
-              hintBn: "অর্ডারটি কনফার্ম করে মান যাচাই ও প্যাকেজিং করা হচ্ছে।"
-            };
-          }
-          return {
-            stepIdx: 0,
-            isException: false,
-            labelBn: "অর্ডার গৃহীত (Pending)",
-            hintBn: "আপনার অর্ডারটি গ্রহণ করা হয়েছে এবং শীঘ্রই প্রসেসিং শুরু হবে।"
-          };
-        };
+        const renderCustomerReturnTrackingCard = (ret, { compact = false } = {}) => {
+          if (!ret) return null;
+          const curStatus = getReturnDisplayStatus(ret);
+          const meta = RETURN_STATUS_META[curStatus] || RETURN_STATUS_META["Processing"];
+          const isRejected = curStatus === "Rejected";
+          const curIdx = isRejected ? 2 : Math.max(0, RETURN_STEPS_ORDER.indexOf(curStatus));
+          const pct = isRejected ? 100 : Math.round((curIdx / 3) * 100);
+          const steps = [
+            { key: "Processing", label: "Processing", sub: "কুরিয়ার পিকআপ", icon: "🚚" },
+            { key: "Received Sajgoj Store", label: "Received Sajgoj Store", sub: "স্টোরে রিসিভড", icon: "🏬" },
+            { key: "Under Review", label: "Under Review", sub: "পণ্য রিভিউ", icon: "🔍" },
+            isRejected
+              ? { key: "Rejected", label: "Rejected", sub: "পুনরায় প্রেরিত", icon: "↩️" }
+              : { key: "Accepted", label: "Accepted", sub: "ওয়ালেটে রিফান্ড", icon: "✅" }
+          ];
+          const hist = Array.isArray(ret.statusHistory) ? ret.statusHistory : [];
 
-        const renderDashboardFirestoreSyncBar = () => {
-          const timeText = ordersFirestoreSync.lastSyncedAt
-            ? new Date(ordersFirestoreSync.lastSyncedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
-            : "সিঙ্ক হচ্ছে...";
-          const isLive = ordersFirestoreSync.connected && !ordersFirestoreSync.isFromCache && !ordersFirestoreSync.error;
           return (
-            <div className={`rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap ${
-              ordersFirestoreSync.error ? "bg-rose-50 border-rose-200" :
-              isLive ? "bg-emerald-50 border-emerald-200" :
-              "bg-amber-50 border-amber-200"
-            }`}>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                  ordersFirestoreSync.error ? "bg-rose-500" :
-                  isLive ? "bg-emerald-500 animate-pulse" :
-                  "bg-amber-500 animate-pulse"
-                }`}></span>
-                <div className="min-w-0">
-                  <p className="text-[11px] sm:text-xs font-extrabold text-gray-800 truncate">
-                    {ordersFirestoreSync.error
-                      ? `Firestore সিঙ্ক সতর্কতা: ${ordersFirestoreSync.error}`
-                      : isLive
-                        ? "Firestore রিয়েল-টাইম লাইভ সংযুক্ত"
-                        : "লোকাল ক্যাশ থেকে প্রদর্শিত (লাইভ সিঙ্ক হচ্ছে...)"}
-                  </p>
-                  <p className="text-[10px] text-gray-500">সর্বশেষ আপডেট: {timeText}</p>
+            <div key={ret.id} className="bg-white rounded-2xl border-2 border-[#f3e2d0] p-3.5 sm:p-4 space-y-3 shadow-xs min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-100">
+                <div className="flex items-center gap-2 flex-wrap min-w-0">
+                  <span className="font-mono font-black text-xs sm:text-sm text-[#7a1c2b]">#{ret.id}</span>
+                  <span className="text-[11px] text-gray-500">অর্ডার: <strong className="text-gray-800">#{ret.orderId}</strong></span>
+                  <span className="text-[11px] text-gray-400">• {ret.date || (ret.timestamp ? new Date(ret.timestamp).toLocaleDateString('bn-BD') : "")}</span>
+                </div>
+                <span className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold border whitespace-nowrap ${meta.badgeCls}`}>
+                  {meta.icon} {meta.label}
+                </span>
+              </div>
+
+              {/* Returned items summary */}
+              <div className="bg-[#fffaf5] rounded-xl border border-[#ecd9c6] p-2.5 space-y-1.5 text-xs">
+                {(ret.returnedItems || []).map((rit, rIdx) => (
+                  <div key={rIdx} className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-gray-800 truncate">
+                      • {rit.productName || rit.name} ({Number(rit.qty ?? rit.quantity ?? 1)} টি)
+                    </span>
+                    <span className="font-mono font-bold text-[#7a1c2b] shrink-0">
+                      ৳{(Number(rit.price) || 0) * Number(rit.qty ?? rit.quantity ?? 1)}
+                    </span>
+                  </div>
+                ))}
+                <div className="flex items-center justify-between pt-1.5 border-t border-[#f3e2d0] text-[11px]">
+                  <span className="text-gray-600">কারণ: <strong className="text-gray-800">{ret.reason || "পণ্য রিটার্ন"}</strong></span>
+                  <span className="font-black text-[#7a1c2b]">রিফান্ড মূল্য: ৳{ret.totalReturnValue || 0}</span>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={refreshDashboardOrdersFromFirestore}
-                className="px-3 py-1.5 rounded-full bg-white border border-gray-200 hover:border-[#7a1c2b] text-[11px] font-bold text-[#7a1c2b] shadow-2xs transition cursor-pointer shrink-0"
-              >
-                🔄 রিফ্রেশ
-              </button>
+
+              {/* 4-Step Professional Tracking Stepper */}
+              <div className="rounded-2xl bg-[#fffaf5] border border-[#ecd9c6] p-3 space-y-2.5">
+                <div className="relative px-4 pt-1">
+                  <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-500 ${isRejected ? "bg-rose-500" : "bg-gradient-to-r from-[#7a1c2b] via-amber-500 to-emerald-600"}`}
+                      style={{ width: `${pct}%` }}
+                    ></div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-4 gap-1 text-center">
+                  {steps.map((st, sIdx) => {
+                    const isDone = isRejected ? (sIdx < 3) : (sIdx < curIdx || (sIdx === curIdx && curStatus === "Accepted"));
+                    const isActive = isRejected ? (sIdx === 3) : (sIdx === curIdx && curStatus !== "Accepted");
+                    return (
+                      <div key={st.key} className="flex flex-col items-center gap-1 min-w-0">
+                        <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs font-black border-2 transition ${
+                          isRejected && sIdx === 3 ? "bg-rose-600 text-white border-rose-600 shadow-xs" :
+                          isDone ? "bg-emerald-600 text-white border-emerald-600 shadow-xs" :
+                          isActive ? "bg-[#7a1c2b] text-white border-[#d4a574] ring-2 ring-[#7a1c2b]/20" :
+                          "bg-white text-gray-400 border-gray-300"
+                        }`}>
+                          {isDone ? "✓" : st.icon}
+                        </div>
+                        <span className={`text-[9.5px] sm:text-[10px] font-black leading-tight break-words ${
+                          isRejected && sIdx === 3 ? "text-rose-700" : isDone ? "text-emerald-700" : isActive ? "text-[#7a1c2b]" : "text-gray-400"
+                        }`}>
+                          {st.label}
+                        </span>
+                        <span className="text-[9px] text-gray-500 hidden sm:block leading-tight">{st.sub}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className={`rounded-xl border px-3 py-2 text-[11px] space-y-1 ${
+                  isRejected ? "bg-rose-50 border-rose-200 text-rose-900" :
+                  curStatus === "Accepted" ? "bg-emerald-50 border-emerald-200 text-emerald-900" :
+                  "bg-white border-[#f3e2d0] text-gray-700"
+                }`}>
+                  <p className="font-black">বর্তমান অবস্থা: {meta.titleBn}</p>
+                  <p>{meta.hintBn}</p>
+                  {curStatus === "Accepted" && (
+                    <p className="font-bold text-emerald-700">
+                      💳 ৳{ret.totalReturnValue || 0} আপনার সাজগোজ ওয়ালেটে যোগ হয়েছে।
+                    </p>
+                  )}
+                  {isRejected && (
+                    <div className="pt-1 space-y-0.5 border-t border-rose-200/80">
+                      {ret.rejectionReason && (
+                        <p className="font-semibold">রিজেক্টের কারণ: {ret.rejectionReason}</p>
+                      )}
+                      <p className="font-bold">
+                        📦 {ret.resendStatus || "পণ্যটি পুনরায় আপনার ঠিকানায় পাঠানো হচ্ছে।"}
+                        {ret.resendTrackingId ? ` (ট্র্যাকিং: ${ret.resendTrackingId})` : ""}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {!compact && hist.length > 0 && (
+                <div className="bg-gray-50 rounded-xl border border-gray-200 p-2.5 space-y-1.5 text-[11px]">
+                  <span className="font-extrabold text-gray-700 block">🕒 ট্র্যাকিং টাইমলাইন:</span>
+                  {[...hist].reverse().map((h, hIdx) => (
+                    <div key={hIdx} className="flex items-start justify-between gap-2 text-gray-600">
+                      <span className="min-w-0">
+                        <strong className="text-gray-800">{h.status}:</strong> {h.note || h.label}
+                      </span>
+                      <span className="text-[10px] text-gray-400 whitespace-nowrap shrink-0">
+                        {h.timestamp ? new Date(h.timestamp).toLocaleDateString('bn-BD', { month: 'short', day: 'numeric' }) : ""}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           );
         };
@@ -28697,7 +29272,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         সব অর্ডার ({myOrders.length}) →
                       </button>
                     </div>
-                    {renderDashboardFirestoreSyncBar()}
                     {myOrders[0] ? (
                       <div className="text-xs space-y-2">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -28751,6 +29325,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
         const profileTabsList = [
           { id: "overview", label: pp.tabOverviewLabel || "📊 ড্যাশবোর্ড" },
           { id: "orders", label: `${pp.tabOrdersLabel || "📦 অর্ডার"} (${myOrders.length})` },
+          { id: "returns", label: `🔄 রিটার্ন (${myReturns.length})` },
           { id: "wallet", label: `${pp.tabWalletLabel || "💳 ওয়ালেট"} (৳${Number(activeCustomerProfileRecord?.walletBalance ?? currentUser?.walletBalance) || 0})` },
           { id: "addresses", label: `${pp.tabAddressLabel || "📍 ঠিকানা"} (${savedAddresses.length})` },
           { id: "loyalty", label: pp.tabLoyaltyLabel || "👑 VIP পয়েন্ট" },
@@ -29062,7 +29637,6 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 {/* TAB 1: CUSTOMER ORDER HISTORY & REAL-TIME STATUS */}
                 {profileTab === "orders" && (
                   <div className="space-y-4 min-w-0">
-                    {renderDashboardFirestoreSyncBar()}
                     {/* Filter & Search Bar */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -29178,32 +29752,65 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                       </span>
                                     </div>
 
-                                    {isDelivered && (
-                                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#f3e2d0]/80 flex-wrap">
-                                        {returnInfo.valid ? (
-                                          <button
-                                            type="button"
-                                            onClick={() => { openReturnModalForOrder(order); setIsProfileModalOpen(false); }}
-                                            className="px-3 py-1 bg-gradient-to-r from-[#e65100] to-amber-600 text-white rounded-full text-[11px] font-bold shadow-xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                                          >
-                                            <span>🔄 রিটার্ন ({returnInfo.remainingDays} দিন বাকি)</span>
-                                          </button>
-                                        ) : (
-                                          <span className="text-[10px] text-gray-400 whitespace-nowrap">🔒 রিটার্নের মেয়াদ শেষ</span>
-                                        )}
-                                        {hasReviewed ? (
-                                          <span className="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-[11px] font-bold whitespace-nowrap">✓ রিভিউ প্রকাশিত</span>
-                                        ) : (
-                                          <button
-                                            type="button"
-                                            onClick={() => openWriteReviewModal(matchedProduct || { id: targetProdId, name: it.name, price: it.price, images: [it.image || imgSharee] }, order)}
-                                            className="px-3 py-1 bg-gradient-to-r from-amber-500 to-[#7a1c2b] text-white rounded-full text-[11px] font-bold shadow-xs cursor-pointer whitespace-nowrap"
-                                          >
-                                            ✍️ রিভিউ লিখুন
-                                          </button>
-                                        )}
-                                      </div>
-                                    )}
+                                    {isDelivered && (() => {
+                                      const matchingItemReturn = myReturns.find(r =>
+                                        String(r.orderId) === String(order.id) &&
+                                        (r.returnedItems || []).some(ri =>
+                                          (targetProdId && String(ri.productId || "") === String(targetProdId)) ||
+                                          (it.name && ri.name === it.name)
+                                        )
+                                      );
+                                      const retSt = matchingItemReturn ? getReturnDisplayStatus(matchingItemReturn) : "";
+                                      const retMeta = retSt ? (RETURN_STATUS_META[retSt] || RETURN_STATUS_META["Processing"]) : null;
+                                      return (
+                                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#f3e2d0]/80 flex-wrap">
+                                          {matchingItemReturn && retSt !== "Rejected" ? (
+                                            <button
+                                              type="button"
+                                              onClick={() => setProfileTab("returns")}
+                                              className={`px-3 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${retMeta.badgeCls}`}
+                                            >
+                                              <span>{retMeta.icon} রিটার্ন: {retMeta.label}</span>
+                                              <span className="underline">ট্র্যাকিং →</span>
+                                            </button>
+                                          ) : (
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                              {matchingItemReturn && retSt === "Rejected" && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setProfileTab("returns")}
+                                                  className="px-2.5 py-1 rounded-full text-[10.5px] font-bold border bg-rose-50 text-rose-800 border-rose-300 cursor-pointer whitespace-nowrap"
+                                                >
+                                                  ↩️ পূর্ববর্তী রিটার্ন Rejected
+                                                </button>
+                                              )}
+                                              {returnInfo.valid ? (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => { openCustomerReturnModal(order, idx); setIsProfileModalOpen(false); }}
+                                                  className="px-3 py-1 bg-gradient-to-r from-[#e65100] to-amber-600 text-white rounded-full text-[11px] font-bold shadow-xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                                >
+                                                  <span>🔄 রিটার্ন ({returnInfo.remainingDays} দিন বাকি)</span>
+                                                </button>
+                                              ) : (
+                                                <span className="text-[10px] text-gray-400 whitespace-nowrap">🔒 রিটার্নের মেয়াদ শেষ</span>
+                                              )}
+                                            </div>
+                                          )}
+                                          {hasReviewed ? (
+                                            <span className="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-[11px] font-bold whitespace-nowrap">✓ রিভিউ প্রকাশিত</span>
+                                          ) : (
+                                            <button
+                                              type="button"
+                                              onClick={() => openWriteReviewModal(matchedProduct || { id: targetProdId, name: it.name, price: it.price, images: [it.image || imgSharee] }, order)}
+                                              className="px-3 py-1 bg-gradient-to-r from-amber-500 to-[#7a1c2b] text-white rounded-full text-[11px] font-bold shadow-xs cursor-pointer whitespace-nowrap"
+                                            >
+                                              ✍️ রিভিউ লিখুন
+                                            </button>
+                                          )}
+                                        </div>
+                                      );
+                                    })()}
                                   </div>
                                 );
                               })}
@@ -29225,6 +29832,42 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             </div>
                           </div>
                         ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* TAB 1B: CUSTOMER LIVE RETURN TRACKING */}
+                {profileTab === "returns" && (
+                  <div className="space-y-4 min-w-0">
+                    <div className="bg-[#fffaf5] p-3.5 rounded-2xl border border-[#ecd9c6] flex items-center justify-between gap-2 flex-wrap">
+                      <div>
+                        <h4 className="font-black text-sm text-[#7a1c2b]">🔄 আমার রিটার্ন রিকোয়েস্ট ও লাইভ ট্র্যাকিং</h4>
+                        <p className="text-[11px] text-gray-600">
+                          কুরিয়ার পিকআপ থেকে সাজগোজ স্টোরে যাচাই ও ওয়ালেট রিফান্ডের প্রতিটি ধাপ এখান থেকে সরাসরি ট্র্যাক করুন।
+                        </p>
+                      </div>
+                      <span className="px-3 py-1 rounded-full bg-white border border-[#d4a574] text-xs font-black text-[#7a1c2b] whitespace-nowrap">
+                        মোট: {myReturns.length} টি
+                      </span>
+                    </div>
+
+                    {myReturns.length === 0 ? (
+                      <div className="text-center py-12 bg-[#fffaf5] rounded-3xl border border-dashed border-[#f3e2d0] p-6 space-y-2">
+                        <span className="text-4xl block">📦</span>
+                        <h4 className="font-bold text-sm text-gray-800">আপনার কোনো রিটার্ন রিকোয়েস্ট নেই</h4>
+                        <p className="text-xs text-gray-500">ডেলিভারি সম্পন্ন হওয়া যেকোনো অর্ডারের পণ্যের পাশে "🔄 রিটার্ন" বাটন থেকে সহজেই রিকোয়েস্ট পাঠাতে পারবেন।</p>
+                        <button
+                          type="button"
+                          onClick={() => setProfileTab("orders")}
+                          className="mt-2 bg-[#7a1c2b] text-white px-5 py-2 rounded-full text-xs font-bold shadow cursor-pointer"
+                        >
+                          📦 আমার অর্ডার দেখুন
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {myReturns.map(ret => renderCustomerReturnTrackingCard(ret))}
                       </div>
                     )}
                   </div>
@@ -34720,7 +35363,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 {adminProductSubTab === "sales" && (() => {
                   const deliveredOrders = orders.filter(o => o.status === "Delivered");
                   const deliveredRevenue = deliveredOrders.reduce((sum, o) => sum + (o.total || 0), 0);
-                  const returnedPieces = returns.reduce((sum, r) => sum + (r.returnedItems || []).reduce((s, it) => s + (it.quantity || 1), 0), 0);
+                  const returnedPieces = returns.reduce((sum, r) => sum + (r.returnedItems || []).reduce((s, it) => s + Number(it.qty ?? it.quantity ?? 1), 0), 0);
                   const exchangeCount = returns.filter(r => (r.exchangeItems || []).length > 0).length;
                   const totalReturnVal = returns.reduce((sum, r) => sum + (r.totalReturnValue || 0), 0);
                   const totalNetDiff = returns.reduce((sum, r) => sum + (r.netDifference || r.priceDifference || 0), 0);
@@ -36941,77 +37584,230 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                     {returnViewMode === "summary" ? (
                       renderReturnProductSummaryReport()
-                    ) : returns.length === 0 ? (
-                      <div className="bg-white text-[#111827] text-center py-16 rounded-3xl border border-[#E5E7EB] p-8 shadow-xs space-y-3">
-                        <p className="text-4xl">📦</p>
-                        <h4 className="font-extrabold text-base text-[#111827]">এখনো কোনো রিটার্ন বা এক্সচেঞ্জ রেকর্ড নেই</h4>
-                        <p className="text-xs text-[#64748B] max-w-sm mx-auto">
-                          গ্রাহকের পণ্য ফেরত বা সাইজ/কালার বদল করতে ওপরের বাটনে চাপ দিন অথবা যে কোনো অর্ডারের পাশে "🔄 রিটার্ন ও এক্সচেঞ্জ" ক্লিক করুন।
-                        </p>
-                      </div>
                     ) : (
-                      <div className="space-y-3">
-                        {returns.map((ret, rIdx) => {
-                          const netDiff = ret.priceDifference || ret.netDifference || 0;
-                          return (
-                            <div key={ret.id || rIdx} className="bg-white text-[#111827] rounded-3xl border border-[#E5E7EB] p-4 sm:p-5 shadow-xs space-y-3">
-                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-2.5">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-mono font-black text-xs text-[#8D0D1D] bg-[#FDF2F2] px-2.5 py-1 rounded-lg border border-[#F2CFD3]">
-                                    {ret.id}
-                                  </span>
-                                  <span className="text-xs text-[#64748B]">
-                                    অর্ডার: <b className="text-[#111827]">#{ret.orderId}</b>
-                                  </span>
-                                  <span className="text-xs text-[#64748B]">
-                                    🕒 {new Date(ret.date).toLocaleDateString('bn-BD', { dateStyle: 'medium' })}
-                                  </span>
-                                </div>
-                                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3]">
-                                  {ret.status || "নিষ্পন্ন (Settled)"}
+                      <div className="space-y-4">
+                        {/* Status Filter Tabs */}
+                        <div className="flex items-center gap-1.5 flex-wrap bg-white p-2.5 rounded-2xl border border-[#E5E7EB]">
+                          {["All", "Processing", "Received Sajgoj Store", "Under Review", "Accepted", "Rejected"].map(st => {
+                            const count = st === "All"
+                              ? returns.length
+                              : returns.filter(r => getReturnDisplayStatus(r) === st).length;
+                            return (
+                              <button
+                                key={st}
+                                type="button"
+                                onClick={() => setAdminReturnsStatusFilter(st)}
+                                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition cursor-pointer flex items-center gap-1.5 ${
+                                  adminReturnsStatusFilter === st
+                                    ? "bg-[#8D0D1D] text-white border-[#8D0D1D]"
+                                    : "bg-[#F8F9FA] text-[#111827] border-[#E5E7EB] hover:border-[#8D0D1D]"
+                                }`}
+                              >
+                                <span>{st === "All" ? "সব" : st}</span>
+                                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                                  adminReturnsStatusFilter === st ? "bg-white text-[#8D0D1D]" : "bg-white text-[#64748B]"
+                                }`}>
+                                  {count}
                                 </span>
-                              </div>
+                              </button>
+                            );
+                          })}
+                        </div>
 
-                              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-[#F8F9FA] p-3 rounded-2xl border border-[#E5E7EB]">
-                                <div>
-                                  <span className="text-[#64748B] block font-bold mb-0.5">ফেরত পণ্য:</span>
-                                  <p className="font-semibold text-[#111827]">{ret.returnedItems?.map(i => `${i.productName || i.name} (${i.quantity}টি)`).join(", ") || "পণ্য"}</p>
-                                </div>
-                                <div>
-                                  <span className="text-[#64748B] block font-bold mb-0.5">নতুন এক্সচেঞ্জ পণ্য:</span>
-                                  <p className="font-semibold text-[#111827]">{ret.exchangeItems?.length > 0 ? ret.exchangeItems.map(i => `${i.name} (${i.quantity}টি)`).join(", ") : "শুধুমাত্র ফেরত"}</p>
-                                </div>
-                                <div>
-                                  <span className="text-[#64748B] block font-bold mb-0.5">মূল্য নিষ্পত্তি:</span>
-                                  {netDiff > 0 ? (
-                                    <span className="text-[#8D0D1D] font-black">
-                                      কাস্টমার থেকে সংগৃহীত: +৳{netDiff}
-                                    </span>
-                                  ) : netDiff < 0 ? (
-                                    <span className="text-[#111827] font-black">
-                                      কাস্টমারকে রিফান্ড: ৳{Math.abs(netDiff)}
-                                    </span>
-                                  ) : (
-                                    <span className="text-[#64748B] font-bold">
-                                      সমমূল্য বদল (০ ৳ ব্যালেন্স)
-                                    </span>
-                                  )}
-                                </div>
+                        {(() => {
+                          const filteredAdminReturns = returns.filter(r =>
+                            adminReturnsStatusFilter === "All" ? true : getReturnDisplayStatus(r) === adminReturnsStatusFilter
+                          );
+                          if (filteredAdminReturns.length === 0) {
+                            return (
+                              <div className="bg-white text-[#111827] text-center py-14 rounded-3xl border border-[#E5E7EB] p-8 shadow-xs space-y-3">
+                                <p className="text-4xl">📦</p>
+                                <h4 className="font-extrabold text-base text-[#111827]">কোনো রিটার্ন বা এক্সচেঞ্জ রেকর্ড পাওয়া যায়নি</h4>
+                                <p className="text-xs text-[#64748B] max-w-sm mx-auto">
+                                  গ্রাহকের রিটার্ন রিকোয়েস্ট আসলে বা POS থেকে রিটার্ন/এক্সচেঞ্জ করলে এখানে দেখতে পাবেন।
+                                </p>
                               </div>
+                            );
+                          }
+                          return (
+                            <div className="space-y-3">
+                              {filteredAdminReturns.map((ret, rIdx) => {
+                                const netDiff = ret.priceDifference || ret.netDifference || 0;
+                                const dispStatus = getReturnDisplayStatus(ret);
+                                const statusMeta = RETURN_STATUS_META[dispStatus] || RETURN_STATUS_META["Processing"];
+                                const isFinalized = dispStatus === "Accepted" || dispStatus === "Rejected";
+                                const isRejectFormOpen = adminRejectDraft.returnId === ret.id;
+                                return (
+                                  <div key={ret.id || rIdx} className="bg-white text-[#111827] rounded-3xl border border-[#E5E7EB] p-4 sm:p-5 shadow-xs space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-2.5">
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="font-mono font-black text-xs text-[#8D0D1D] bg-[#FDF2F2] px-2.5 py-1 rounded-lg border border-[#F2CFD3]">
+                                          {ret.id}
+                                        </span>
+                                        <span className="text-xs text-[#64748B]">
+                                          অর্ডার: <b className="text-[#111827]">#{ret.orderId}</b>
+                                        </span>
+                                        <span className="text-xs text-[#64748B]">
+                                          • {ret.customerName || ret.customer} ({ret.phone})
+                                        </span>
+                                        <span className="text-xs text-[#64748B]">
+                                          🕒 {ret.date || (ret.timestamp ? new Date(ret.timestamp).toLocaleDateString('bn-BD', { dateStyle: 'medium' }) : "")}
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F8F9FA] text-[#64748B] border border-[#E5E7EB]">
+                                          {ret.requestedBy === "customer" ? "👤 কাস্টমার রিকোয়েস্ট" : "🏪 অ্যাডমিন POS"}
+                                        </span>
+                                      </div>
+                                      <span className={`px-3 py-1 rounded-full text-xs font-extrabold border ${statusMeta.badgeCls}`}>
+                                        {statusMeta.icon} {statusMeta.label}
+                                      </span>
+                                    </div>
 
-                              <div className="flex items-center justify-end gap-2 pt-1">
-                                <button
-                                  type="button"
-                                  onClick={() => printReturnSlipWindow && printReturnSlipWindow(ret)}
-                                  className="px-3.5 py-1.5 bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] rounded-full text-xs font-bold hover:bg-[#FDF2F2] hover:text-[#8D0D1D] hover:border-[#F2CFD3] transition shadow-2xs flex items-center gap-1.5 cursor-pointer"
-                                >
-                                  <span>🧾</span>
-                                  <span>রিটার্ন স্লিপ প্রিন্ট</span>
-                                </button>
-                              </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-[#F8F9FA] p-3 rounded-2xl border border-[#E5E7EB]">
+                                      <div>
+                                        <span className="text-[#64748B] block font-bold mb-0.5">ফেরত পণ্য:</span>
+                                        <p className="font-semibold text-[#111827]">
+                                          {ret.returnedItems?.map(i => `${i.productName || i.name} (${Number(i.qty ?? i.quantity ?? 1)}টি)`).join(", ") || "পণ্য"}
+                                        </p>
+                                        {ret.reason && <p className="text-[11px] text-[#64748B] mt-0.5">কারণ: {ret.reason}</p>}
+                                      </div>
+                                      <div>
+                                        <span className="text-[#64748B] block font-bold mb-0.5">নতুন এক্সচেঞ্জ পণ্য:</span>
+                                        <p className="font-semibold text-[#111827]">
+                                          {ret.exchangeItems?.length > 0 ? ret.exchangeItems.map(i => `${i.name} (${Number(i.qty ?? i.quantity ?? 1)}টি)`).join(", ") : "শুধুমাত্র ফেরত (ওয়ালেট রিফান্ড)"}
+                                        </p>
+                                      </div>
+                                      <div>
+                                        <span className="text-[#64748B] block font-bold mb-0.5">মূল্য ও স্টক নিষ্পত্তি:</span>
+                                        {netDiff > 0 ? (
+                                          <span className="text-[#8D0D1D] font-black block">
+                                            কাস্টমার থেকে সংগৃহীত: +৳{netDiff}
+                                          </span>
+                                        ) : netDiff < 0 ? (
+                                          <span className="text-[#111827] font-black block">
+                                            রিফান্ড মূল্য: ৳{Math.abs(netDiff)} ({ret.refundMethod || "wallet"})
+                                          </span>
+                                        ) : (
+                                          <span className="text-[#64748B] font-bold block">
+                                            সমমূল্য বদল (০ ৳ ব্যালেন্স)
+                                          </span>
+                                        )}
+                                        <div className="flex flex-wrap gap-1.5 mt-1">
+                                          {ret.stockRestocked && (
+                                            <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">✓ স্টকে যুক্ত</span>
+                                          )}
+                                          {ret.walletCredited && (
+                                            <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">✓ ওয়ালেটে ক্রেডিট</span>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    {dispStatus === "Rejected" && (
+                                      <div className="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-xs text-rose-900 space-y-0.5">
+                                        <p className="font-bold">❌ রিজেক্টের কারণ: {ret.rejectionReason || "তথ্যের সাথে মিল পাওয়া যায়নি"}</p>
+                                        <p>{ret.resendStatus || "পণ্য পুনরায় পাঠানো হয়েছে"} {ret.resendTrackingId ? `• ট্র্যাকিং: ${ret.resendTrackingId}` : ""}</p>
+                                      </div>
+                                    )}
+
+                                    {/* Admin Lifecycle Review Controls */}
+                                    {!isFinalized && (
+                                      <div className="bg-[#FDF2F2]/60 border border-[#F2CFD3] rounded-2xl p-3 space-y-2.5">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                          <span className="text-xs font-extrabold text-[#8D0D1D]">🛡️ অ্যাডমিন রিটার্ন যাচাই ও স্ট্যাটাস আপডেট:</span>
+                                          <div className="flex flex-wrap items-center gap-1.5">
+                                            {dispStatus === "Processing" && (
+                                              <button
+                                                type="button"
+                                                onClick={() => handleAdminUpdateReturnStatus(ret, "Received Sajgoj Store")}
+                                                className="px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold cursor-pointer transition"
+                                              >
+                                                🏬 Received Sajgoj Store
+                                              </button>
+                                            )}
+                                            {(dispStatus === "Processing" || dispStatus === "Received Sajgoj Store") && (
+                                              <button
+                                                type="button"
+                                                onClick={() => handleAdminUpdateReturnStatus(ret, "Under Review")}
+                                                className="px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold cursor-pointer transition"
+                                              >
+                                                🔍 Under Review
+                                              </button>
+                                            )}
+                                            <button
+                                              type="button"
+                                              onClick={() => handleAdminUpdateReturnStatus(ret, "Accepted")}
+                                              className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer transition"
+                                            >
+                                              ✅ Accept (অটো স্টক + ওয়ালেট)
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => setAdminRejectDraft(isRejectFormOpen ? { returnId: "", reason: "", trackingId: "" } : { returnId: ret.id, reason: "", trackingId: "" })}
+                                              className="px-3 py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer transition"
+                                            >
+                                              ❌ Reject ও পুনরায় পাঠান
+                                            </button>
+                                          </div>
+                                        </div>
+
+                                        {isRejectFormOpen && (
+                                          <div className="bg-white p-3 rounded-xl border border-rose-200 space-y-2 text-xs">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                              <input
+                                                type="text"
+                                                placeholder="রিজেক্টের কারণ লিখুন (যেমন: পণ্যের ট্যাগ খোলা বা মিল নেই)..."
+                                                value={adminRejectDraft.reason}
+                                                onChange={(e) => setAdminRejectDraft(prev => ({ ...prev, reason: e.target.value }))}
+                                                className="bg-[#F8F9FA] border border-[#E5E7EB] rounded-xl px-3 py-1.5 text-xs outline-none focus:border-[#8D0D1D]"
+                                              />
+                                              <input
+                                                type="text"
+                                                placeholder="রি-সেন্ড কুরিয়ার ট্র্যাকিং আইডি (ঐচ্ছিক)"
+                                                value={adminRejectDraft.trackingId}
+                                                onChange={(e) => setAdminRejectDraft(prev => ({ ...prev, trackingId: e.target.value }))}
+                                                className="bg-[#F8F9FA] border border-[#E5E7EB] rounded-xl px-3 py-1.5 text-xs outline-none focus:border-[#8D0D1D]"
+                                              />
+                                            </div>
+                                            <div className="flex justify-end gap-2">
+                                              <button
+                                                type="button"
+                                                onClick={() => setAdminRejectDraft({ returnId: "", reason: "", trackingId: "" })}
+                                                className="px-3 py-1 rounded-full bg-gray-100 text-gray-700 font-bold cursor-pointer"
+                                              >
+                                                বাতিল
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => handleAdminUpdateReturnStatus(ret, "Rejected", {
+                                                  rejectionReason: adminRejectDraft.reason,
+                                                  resendTrackingId: adminRejectDraft.trackingId
+                                                })}
+                                                className="px-4 py-1 rounded-full bg-rose-600 text-white font-bold cursor-pointer"
+                                              >
+                                                রিজেক্ট ও রি-সেন্ড কনফার্ম
+                                              </button>
+                                            </div>
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
+
+                                    <div className="flex items-center justify-end gap-2 pt-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => printReturnSlipWindow && printReturnSlipWindow(ret)}
+                                        className="px-3.5 py-1.5 bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] rounded-full text-xs font-bold hover:bg-[#FDF2F2] hover:text-[#8D0D1D] hover:border-[#F2CFD3] transition shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                                      >
+                                        <span>🧾</span>
+                                        <span>রিটার্ন স্লিপ প্রিন্ট</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
                             </div>
                           );
-                        })}
+                        })()}
                       </div>
                     )}
                   </div>
@@ -44990,7 +45786,11 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
           {/* ========================================================= */}
           {/* ADMIN ORDER CONFIRMATION & DETAILS VIEW MODAL (WITH SHARE TO WHATSAPP) */}
           {/* ========================================================= */}
-          {viewInvoiceOrder && (
+          {viewInvoiceOrder && (() => {
+            const isAdminInvoiceMode = Boolean(isAdminLoggedIn && activeTab !== "Storefront");
+            const invReturnInfo = isReturnWindowValid(viewInvoiceOrder);
+            const isInvDelivered = viewInvoiceOrder.status === "Delivered" || viewInvoiceOrder.status === "রিসিভড";
+            return (
             <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
               <div className="bg-white text-[#111827] rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6 sm:p-8 border border-[#E5E7EB] shadow-2xl animate-fadeIn">
                 {/* Header */}
@@ -45018,7 +45818,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 </div>
 
                 <div className="space-y-5">
-                  {/* TOP ACTION BAR: SHARE TO WHATSAPP & PRINT INVOICE */}
+                  {/* TOP ACTION BAR: ADMIN SHARE TO WHATSAPP */}
+                  {isAdminInvoiceMode && (
                   <div className="bg-[#F8F9FA] p-4 sm:p-5 rounded-3xl border border-[#E5E7EB] shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
@@ -45048,15 +45849,18 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </button>
                     </div>
                   </div>
+                  )}
 
                   {/* Customer & Delivery Information Card */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div className="bg-[#F8F9FA] p-4 rounded-2xl border border-[#E5E7EB] space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-[#8D0D1D] uppercase tracking-wider text-[11px]">👤 গ্রাহক বিবরণী</span>
+                        {isAdminInvoiceMode && (
                         <a href={`tel:${viewInvoiceOrder.phone}`} className="text-[#8D0D1D] font-bold hover:underline flex items-center gap-1">
                           <span>📞</span> <span>কল করুন</span>
                         </a>
+                        )}
                       </div>
                       <p className="text-sm font-bold text-[#111827]">{viewInvoiceOrder.customer || viewInvoiceOrder.customerName || "N/A"}</p>
                       <p className="text-[#64748B] font-mono">মোবাইল: <span className="font-bold text-[#111827]">{viewInvoiceOrder.phone || viewInvoiceOrder.customerPhone || "N/A"}</span></p>
@@ -45069,6 +45873,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </p>
                       <div className="flex items-center gap-2 pt-1 border-t border-[#E5E7EB] text-[11px]">
                         <span className="text-[#64748B]">স্ট্যাটাস:</span>
+                        {isAdminInvoiceMode ? (
                         <select
                           value={viewInvoiceOrder.status}
                           onChange={(e) => {
@@ -45084,6 +45889,11 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           <option value="Delivered">🎉 Delivered</option>
                           <option value="Cancelled">❌ Cancelled</option>
                         </select>
+                        ) : (
+                        <span className="font-bold bg-white border border-[#F2CFD3] text-[#8D0D1D] rounded-full px-3 py-0.5 text-xs">
+                          {viewInvoiceOrder.status || "Pending"}
+                        </span>
+                        )}
                       </div>
                     </div>
 
@@ -45212,7 +46022,9 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     </div>
                   </div>
 
-                  {/* WhatsApp Message Preview Box */}
+                  {/* WhatsApp Message Preview & Contact Customer Bar (Admin Only) */}
+                  {isAdminInvoiceMode && (
+                  <>
                   <div className="bg-[#F8F9FA] p-4 rounded-2xl border border-[#E5E7EB] space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
@@ -45230,7 +46042,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     </pre>
                   </div>
 
-                  {/* Contact Customer Bar (Screenshot #6: Call + WhatsApp Logo Icon + SIM SMS) */}
+                  {/* Contact Customer Bar (Call + WhatsApp Logo Icon + SIM SMS) */}
                   <div className="bg-[#F8F9FA] p-3.5 rounded-2xl border border-[#E5E7EB] flex flex-wrap items-center gap-2">
                     <span className="px-3.5 py-2 rounded-full bg-white text-slate-900 text-xs font-extrabold border border-slate-200 shadow-2xs">
                       Contact Customer
@@ -45275,6 +46087,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <span>SIM SMS</span>
                     </button>
                   </div>
+                  </>
+                  )}
 
                   {/* Modal Bottom Actions */}
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E5E7EB]">
@@ -45286,7 +46100,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <span>মেমো প্রিন্ট করুন</span>
                     </button>
 
-                    {viewInvoiceOrder.status === "Shipped" && (
+                    {isAdminInvoiceMode && viewInvoiceOrder.status === "Shipped" && (
                       <button
                         type="button"
                         onClick={() => {
@@ -45302,6 +46116,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </button>
                     )}
 
+                    {isAdminInvoiceMode && (
                     <button
                       onClick={() => setCustomerQrModal(viewInvoiceOrder)}
                       className="px-4 py-2.5 bg-white border border-[#E5E7EB] text-[#111827] rounded-full text-xs font-bold hover:bg-[#FDF2F2] hover:text-[#8D0D1D] hover:border-[#F2CFD3] transition flex items-center gap-1.5 shadow-2xs cursor-pointer"
@@ -45310,12 +46125,14 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <span>📱</span>
                       <span>কাস্টমার QR</span>
                     </button>
+                    )}
 
+                    {isAdminInvoiceMode ? (
                     <button
                       onClick={() => {
                         const o = viewInvoiceOrder;
                         setViewInvoiceOrder(null);
-                        openReturnModalForOrder(o);
+                        openReturnModalForOrder(o, "admin");
                       }}
                       className="px-5 py-2.5 bg-[#8D0D1D] hover:bg-[#730916] text-white rounded-full text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
                       title="এই অর্ডারের পণ্য রিটার্ন বা এক্সচেঞ্জ করুন"
@@ -45323,8 +46140,22 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <span>🔄</span>
                       <span>রিটার্ন ও এক্সচেঞ্জ</span>
                     </button>
+                    ) : (isInvDelivered && invReturnInfo.valid && (
+                    <button
+                      onClick={() => {
+                        const o = viewInvoiceOrder;
+                        setViewInvoiceOrder(null);
+                        openCustomerReturnModal(o, null);
+                      }}
+                      className="px-5 py-2.5 bg-[#8D0D1D] hover:bg-[#730916] text-white rounded-full text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+                    >
+                      <span>🔄</span>
+                      <span>পণ্য রিটার্ন করুন</span>
+                    </button>
+                    ))}
 
                     <div className="flex items-center gap-2">
+                      {isAdminInvoiceMode && (
                       <button
                         onClick={() => shareOrderToWhatsApp(viewInvoiceOrder)}
                         className="bg-[#25D366] hover:bg-[#20bd5a] text-white px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer"
@@ -45332,6 +46163,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         <svg viewBox="0 0 32 32" fill="currentColor" className="w-4 h-4" aria-hidden="true"><path d="M19.11 17.205c-.372 0-1.088 1.39-1.518 1.39a.63.63 0 0 1-.315-.1c-.802-.402-1.504-.817-2.163-1.447-.545-.516-1.146-1.29-1.46-1.963a.426.426 0 0 1-.073-.215c0-.33.99-.945.99-1.49 0-.143-.73-2.09-.832-2.335-.143-.372-.214-.487-.6-.487-.187 0-.36-.043-.53-.043-.302 0-.53.115-.746.315-.688.645-1.032 1.318-1.06 2.264v.114c-.015.99.472 1.977 1.017 2.78 1.23 1.82 2.506 3.41 4.554 4.34.616.287 2.035.888 2.722.888.817 0 2.15-.515 2.478-1.318.13-.33.244-.73.244-1.088 0-.058 0-.144-.03-.215-.1-.172-2.434-1.39-2.678-1.39zm-2.908 7.593c-1.747 0-3.48-.53-4.942-1.49L7.793 24.41l1.132-3.337a8.955 8.955 0 0 1-1.72-5.272c0-4.955 4.04-8.995 8.997-8.995S25.2 10.845 25.2 15.8c0 4.958-4.04 8.998-8.998 8.998zm0-19.798c-5.96 0-10.8 4.842-10.8 10.8 0 1.964.53 3.898 1.546 5.574L5 27.176l5.974-1.92a10.807 10.807 0 0 0 16.03-9.455c0-5.958-4.842-10.8-10.802-10.8z"/></svg>
                         <span>Share to WhatsApp</span>
                       </button>
+                      )}
                       <button
                         onClick={() => setViewInvoiceOrder(null)}
                         className="bg-[#F8F9FA] border border-[#E5E7EB] hover:bg-[#FDF2F2] hover:text-[#8D0D1D] text-[#111827] px-4 py-2.5 rounded-full text-xs font-bold transition cursor-pointer"
@@ -45343,12 +46175,38 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 </div>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* ========================================================= */}
           {/* SALES RETURN & PRODUCT EXCHANGE MODAL (সেলস রিটার্ন ও এক্সচেঞ্জ) */}
           {/* ========================================================= */}
-          {isReturnModalOpen && (
+          {isReturnModalOpen && (() => {
+            const isCustomerReturnUi = returnModalMode === "customer" || !isAdminLoggedIn || activeTab === "Storefront";
+            const custNormPhone = normalizePhone(currentUser?.phone || returnOrder?.phone || returnOrder?.customerPhone || "");
+            const custUid = fbAuthUser?.uid || currentUser?.uid || "";
+            const myModalOrderIds = new Set(
+              (orders || []).filter(o => {
+                const oPhone = normalizePhone(o?.phone || o?.customerPhone || "");
+                const matchPhone = custNormPhone && oPhone === custNormPhone;
+                const matchUid = custUid && o?.userId === custUid;
+                return matchPhone || matchUid;
+              }).map(o => String(o.id))
+            );
+            if (returnOrder?.id) myModalOrderIds.add(String(returnOrder.id));
+            const myModalReturns = (returns || []).filter(r => {
+              const matchOrder = r?.orderId && myModalOrderIds.has(String(r.orderId));
+              const rPhone = normalizePhone(r?.phone || "");
+              const matchPhone = custNormPhone && rPhone === custNormPhone;
+              const matchUid = custUid && r?.userId === custUid;
+              return matchOrder || matchPhone || matchUid;
+            });
+            const visibleOrderItems = (returnOrder?.items || [])
+              .map((it, idx) => ({ it, idx }))
+              .filter(({ idx }) => !isCustomerReturnUi || customerReturnFocusIdx === null || idx === customerReturnFocusIdx);
+            const isSingleLockedCustomerItem = isCustomerReturnUi && (customerReturnFocusIdx !== null || visibleOrderItems.length === 1);
+
+            return (
             <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
               <div className="bg-white text-[#111827] rounded-3xl w-full max-w-3xl max-h-[94vh] overflow-y-auto border border-[#E5E7EB] shadow-2xl animate-fadeIn flex flex-col justify-between">
                 
@@ -45362,7 +46220,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-extrabold text-lg sm:text-xl text-[#111827]">
-                            সেলস রিটার্ন ও এক্সচেঞ্জ (Sales Return)
+                            {isCustomerReturnUi ? "পণ্য রিটার্ন রিকোয়েস্ট" : "সেলস রিটার্ন ও এক্সচেঞ্জ (Sales Return)"}
                           </h3>
                           {returnOrder && (
                             <span className="font-mono text-xs font-bold bg-[#FDF2F2] text-[#8D0D1D] px-2.5 py-0.5 rounded-full border border-[#F2CFD3]">
@@ -45371,7 +46229,9 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           )}
                         </div>
                         <p className="text-xs text-[#64748B] mt-0.5">
-                          পূর্ববর্তী ইনভয়েস থেকে পণ্য ফেরত ও এক্সচেঞ্জ হিসাব
+                          {isCustomerReturnUi
+                            ? "অর্ডারকৃত পণ্য ফেরত পাঠাতে নিচের ফর্মটি পূরণ করে রিকোয়েস্ট পাঠান"
+                            : "পূর্ববর্তী ইনভয়েস থেকে পণ্য ফেরত ও এক্সচেঞ্জ হিসাব"}
                         </p>
                       </div>
                     </div>
@@ -45388,7 +46248,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               : "text-[#64748B] hover:bg-[#FDF2F2] hover:text-[#8D0D1D]"
                           }`}
                         >
-                          <span>পণ্য রিটার্ন/এক্সচেঞ্জ</span>
+                          <span>{isCustomerReturnUi ? "রিটার্ন রিকোয়েস্ট" : "পণ্য রিটার্ন/এক্সচেঞ্জ"}</span>
                         </button>
                         <button
                           type="button"
@@ -45399,8 +46259,13 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               : "text-[#64748B] hover:bg-[#FDF2F2] hover:text-[#8D0D1D]"
                           }`}
                         >
-                          <span>পূর্ববর্তী রিটার্ন ({returns.length})</span>
+                          <span>
+                            {isCustomerReturnUi
+                              ? `রিটার্ন ট্র্যাকিং (${myModalReturns.length})`
+                              : `পূর্ববর্তী রিটার্ন (${returns.length})`}
+                          </span>
                         </button>
+                        {!isCustomerReturnUi && (
                         <button
                           type="button"
                           onClick={() => setActiveReturnTab("policy")}
@@ -45413,6 +46278,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         >
                           <span>⚙️ পলিসি মেয়াদ ({config.returnPolicyDays || 7} দিন)</span>
                         </button>
+                        )}
                       </div>
 
                       <button
@@ -45429,11 +46295,28 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 {/* 2. Modal Content Body */}
                 <div className="p-4 sm:p-6 space-y-6 flex-1">
                   
-                  {/* TAB 1: NEW RETURN & EXCHANGE PROCESS */}
+                  {/* TAB 1: NEW RETURN REQUEST (Customer) / RETURN & EXCHANGE (Admin) */}
                   {activeReturnTab === "new" && (
                     <div className="space-y-6">
                       
-                      {/* Step A: Order Selector (With Instant Camera QR / Barcode Scanner) */}
+                      {/* Step A: Locked Order Banner for Customer OR Admin Invoice Selector + QR Scanner */}
+                      {isCustomerReturnUi ? (
+                        returnOrder && (
+                          <div className="bg-[#F8F9FA] p-3.5 sm:p-4 rounded-2xl border border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono font-black text-[#8D0D1D] bg-[#FDF2F2] px-2.5 py-1 rounded-full border border-[#F2CFD3]">
+                                অর্ডার #{returnOrder.id}
+                              </span>
+                              <span className="text-[#64748B]">
+                                তারিখ: <strong className="text-[#111827]">{returnOrder.date || "আজ"}</strong>
+                              </span>
+                            </div>
+                            <span className="text-[#64748B] font-semibold">
+                              পেমেন্ট: <strong className="text-[#111827]">{returnOrder.paymentMethod || "COD"}</strong>
+                            </span>
+                          </div>
+                        )
+                      ) : (
                       <div className="bg-[#F8F9FA] p-4 rounded-2xl border border-[#E5E7EB] shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                         <div className="flex-1 w-full sm:w-auto">
                           <label className="text-xs font-bold text-[#111827] block mb-1">
@@ -45444,7 +46327,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               value={returnOrder?.id || ""}
                               onChange={(e) => {
                                 const found = orders.find(o => o.id === e.target.value);
-                                if (found) openReturnModalForOrder(found);
+                                if (found) openReturnModalForOrder(found, "admin");
                               }}
                               className="flex-1 bg-white border border-[#E5E7EB] text-[#111827] rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold outline-none focus:border-[#8D0D1D]"
                             >
@@ -45474,63 +46357,78 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           </div>
                         )}
                       </div>
+                      )}
 
                       {returnOrder && returnOrder.items && returnOrder.items.length > 0 ? (
                         <>
-                          {/* Step B: Invoiced Items Table to Select Return Qty & Condition */}
+                          {/* Step B: Invoiced Items */}
                           <div className="space-y-3">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between flex-wrap gap-1">
                               <h4 className="text-xs sm:text-sm font-extrabold text-[#111827] flex items-center gap-1.5">
-                                <span>২.</span>
-                                <span>রিটার্ন করার পণ্য নির্বাচন করুন ({returnOrder.items.length} টি পণ্যের মধ্যে):</span>
+                                <span>{isCustomerReturnUi ? "১." : "২."}</span>
+                                <span>
+                                  {isCustomerReturnUi
+                                    ? (isSingleLockedCustomerItem ? "রিটার্ন করার পণ্য:" : `রিটার্ন করার পণ্য নির্বাচন করুন (${visibleOrderItems.length} টি):`)
+                                    : `রিটার্ন করার পণ্য নির্বাচন করুন (${returnOrder.items.length} টি পণ্যের মধ্যে):`}
+                                </span>
                               </h4>
+                              {!isCustomerReturnUi && (
                               <span className="text-[11px] text-[#64748B]">
                                 যেসব পণ্যে টিক দেওয়া থাকবে কেবল সেগুলো রিটার্ন হবে
                               </span>
+                              )}
                             </div>
 
                             <div className="space-y-2.5">
-                              {returnOrder.items.map((it, idx) => {
-                                const sel = returnItemsSelection[idx] || { selected: false, returnQty: 1, condition: "ভালো (বিক্রিযোগ্য)", restock: true };
-                                const maxQty = Math.max(1, Number(it.qty) || 1);
+                              {visibleOrderItems.map(({ it, idx }) => {
+                                const sel = returnItemsSelection[idx] || { selected: isSingleLockedCustomerItem, returnQty: 1, condition: "ভালো (বিক্রিযোগ্য)", restock: !isCustomerReturnUi };
+                                const maxQty = Math.max(1, Number(it.qty ?? it.quantity) || 1);
+                                const isChecked = isSingleLockedCustomerItem ? true : Boolean(sel.selected);
                                 return (
                                   <div
                                     key={idx}
                                     className={`p-3.5 rounded-2xl border transition ${
-                                      sel.selected
+                                      isChecked
                                         ? "bg-[#FDF2F2] border-[#8D0D1D] shadow-2xs"
                                         : "bg-[#F8F9FA] border-[#E5E7EB]"
                                     }`}
                                   >
                                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                                       
-                                      {/* Checkbox and Product Info */}
+                                      {/* Selection Indicator & Product Info */}
                                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                                        <input
-                                          type="checkbox"
-                                          checked={sel.selected}
-                                          onChange={() => toggleReturnItemSelection(idx)}
-                                          className="w-4 h-4 accent-[#8D0D1D] cursor-pointer rounded shrink-0"
-                                          id={`ret-check-${idx}`}
-                                        />
+                                        {isSingleLockedCustomerItem ? (
+                                          <span className="w-6 h-6 rounded-full bg-[#8D0D1D] text-white flex items-center justify-center text-xs font-black shrink-0">
+                                            ✓
+                                          </span>
+                                        ) : (
+                                          <input
+                                            type="checkbox"
+                                            checked={sel.selected}
+                                            onChange={() => toggleReturnItemSelection(idx)}
+                                            className="w-4 h-4 accent-[#8D0D1D] cursor-pointer rounded shrink-0"
+                                            id={`ret-check-${idx}`}
+                                          />
+                                        )}
                                         <div className="min-w-0">
-                                          <label htmlFor={`ret-check-${idx}`} className="font-bold text-xs sm:text-sm text-[#111827] cursor-pointer block truncate">
+                                          <label htmlFor={isSingleLockedCustomerItem ? undefined : `ret-check-${idx}`} className="font-bold text-xs sm:text-sm text-[#111827] cursor-pointer block truncate">
                                             {it.name}
                                           </label>
                                           <div className="flex items-center gap-2 text-[11px] text-[#64748B] mt-0.5 flex-wrap">
-                                            {it.sku && <span className="font-mono text-[#111827]">SKU: {it.sku}</span>}
+                                            {!isCustomerReturnUi && it.sku && <span className="font-mono text-[#111827]">SKU: {it.sku}</span>}
                                             <span className="text-[#8D0D1D] font-bold">রেট: ৳{it.price}</span>
-                                            <span>অর্ডার পরিমাণ: {it.qty} পিস</span>
-                                            {it.selectedSize && <span className="bg-white text-[#111827] border border-[#E5E7EB] px-1.5 py-0.2 rounded font-bold">{cleanVariation(it.selectedSize)}</span>}
-                                            {it.selectedColor && <span className="bg-white text-[#8D0D1D] border border-[#F2CFD3] px-1.5 py-0.2 rounded font-bold">{cleanVariation(it.selectedColor)}</span>}
+                                            <span>অর্ডার পরিমাণ: {maxQty} পিস</span>
+                                            {(it.selectedSize || it.size) && <span className="bg-white text-[#111827] border border-[#E5E7EB] px-1.5 py-0.2 rounded font-bold">{cleanVariation(it.selectedSize || it.size)}</span>}
+                                            {(it.selectedColor || it.color) && <span className="bg-white text-[#8D0D1D] border border-[#F2CFD3] px-1.5 py-0.2 rounded font-bold">{cleanVariation(it.selectedColor || it.color)}</span>}
                                           </div>
                                         </div>
                                       </div>
 
-                                      {/* Quantity & Condition Controls */}
-                                      {sel.selected && (
+                                      {/* Quantity & Controls */}
+                                      {isChecked && (
                                         <div className="flex items-center gap-2 flex-wrap self-end sm:self-auto shrink-0">
-                                          {/* Quantity Selector */}
+                                          {/* Quantity Selector (Interactive if Admin or maxQty > 1) */}
+                                          {(!isCustomerReturnUi || maxQty > 1) && (
                                           <div className="flex items-center border border-[#E5E7EB] rounded-xl bg-white overflow-hidden text-xs">
                                             <button
                                               type="button"
@@ -45558,29 +46456,33 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                               +
                                             </button>
                                           </div>
+                                          )}
 
-                                          {/* Condition Dropdown */}
-                                          <select
-                                            value={sel.condition}
-                                            onChange={(e) => updateReturnItemField(idx, "condition", e.target.value)}
-                                            className="text-xs bg-white border border-[#E5E7EB] rounded-xl px-2.5 py-1 font-semibold text-[#111827] outline-none focus:border-[#8D0D1D]"
-                                          >
-                                            <option value="ভালো (বিক্রিযোগ্য)">ভালো (বিক্রিযোগ্য)</option>
-                                            <option value="সাইজ/ফিটিং সমস্যা">সাইজ/ফিটিং সমস্যা</option>
-                                            <option value="কালার মিসম্যাচ">কালার মিসম্যাচ</option>
-                                            <option value="ত্রুটিযুক্ত (ড্যামেজ)">ত্রুটিযুক্ত (ড্যামেজ)</option>
-                                          </select>
+                                          {/* Admin-Only Condition Dropdown & Restock Checkbox */}
+                                          {!isCustomerReturnUi && (
+                                            <>
+                                              <select
+                                                value={sel.condition}
+                                                onChange={(e) => updateReturnItemField(idx, "condition", e.target.value)}
+                                                className="text-xs bg-white border border-[#E5E7EB] rounded-xl px-2.5 py-1 font-semibold text-[#111827] outline-none focus:border-[#8D0D1D]"
+                                              >
+                                                <option value="ভালো (বিক্রিযোগ্য)">ভালো (বিক্রিযোগ্য)</option>
+                                                <option value="সাইজ/ফিটিং সমস্যা">সাইজ/ফিটিং সমস্যা</option>
+                                                <option value="কালার মিসম্যাচ">কালার মিসম্যাচ</option>
+                                                <option value="ত্রুটিযুক্ত (ড্যামেজ)">ত্রুটিযুক্ত (ড্যামেজ)</option>
+                                              </select>
 
-                                          {/* Restock Checkbox */}
-                                          <label className="text-[11px] font-bold text-[#111827] flex items-center gap-1 cursor-pointer bg-white px-2 py-1 rounded-xl border border-[#E5E7EB]">
-                                            <input
-                                              type="checkbox"
-                                              checked={sel.restock}
-                                              onChange={(e) => updateReturnItemField(idx, "restock", e.target.checked)}
-                                              className="accent-[#8D0D1D]"
-                                            />
-                                            <span>স্টকে যোগ</span>
-                                          </label>
+                                              <label className="text-[11px] font-bold text-[#111827] flex items-center gap-1 cursor-pointer bg-white px-2 py-1 rounded-xl border border-[#E5E7EB]">
+                                                <input
+                                                  type="checkbox"
+                                                  checked={sel.restock}
+                                                  onChange={(e) => updateReturnItemField(idx, "restock", e.target.checked)}
+                                                  className="accent-[#8D0D1D]"
+                                                />
+                                                <span>স্টকে যোগ</span>
+                                              </label>
+                                            </>
+                                          )}
 
                                           {/* Item Return Total */}
                                           <span className="font-extrabold text-xs text-[#8D0D1D] bg-white border border-[#F2CFD3] px-2.5 py-1 rounded-xl">
@@ -45596,13 +46498,30 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                             {/* Return Subtotal Banner */}
                             <div className="flex items-center justify-between p-3 bg-[#FDF2F2] rounded-2xl border border-[#F2CFD3] text-xs sm:text-sm">
-                              <span className="font-bold text-[#111827]">মোট নির্বাচিত রিটার্ন পণ্যের মূল্য:</span>
+                              <span className="font-bold text-[#111827]">
+                                {isCustomerReturnUi ? "মোট রিটার্ন পণ্যের মূল্য:" : "মোট নির্বাচিত রিটার্ন পণ্যের মূল্য:"}
+                              </span>
                               <span className="font-extrabold text-[#8D0D1D] text-base">
                                 ৳{calculateTotalReturnValue()}
                               </span>
                             </div>
                           </div>
 
+                          {/* Step C & D: Customer Wallet Refund Summary OR Admin Refund/Exchange Catalog */}
+                          {isCustomerReturnUi ? (
+                            <div className="p-3.5 sm:p-4 bg-[#FDF2F2] rounded-2xl border border-[#F2CFD3] flex items-start gap-3 text-xs">
+                              <span className="text-xl shrink-0">💳</span>
+                              <div className="space-y-0.5">
+                                <p className="font-extrabold text-[#8D0D1D]">
+                                  রিফান্ড মাধ্যম: সাজগোজ ওয়ালেট (Customer Wallet)
+                                </p>
+                                <p className="text-[#111827] leading-relaxed">
+                                  পণ্য স্টোরে রিসিভ ও যাচাই করার পর <b>Accepted</b> হলে <b>৳{calculateTotalReturnValue()}</b> স্বয়ংক্রিয়ভাবে আপনার সাজগোজ ওয়ালেটে যোগ হয়ে যাবে।
+                                </p>
+                              </div>
+                            </div>
+                          ) : (
+                          <>
                           {/* Step C: Refund or Product Exchange Method */}
                           <div className="space-y-3 pt-2 border-t border-[#E5E7EB]">
                             <h4 className="text-xs sm:text-sm font-extrabold text-[#111827]">
@@ -46107,8 +47026,10 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               })()}
                             </div>
                           )}
+                          </>
+                          )}
 
-                          {/* Step E: Return Reason & Admin Note */}
+                          {/* Step E: Return Reason & Note */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                             <div>
                               <label className="text-xs font-bold text-[#111827] block mb-1">
@@ -46119,8 +47040,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 onChange={(e) => setReturnReason(e.target.value)}
                                 className="w-full bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] rounded-2xl px-3.5 py-2 text-xs sm:text-sm font-semibold outline-none focus:border-[#8D0D1D]"
                               >
-                                <option value="পণ্য পরিবর্তন / অপছন্দ">পণ্য পরিবর্তন / অপছন্দ</option>
                                 <option value="সাইজ / ফিটিং সমস্যা">সাইজ / ফিটিং সমস্যা</option>
+                                <option value="পণ্য পরিবর্তন / অপছন্দ">পণ্য পরিবর্তন / অপছন্দ</option>
                                 <option value="কালার বা ডিজাইন পছন্দ হয়নি">কালার বা ডিজাইন পছন্দ হয়নি</option>
                                 <option value="ত্রুটিযুক্ত বা ভাঙা পণ্য">ত্রুটিযুক্ত বা ভাঙা পণ্য</option>
                                 <option value="ভুল পণ্য ডেলিভারি">ভুল পণ্য ডেলিভারি</option>
@@ -46130,11 +47051,11 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                             <div>
                               <label className="text-xs font-bold text-[#111827] block mb-1">
-                                অতিরিক্ত মন্তব্য / ট্রানজেকশন নোট (ঐচ্ছিক):
+                                {isCustomerReturnUi ? "আপনার মন্তব্য (ঐচ্ছিক):" : "অতিরিক্ত মন্তব্য / ট্রানজেকশন নোট (ঐচ্ছিক):"}
                               </label>
                               <input
                                 type="text"
-                                placeholder="যেমন: কাস্টমার সাইজ M বদলে L নিয়েছেন..."
+                                placeholder={isCustomerReturnUi ? "যেমন: পণ্যের সাইজ বা সমস্যা সম্পর্কে লিখুন..." : "যেমন: কাস্টমার সাইজ M বদলে L নিয়েছেন..."}
                                 value={returnNote}
                                 onChange={(e) => setReturnNote(e.target.value)}
                                 className="w-full bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] placeholder-[#64748B] rounded-2xl px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-[#8D0D1D]"
@@ -46142,26 +47063,193 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             </div>
                           </div>
 
-                          {/* Notice Info Box */}
-                          <div className="p-3.5 bg-[#FDF2F2] border border-[#F2CFD3] rounded-2xl text-xs text-[#111827] flex items-start gap-2.5">
-                            <span className="text-base shrink-0 text-[#8D0D1D]">ⓘ</span>
-                            <p className="leading-relaxed">
-                              যেসব আইটেমে <b>"স্টকে যোগ"</b> টিক দেয়া আছে, সেগুলোর পরিমাণ সাথে সাথে ইনভেন্টরি স্টকে পুনরায় যুক্ত হবে। এবং এক্সচেঞ্জ নেওয়া নতুন পণ্যের পরিমাণ ইনভেন্টরি স্টক থেকে স্বয়ংক্রিয়ভাবে বিয়োগ হয়ে যাবে।
-                            </p>
-                          </div>
+                          {/* Customer Return Guide OR Admin Restock Notice */}
+                          {isCustomerReturnUi ? (
+                            <div className="p-3.5 bg-[#F8F9FA] border border-[#E5E7EB] rounded-2xl text-xs text-[#111827] space-y-1.5">
+                              <p className="font-extrabold text-[#8D0D1D] flex items-center gap-1.5">
+                                <span>📦</span>
+                                <span>রিটার্ন প্রক্রিয়ার ধাপসমূহ:</span>
+                              </p>
+                              <p className="text-[11px] text-[#64748B] leading-relaxed">
+                                <b>Processing</b> (কুরিয়ার পণ্য সংগ্রহ করবে) → <b>Received Sajgoj Store</b> → <b>Under Review</b> (পণ্য ও তথ্য যাচাই) → সব ঠিক থাকলে <b>Accepted</b> হয়ে ওয়ালেটে রিফান্ড যোগ হবে। তথ্যে অমিল থাকলে <b>Rejected</b> হয়ে পণ্য পুনরায় আপনার ঠিকানায় পাঠানো হবে।
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="p-3.5 bg-[#FDF2F2] border border-[#F2CFD3] rounded-2xl text-xs text-[#111827] flex items-start gap-2.5">
+                              <span className="text-base shrink-0 text-[#8D0D1D]">ⓘ</span>
+                              <p className="leading-relaxed">
+                                যেসব আইটেমে <b>"স্টকে যোগ"</b> টিক দেয়া আছে, সেগুলোর পরিমাণ সাথে সাথে ইনভেন্টরি স্টকে পুনরায় যুক্ত হবে। এবং এক্সচেঞ্জ নেওয়া নতুন পণ্যের পরিমাণ ইনভেন্টরি স্টক থেকে স্বয়ংক্রিয়ভাবে বিয়োগ হয়ে যাবে।
+                              </p>
+                            </div>
+                          )}
                         </>
                       ) : (
                         <div className="p-12 text-center bg-[#F8F9FA] rounded-3xl border border-[#E5E7EB] text-[#64748B]">
                           <p className="text-3xl mb-2">📦</p>
-                          <h4 className="font-bold text-sm text-[#111827]">উপরে একটি অর্ডার নির্বাচন করুন</h4>
-                          <p className="text-xs text-[#64748B] mt-1">অর্ডার বেছে নিলে অর্ডারের পণ্যসমূহ ও এক্সচেঞ্জ অপশন প্রদর্শিত হবে</p>
+                          <h4 className="font-bold text-sm text-[#111827]">
+                            {isCustomerReturnUi ? "অর্ডার তথ্য পাওয়া যায়নি" : "উপরে একটি অর্ডার নির্বাচন করুন"}
+                          </h4>
+                          <p className="text-xs text-[#64748B] mt-1">
+                            {isCustomerReturnUi ? "আপনার প্রোফাইলের অর্ডার তালিকা থেকে আবার চেষ্টা করুন।" : "অর্ডার বেছে নিলে অর্ডারের পণ্যসমূহ ও এক্সচেঞ্জ অপশন প্রদর্শিত হবে"}
+                          </p>
                         </div>
                       )}
                     </div>
                   )}
 
-                  {/* TAB 2: PREVIOUS RETURN & EXCHANGE LOGS */}
+                  {/* TAB 2: CUSTOMER LIVE TRACKING OR ADMIN RETURN & EXCHANGE LOGS */}
                   {activeReturnTab === "history" && (
+                    isCustomerReturnUi ? (
+                      <div className="space-y-4">
+                        <div className="bg-[#F8F9FA] p-3.5 rounded-2xl border border-[#E5E7EB] flex items-center justify-between gap-2 flex-wrap">
+                          <div>
+                            <h4 className="font-extrabold text-sm text-[#111827]">🔄 আমার রিটার্ন ও লাইভ ট্র্যাকিং</h4>
+                            <p className="text-[11px] text-[#64748B]">
+                              কুরিয়ার পিকআপ থেকে সাজগোজ স্টোরে যাচাই ও ওয়ালেট রিফান্ডের প্রতিটি ধাপ এখানে দেখতে পারবেন
+                            </p>
+                          </div>
+                          <span className="text-xs font-bold bg-[#8D0D1D] text-white px-3 py-1 rounded-full shrink-0">
+                            মোট: {myModalReturns.length} টি
+                          </span>
+                        </div>
+
+                        {myModalReturns.length === 0 ? (
+                          <div className="p-10 text-center bg-[#F8F9FA] rounded-3xl border border-[#E5E7EB] text-[#64748B]">
+                            <p className="text-3xl mb-2">📦</p>
+                            <h4 className="font-bold text-sm text-[#111827]">এখনো কোনো রিটার্ন রিকোয়েস্ট নেই</h4>
+                            <p className="text-xs mt-1">রিটার্ন রিকোয়েস্ট পাঠালে এখানে লাইভ ট্র্যাকিং দেখাবে।</p>
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            {myModalReturns.map(ret => {
+                              const curStatus = getReturnDisplayStatus(ret);
+                              const meta = RETURN_STATUS_META[curStatus] || RETURN_STATUS_META["Processing"];
+                              const isRejected = curStatus === "Rejected";
+                              const curIdx = isRejected ? 2 : Math.max(0, RETURN_STEPS_ORDER.indexOf(curStatus));
+                              const pct = isRejected ? 100 : Math.round((curIdx / 3) * 100);
+                              const steps = [
+                                { key: "Processing", label: "Processing", sub: "কুরিয়ার পিকআপ", icon: "🚚" },
+                                { key: "Received Sajgoj Store", label: "Received Sajgoj Store", sub: "স্টোরে রিসিভড", icon: "🏬" },
+                                { key: "Under Review", label: "Under Review", sub: "পণ্য রিভিউ", icon: "🔍" },
+                                isRejected
+                                  ? { key: "Rejected", label: "Rejected", sub: "পুনরায় প্রেরিত", icon: "↩️" }
+                                  : { key: "Accepted", label: "Accepted", sub: "ওয়ালেটে রিফান্ড", icon: "✅" }
+                              ];
+                              const hist = Array.isArray(ret.statusHistory) ? ret.statusHistory : [];
+                              return (
+                                <div key={ret.id} className="p-4 bg-[#F8F9FA] rounded-3xl border border-[#E5E7EB] space-y-3">
+                                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E5E7EB]">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className="font-mono font-black text-xs sm:text-sm text-[#8D0D1D] bg-[#FDF2F2] px-2.5 py-0.5 rounded-full border border-[#F2CFD3]">
+                                        #{ret.id}
+                                      </span>
+                                      <span className="text-xs text-[#64748B]">অর্ডার: <strong className="text-[#111827]">#{ret.orderId}</strong></span>
+                                      <span className="text-xs text-[#64748B]">• {ret.date || (ret.timestamp ? new Date(ret.timestamp).toLocaleDateString('bn-BD') : "")}</span>
+                                    </div>
+                                    <span className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold border whitespace-nowrap ${meta.badgeCls}`}>
+                                      {meta.icon} {meta.label}
+                                    </span>
+                                  </div>
+
+                                  <div className="bg-white p-3 rounded-2xl border border-[#E5E7EB] space-y-1.5 text-xs">
+                                    {(ret.returnedItems || []).map((rit, rIdx) => (
+                                      <div key={rIdx} className="flex items-center justify-between gap-2">
+                                        <span className="font-bold text-[#111827] truncate">
+                                          • {rit.productName || rit.name} ({Number(rit.qty ?? rit.quantity ?? 1)} টি)
+                                        </span>
+                                        <span className="font-mono font-bold text-[#8D0D1D] shrink-0">
+                                          ৳{(Number(rit.price) || 0) * Number(rit.qty ?? rit.quantity ?? 1)}
+                                        </span>
+                                      </div>
+                                    ))}
+                                    <div className="flex items-center justify-between pt-1.5 border-t border-[#E5E7EB] text-[11px]">
+                                      <span className="text-[#64748B]">কারণ: <strong className="text-[#111827]">{ret.reason || "পণ্য রিটার্ন"}</strong></span>
+                                      <span className="font-black text-[#8D0D1D]">রিফান্ড মূল্য: ৳{ret.totalReturnValue || 0}</span>
+                                    </div>
+                                  </div>
+
+                                  <div className="bg-white rounded-2xl border border-[#E5E7EB] p-3 space-y-2.5">
+                                    <div className="relative px-4 pt-1">
+                                      <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                                        <div
+                                          className={`h-full transition-all duration-500 ${isRejected ? "bg-rose-500" : "bg-gradient-to-r from-[#8D0D1D] via-amber-500 to-emerald-600"}`}
+                                          style={{ width: `${pct}%` }}
+                                        ></div>
+                                      </div>
+                                    </div>
+                                    <div className="grid grid-cols-4 gap-1 text-center">
+                                      {steps.map((st, sIdx) => {
+                                        const isDone = isRejected ? (sIdx < 3) : (sIdx < curIdx || (sIdx === curIdx && curStatus === "Accepted"));
+                                        const isActive = isRejected ? (sIdx === 3) : (sIdx === curIdx && curStatus !== "Accepted");
+                                        return (
+                                          <div key={st.key} className="flex flex-col items-center gap-1 min-w-0">
+                                            <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs font-black border-2 transition ${
+                                              isRejected && sIdx === 3 ? "bg-rose-600 text-white border-rose-600 shadow-xs" :
+                                              isDone ? "bg-emerald-600 text-white border-emerald-600 shadow-xs" :
+                                              isActive ? "bg-[#8D0D1D] text-white border-[#F2CFD3] ring-2 ring-[#8D0D1D]/20" :
+                                              "bg-white text-gray-400 border-gray-300"
+                                            }`}>
+                                              {isDone ? "✓" : st.icon}
+                                            </div>
+                                            <span className={`text-[9.5px] sm:text-[10px] font-black leading-tight break-words ${
+                                              isRejected && sIdx === 3 ? "text-rose-700" : isDone ? "text-emerald-700" : isActive ? "text-[#8D0D1D]" : "text-gray-400"
+                                            }`}>
+                                              {st.label}
+                                            </span>
+                                            <span className="text-[9px] text-[#64748B] hidden sm:block leading-tight">{st.sub}</span>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+
+                                    <div className={`rounded-xl border px-3 py-2 text-[11px] space-y-1 ${
+                                      isRejected ? "bg-rose-50 border-rose-200 text-rose-900" :
+                                      curStatus === "Accepted" ? "bg-emerald-50 border-emerald-200 text-emerald-900" :
+                                      "bg-[#F8F9FA] border-[#E5E7EB] text-[#111827]"
+                                    }`}>
+                                      <p className="font-black">বর্তমান অবস্থা: {meta.titleBn}</p>
+                                      <p>{meta.hintBn}</p>
+                                      {curStatus === "Accepted" && (
+                                        <p className="font-bold text-emerald-700">
+                                          💳 ৳{ret.totalReturnValue || 0} আপনার সাজগোজ ওয়ালেটে যোগ হয়েছে।
+                                        </p>
+                                      )}
+                                      {isRejected && (
+                                        <div className="pt-1 space-y-0.5 border-t border-rose-200/80">
+                                          {ret.rejectionReason && (
+                                            <p className="font-semibold">রিজেক্টের কারণ: {ret.rejectionReason}</p>
+                                          )}
+                                          <p className="font-bold">
+                                            📦 {ret.resendStatus || "পণ্যটি পুনরায় আপনার ঠিকানায় পাঠানো হচ্ছে।"}
+                                            {ret.resendTrackingId ? ` (ট্র্যাকিং: ${ret.resendTrackingId})` : ""}
+                                          </p>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {hist.length > 0 && (
+                                    <div className="bg-white rounded-xl border border-[#E5E7EB] p-2.5 space-y-1 text-[11px]">
+                                      <span className="font-extrabold text-[#111827] block">🕒 ট্র্যাকিং টাইমলাইন:</span>
+                                      {[...hist].reverse().map((h, hIdx) => (
+                                        <div key={hIdx} className="flex items-start justify-between gap-2 text-[#64748B]">
+                                          <span className="min-w-0">
+                                            <strong className="text-[#111827]">{h.status}:</strong> {h.note || h.label}
+                                          </span>
+                                          <span className="text-[10px] text-gray-400 whitespace-nowrap shrink-0">
+                                            {h.timestamp ? new Date(h.timestamp).toLocaleDateString('bn-BD', { month: 'short', day: 'numeric' }) : ""}
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
                     <div className="space-y-4">
                       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[#F8F9FA] p-4 rounded-2xl border border-[#E5E7EB]">
                         <div className="flex-1 w-full sm:w-auto">
@@ -46291,10 +47379,11 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         </div>
                       )}
                     </div>
+                    )
                   )}
 
-                  {/* TAB 3: RETURN & EXCHANGE POLICY & TIME WINDOW SETTINGS */}
-                  {activeReturnTab === "policy" && (
+                  {/* TAB 3: RETURN & EXCHANGE POLICY & TIME WINDOW SETTINGS (Admin Only) */}
+                  {!isCustomerReturnUi && activeReturnTab === "policy" && (
                     <div className="bg-[#F8F9FA] p-5 sm:p-6 rounded-3xl border border-[#E5E7EB] space-y-5 animate-fadeIn">
                       <div className="flex items-center gap-3 pb-3 border-b border-[#E5E7EB]">
                         <div className="w-11 h-11 rounded-2xl bg-[#8D0D1D] text-white flex items-center justify-center text-xl font-bold shadow-xs">
@@ -46401,12 +47490,14 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                 {activeReturnTab === "new" && returnOrder && (
                   <div className="p-4 sm:p-5 bg-[#F8F9FA] border-t border-[#E5E7EB] rounded-b-3xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <div>
-                      <span className="text-xs font-bold text-[#64748B] block">নির্বাচিত রিটার্ন সারসংক্ষেপ:</span>
+                      <span className="text-xs font-bold text-[#64748B] block">
+                        {isCustomerReturnUi ? "রিটার্ন রিকোয়েস্ট সারসংক্ষেপ:" : "নির্বাচিত রিটার্ন সারসংক্ষেপ:"}
+                      </span>
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-black text-sm sm:text-base text-[#111827]">
-                          {Object.keys(returnItemsSelection).filter(idx => returnItemsSelection[idx]?.selected).length} টি আইটেম • মোট ফেরত মূল্য: ৳{calculateTotalReturnValue()}
+                          {Object.keys(returnItemsSelection).filter(idx => returnItemsSelection[idx]?.selected).length} টি আইটেম • {isCustomerReturnUi ? "ওয়ালেট রিফান্ড" : "মোট ফেরত মূল্য"}: ৳{calculateTotalReturnValue()}
                         </span>
-                        {returnRefundMethod === "exchange" && exchangeItems.length > 0 && (() => {
+                        {!isCustomerReturnUi && returnRefundMethod === "exchange" && exchangeItems.length > 0 && (() => {
                           const netDiff = calculateNetPriceDifference();
                           return (
                           <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${
@@ -46437,18 +47528,19 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </button>
                       <button
                         type="button"
-                        onClick={handleConfirmReturnAndExchange}
+                        onClick={isCustomerReturnUi ? handleSubmitCustomerReturnRequest : handleConfirmReturnAndExchange}
                         className="px-6 py-2.5 bg-[#8D0D1D] hover:bg-[#730916] text-white rounded-2xl text-xs sm:text-sm font-black shadow-xs transition flex items-center gap-2 active:scale-95 cursor-pointer"
                       >
                         <span>⟳</span>
-                        <span>রিটার্ন ও এক্সচেঞ্জ নিশ্চিত করুন</span>
+                        <span>{isCustomerReturnUi ? "রিটার্ন রিকোয়েস্ট পাঠান" : "রিটার্ন ও এক্সচেঞ্জ নিশ্চিত করুন"}</span>
                       </button>
                     </div>
                   </div>
                 )}
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* ========================================================= */}
           {/* RETURN & EXCHANGE SLIP MEMO MODAL (ভিউ ও শেয়ার) */}

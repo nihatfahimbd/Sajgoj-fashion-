@@ -269,8 +269,9 @@ test("orders: owner creates Pending order, filtered list succeeds, unfiltered/cr
 // ---------------------------------------------------------------------------
 // 4. Returns, POS Inventory & Audit Events (`returns`, `pos_inventory`, `inventory_sync_events`)
 // ---------------------------------------------------------------------------
-test("returns, pos_inventory, and inventory_sync_events: strictly verified-admin only", async () => {
+test("returns, pos_inventory, and inventory_sync_events: owner-isolated return requests, admin-only review/inventory", async () => {
   const aliceDb = customerCtx(CUSTOMER_UID).firestore();
+  const bobDb = customerCtx(OTHER_UID).firestore();
   const admDb = adminCtx().firestore();
 
   const returnDoc = {
@@ -295,6 +296,36 @@ test("returns, pos_inventory, and inventory_sync_events: strictly verified-admin
     settlementStatus: "paid",
     reason: "সাইজ সমস্যা",
     note: "",
+  };
+
+  const aliceReturnReq = {
+    userId: CUSTOMER_UID,
+    orderId: "ORD-1001",
+    customer: "ফাতেমা আক্তার",
+    customerName: "ফাতেমা আক্তার",
+    phone: "01712345678",
+    date: "2026-12-06",
+    timestamp: 1796500000000,
+    createdAt: nowPast(),
+    updatedAt: nowPast(),
+    returnedItems: [{ productId: "p1", name: "কাতান শাড়ি", price: 3500, qty: 1, restock: false, color: "লাল", size: "Free Size" }],
+    isExchange: false,
+    exchangeItems: [],
+    totalReturnValue: 3500,
+    totalExchangeValue: 0,
+    deliveryFee: 0,
+    priceDifference: -3500,
+    differenceType: "wallet_refund_pending",
+    refundMethod: "wallet",
+    settlementMethod: "wallet",
+    settlementStatus: "pending",
+    requestedBy: "customer",
+    returnStatus: "Processing",
+    status: "Processing",
+    stockRestocked: false,
+    walletCredited: false,
+    reason: "সাইজ / ফিটিং সমস্যা",
+    note: "সাইজ ছোট হয়েছে",
   };
 
   const posDoc = {
@@ -322,7 +353,7 @@ test("returns, pos_inventory, and inventory_sync_events: strictly verified-admin
     timestamp: 1729500005000,
   };
 
-  // Customer denied all reads/writes on returns, pos_inventory, sync events
+  // Customer denied admin return creation, unfiltered returns list, pos_inventory, sync events
   await assertFails(aliceDb.collection("returns").doc("RET-1").set(returnDoc));
   await assertFails(aliceDb.collection("returns").get());
   await assertFails(aliceDb.collection("pos_inventory").doc("p1").set(posDoc));
@@ -330,7 +361,29 @@ test("returns, pos_inventory, and inventory_sync_events: strictly verified-admin
   await assertFails(aliceDb.collection("inventory_sync_events").doc("SYNC-1").set(syncEventDoc));
   await assertFails(aliceDb.collection("inventory_sync_events").get());
 
-  // Verified admin succeeds
+  // Customer cannot self-accept, self-restock, self-credit wallet, or create exchange on customer request
+  await assertFails(aliceDb.collection("returns").doc("RET-CHEAT-1").set({ ...aliceReturnReq, returnStatus: "Accepted" }));
+  await assertFails(aliceDb.collection("returns").doc("RET-CHEAT-2").set({ ...aliceReturnReq, stockRestocked: true }));
+  await assertFails(aliceDb.collection("returns").doc("RET-CHEAT-3").set({ ...aliceReturnReq, walletCredited: true }));
+  await assertFails(aliceDb.collection("returns").doc("RET-CHEAT-4").set({ ...aliceReturnReq, isExchange: true }));
+
+  // Customer succeeds creating own Processing return request & querying own returns
+  await assertSucceeds(aliceDb.collection("returns").doc("RET-ALICE-1").set(aliceReturnReq));
+  await assertSucceeds(aliceDb.collection("returns").where("userId", "==", CUSTOMER_UID).get());
+  await assertFails(bobDb.collection("returns").doc("RET-ALICE-1").get());
+  await assertFails(aliceDb.collection("returns").doc("RET-ALICE-1").update({ returnStatus: "Accepted", updatedAt: nowPast() }));
+
+  // Verified admin succeeds progressing customer return to Accepted and writing admin docs
+  await assertSucceeds(
+    admDb.collection("returns").doc("RET-ALICE-1").update({
+      returnStatus: "Accepted",
+      status: "Accepted",
+      stockRestocked: true,
+      walletCredited: true,
+      settlementStatus: "completed",
+      updatedAt: nowPast(),
+    })
+  );
   await assertSucceeds(admDb.collection("returns").doc("RET-1").set(returnDoc));
   await assertSucceeds(admDb.collection("returns").get());
   await assertSucceeds(admDb.collection("pos_inventory").doc("p1").set(posDoc));
