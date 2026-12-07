@@ -5769,7 +5769,7 @@
       const buildWelcomeMsg = () => ({
         id: "welcome-" + Date.now(),
         isFromUser: false,
-        text: `আসসালামু আলাইকুম! আমি ${storeName}-এর ১০০% ফ্রি স্মার্ট সহায়িকা 🤖\nবাংলা বা Banglish-এ যেকোনো প্রশ্ন লিখতে পারেন—যেমন: "শাড়ির দাম কত?", "delivary charge koto", "kivabe order korbo" অথবা আপনার অর্ডার ID (ORD-...)। সরাসরি অ্যাডমিনের সাথে কথা বলতে উপরের "💬 অ্যাডমিন লাইভ চ্যাট" ট্যাবে যান।`,
+        text: `আস্সালামু আলাইকুম! ${storeName}-এ আপনাকে স্বাগতম 🤖\nআপনাকে কীভাবে সহযোগিতা করতে পারি?\n\nবাংলা বা Banglish-এ যেকোনো প্রশ্ন লিখতে পারেন—যেমন: "শাড়ির দাম কত?", "ডেলিভারি চার্জ কত", "কীভাবে অর্ডার করব", "কাস্টম অর্ডার" অথবা আপনার অর্ডার ID (ORD-...)। সরাসরি অ্যাডমিনের সাথে কথা বলতে উপরের "💬 অ্যাডমিন লাইভ চ্যাট" ট্যাবে যান।`,
         followUps: ["কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "কুপন ও কম্বো অফার", "অর্ডার ট্র্যাকিং"],
         showSupportActions: false
       });
@@ -5834,7 +5834,21 @@
         { label: "📞 যোগাযোগ ও ঠিকানা", query: "শোরুম ঠিকানা ও যোগাযোগ নম্বর" }
       ];
 
-      const matchesAny = (txt, list) => list.some(k => txt.includes(k));
+      // Safe word-boundary & Bengali-aware matcher (prevents "hi" matching "white" or "ok" matching "stock")
+      const matchesAny = (txt, list, tokensArg) => {
+        const toks = Array.isArray(tokensArg) ? tokensArg : (txt ? txt.split(/\s+/).filter(Boolean) : []);
+        return list.some(k => {
+          if (!k) return false;
+          if (k.includes(" ")) return txt.includes(k);
+          if (/^[a-z0-9-]+$/.test(k) && k.length <= 4) {
+            return toks.includes(k);
+          }
+          if (k === "হাই" || k === "ওকে") {
+            return toks.includes(k);
+          }
+          return toks.includes(k) || txt.includes(k);
+        });
+      };
 
       const computeBotReply = (rawQuery) => {
         const q = String(rawQuery || "").trim();
@@ -5845,7 +5859,7 @@
           return {
             id: mkId(),
             isFromUser: false,
-            text: "অনুগ্রহ করে বাংলা বা Banglish-এ আপনার প্রশ্নটি লিখুন অথবা উপরের দ্রুত বাটনগুলো থেকে একটি বিষয় বেছে নিন।"
+            text: `আস্সালামু আলাইকুম! আপনাকে কীভাবে সহযোগিতা করতে পারি?\nঅনুগ্রহ করে বাংলা বা Banglish-এ আপনার প্রশ্নটি লিখুন অথবা উপরের বাটনগুলো থেকে একটি বিষয় বেছে নিন।`
           };
         }
 
@@ -5861,11 +5875,21 @@
           .replace(/\b(pyment|peyment|peiment)\b/g, "payment")
           .replace(/\b(charj|chrg|crg)\b/g, "charge")
           .replace(/\b(kivabe|kibhabe|kemne|ki vabe)\b/g, "kivabe")
-          .replace(/\b(ofar|offar|ofr)\b/g, "offer");
+          .replace(/\b(ofar|offar|ofr)\b/g, "offer")
+          .replace(/\b(customise|customiz|kastom|castom)\b/g, "custom");
+
+        const normTokens = norm ? norm.split(/\s+/).filter(Boolean) : [];
+        const hasGreetingPhrase = matchesAny(norm, [
+          "হাই", "হ্যালো", "হেলো", "সালাম", "আসসালামু", "আস্সালামু", "ওয়ালাইকুম", "নমস্কার",
+          "কেমন আছেন", "কেমন আছো", "কেমন আছ", "কি অবস্থা", "কী অবস্থা",
+          "hi", "hello", "hlw", "helo", "hey", "salam", "slm", "assalam", "assalamu", "walaikum",
+          "kemon achen", "kemon acho", "kemon asen", "how are you"
+        ], normTokens);
+        const greetPrefix = hasGreetingPhrase ? "আস্সালামু আলাইকুম! " : "";
 
         // 1. Direct Order ID / Tracking Code / Phone lookup (avoid false match on prices/sizes)
         const digitsOnly = q.replace(/[^0-9]/g, "");
-        const hasPriceOrSizeUnit = matchesAny(norm, ["টাকা", "দাম", "taka", "tk", "size", "সাইজ", "বছর", "yrs", "age"]);
+        const hasPriceOrSizeUnit = matchesAny(norm, ["টাকা", "দাম", "taka", "tk", "size", "সাইজ", "বছর", "yrs", "age"], normTokens);
         const looksLikeOrder = norm.includes("ord-") || norm.includes("trk") || (digitsOnly.length >= 6 && !hasPriceOrSizeUnit);
         if (looksLikeOrder) {
           const matched = (orders || []).filter(ord => {
@@ -5879,7 +5903,7 @@
             return {
               id: mkId(),
               isFromUser: false,
-              text: `আপনার তথ্যের সাথে মিলে যাওয়া ${matched.length}টি অর্ডারের বর্তমান অবস্থান নিচে দেওয়া হলো:`,
+              text: `${greetPrefix}আপনার তথ্যের সাথে মিলে যাওয়া ${matched.length}টি অর্ডারের বর্তমান অবস্থান নিচে দেওয়া হলো:`,
               matchedOrders: matched,
               showSupportActions: true,
               handoffQuery: `আমার অর্ডার #${matched[0].id} সম্পর্কে জানতে চাই।`,
@@ -5889,7 +5913,7 @@
           return {
             id: mkId(),
             isFromUser: false,
-            text: `"${q}" দিয়ে এই মুহূর্তে লোকাল তালিকায় কোনো অর্ডার পাওয়া যায়নি।\nনিচের বাটন থেকে অর্ডার ট্র্যাকিং পেজে ক্লাউড থেকে খুঁজুন অথবা অ্যাডমিন লাইভ চ্যাটে আপনার নাম্বার দিন।`,
+            text: `${greetPrefix}"${q}" দিয়ে এই মুহূর্তে লোকাল তালিকায় কোনো অর্ডার পাওয়া যায়নি।\nনিচের বাটন থেকে অর্ডার ট্র্যাকিং পেজে ক্লাউড থেকে খুঁজুন অথবা অ্যাডমিন লাইভ চ্যাটে আপনার নাম্বার দিন।`,
             trackQueryFallback: q,
             showSupportActions: true,
             handoffQuery: `হ্যালো, আমি আমার অর্ডার (${q}) ট্র্যাক করতে চাই।`,
@@ -5897,7 +5921,7 @@
           };
         }
 
-        // 2. Bilingual Catalog & Q&A Intelligence (check product intent first so "এই শাড়ি অর্ডার করব" or "sharee er dam koto" shows the product!)
+        // Prepare Bilingual Product Synonyms & Strict Catalog Scoring (only used when not a store-wide FAQ or when user explicitly names a product)
         const banglishProductSynonyms = {
           "shari": ["শাড়ি", "শাড়ি", "কাতান", "জামদানি", "সিল্ক"],
           "sharee": ["শাড়ি", "শাড়ি", "কাতান", "জামদানি", "সিল্ক"],
@@ -5978,15 +6002,21 @@
 
         const stopWords = new Set([
           "ami","amar","amader","apni","apnar","apnader","tumi","tomar","ei","eta","ota","shei","aita","oita",
-          "er","tar","ta","ti","gulo","gulor","koto","kt","dam","daam","price","rate","taka","tk","ki","k",
-          "ace","ache","ase","naki","na","lagbe","chai","cay","nite","kinte","kinbo","korte","korbo","dibo",
-          "order","kivabe","kemon","details","detail","bistarito","dekhao","dekhau","dekhte","bolo","bolen",
-          "size","color","colour","stock","available","please","pls","vai","bhai","apu","bro","sis","about",
-          "for","the","is","in","on","of","with","this","that","want","buy","get","how","much","have","any",
+          "er","tar","ta","ti","gulo","gulor","koto","kt","dam","daam","price","rate","taka","tk","ki","k","ke",
+          "ace","ache","ase","naki","na","lagbe","chai","cay","nite","kinte","kinbo","korte","korbo","dibo","dite",
+          "order","kivabe","kemon","details","detail","bistarito","dekhao","dekhau","dekhte","bolo","bolen","bolte",
+          "size","color","colour","stock","available","please","pls","plz","vai","bhai","apu","bro","sis","sir","madam",
+          "about","for","the","is","in","on","of","with","this","that","want","buy","get","how","much","have","any",
+          "hi","hello","hlw","helo","hey","salam","slm","assalam","assalamu","alaikum","walaikum","kemon","achen","acho",
+          "asen","achi","valo","bhalo","help","sahajjo","sahojogita","custom","customized","customize","need","info",
+          "kotha","janbo","jante","parbo","kena","nebo","nibo","debo","dao","daw","ken","kobe","kothay","sajgoj","fashion",
+          "ok","okay","thanks","thank","you","tnx","thnx","sobai","ekto","ektu","hobe","hbe","kora","korun","janan",
           "আমি","আমার","আমাদের","আপনি","আপনার","আপনাদের","এই","এটা","ওটা","সেই","এর","টার","টা","টি","গুলো",
-          "কত","দাম","মূল্য","টাকা","কি","কী","আছে","নাকি","না","লাগবে","চাই","নিতে","কিনতে","কিনব","করতে",
-          "করব","দেব","দিব","অর্ডার","কীভাবে","কেমন","বিস্তারিত","দেখান","দেখুন","বলুন","বলেন","সাইজ","কালার",
-          "রঙ","স্টক","সম্পর্কে","জানতে","পণ্য","প্রোডাক্ট","কালেকশন","দেওয়া","যাবে","হবে","নেন","দিন"
+          "কত","দাম","মূল্য","টাকা","কি","কী","কে","আছে","নাকি","না","লাগবে","চাই","নিতে","কিনতে","কিনব","করতে",
+          "করব","দেব","দিব","দিতে","অর্ডার","কীভাবে","কিভাবে","কেমন","বিস্তারিত","দেখান","দেখুন","দেখাও","বলুন","বলেন","বলো",
+          "সাইজ","কালার","রঙ","স্টক","সম্পর্কে","জানতে","জানাও","পারব","পণ্য","প্রোডাক্ট","কালেকশন","দেওয়া","যাবে","হবে","নেন","দিন",
+          "হ্যালো","হেলো","হাই","সালাম","আসসালামু","আস্সালামু","আলাইকুম","ওয়ালাইকুম","আছেন","আছি","আছো","ভালো","ভাল","সাহায্য",
+          "সহযোগিতা","দরকার","কথা","বলতে","কাস্টম","একটু","দয়া","অনুগ্রহ","পাঠাও","করুন","সবাই","সাজগোজ","ফ্যাশন","ধন্যবাদ","ওকে"
         ]);
 
         const policyGuardWords = [
@@ -5994,14 +6024,18 @@
           "বাতিল", "ক্যানসেল", "ট্র্যাক", "পার্সেল", "ডেলিভারি", "চার্জ", "কুরিয়ার", "শিপিং",
           "পেমেন্ট", "বিকাশ", "নগদ", "রকেট", "ক্যাশ", "কুপন", "ভাউচার", "ছাড়", "কম্বো",
           "যোগাযোগ", "ঠিকানা", "শোরুম", "ম্যাপ", "হটলাইন", "লগইন", "অ্যাকাউন্ট", "পাসওয়ার্ড",
+          "কাস্টম", "বানাতে", "ডিজাইন",
           "return", "refund", "exchange", "damage", "broken", "cancel", "track", "tracking",
           "parcel", "delivery", "shipping", "courier", "payment", "bkash", "nagad", "rocket",
           "cod", "coupon", "voucher", "discount", "combo", "contact", "address", "showroom",
-          "map", "helpline", "whatsapp", "login", "account", "password"
+          "map", "helpline", "whatsapp", "login", "account", "password", "custom", "customize"
         ];
-        const isPolicyExplicit = matchesAny(norm, policyGuardWords);
+        const isPolicyExplicit = matchesAny(norm, policyGuardWords, normTokens);
 
-        const rawTokens = norm.split(/\s+/).filter(w => w.length >= 2 && !stopWords.has(w) && !policyGuardWords.includes(w));
+        const rawTokens = normTokens.filter(w => {
+          if (stopWords.has(w) || policyGuardWords.includes(w)) return false;
+          return w.length >= 3 || Boolean(banglishProductSynonyms[w]);
+        });
         const expandedTokens = [];
         rawTokens.forEach(tok => {
           expandedTokens.push(tok);
@@ -6013,40 +6047,57 @@
         const activeProds = (products || []).filter(isStorefrontLiveProduct);
         const answeredQas = (productQuestions || []).filter(qa => qa && qa.isVisible !== false && String(qa.answer || "").trim());
 
+        const splitWords = (str) => String(str || "").toLowerCase().replace(/[^\u0980-\u09FFa-z0-9\s-]/g, " ").split(/\s+/).filter(Boolean);
+        const fieldMatchesToken = (fieldText, fieldWords, t) => {
+          if (!t || !fieldText) return false;
+          if (fieldWords.some(fw => fw === t || (t.length >= 3 && fw.startsWith(t)))) return true;
+          if (t.length >= 4 && fieldText.includes(t)) return true;
+          return false;
+        };
+
         const scoredProds = uniqueSearchTokens.length > 0
           ? activeProds.map(p => {
               const pName = String(p.name || "").toLowerCase();
+              const pNameWords = splitWords(pName);
               const pCat = String(p.category || "").toLowerCase();
+              const pCatWords = splitWords(pCat);
               const pBrand = String(p.brand || "").toLowerCase();
+              const pBrandWords = splitWords(pBrand);
               const pSku = String(p.sku || "").toLowerCase();
               const pDesc = String(p.description || "").toLowerCase();
+              const pDescWords = splitWords(pDesc);
               const pHigh = Array.isArray(p.highlights) ? p.highlights.join(" ").toLowerCase() : "";
+              const pHighWords = splitWords(pHigh);
               const pVars = [
                 ...(Array.isArray(p.colors) ? p.colors : []),
                 ...(Array.isArray(p.sizes) ? p.sizes : []),
                 ...(Array.isArray(p.ageGroups) ? p.ageGroups : [])
               ].join(" ").toLowerCase();
+              const pVarWords = splitWords(pVars);
               const pQas = answeredQas.filter(qa => qa.productId === p.id);
               const qaBlob = pQas.map(qa => `${qa.question || ""} ${qa.answer || ""}`).join(" ").toLowerCase();
+              const qaWords = splitWords(qaBlob);
 
               let score = 0;
+              let primaryHits = 0;
               uniqueSearchTokens.forEach(t => {
-                if (pName.includes(t)) score += 10;
-                if (pCat.includes(t)) score += 6;
-                if (pBrand.includes(t) || pSku.includes(t)) score += 5;
-                if (pVars.includes(t)) score += 4;
-                if (qaBlob.includes(t)) score += 4;
-                if (pDesc.includes(t) || pHigh.includes(t)) score += 2;
+                if (fieldMatchesToken(pName, pNameWords, t)) { score += 10; primaryHits += 1; }
+                if (fieldMatchesToken(pCat, pCatWords, t)) { score += 6; primaryHits += 1; }
+                if (fieldMatchesToken(pBrand, pBrandWords, t) || (pSku && pSku === t)) { score += 6; primaryHits += 1; }
+                if (fieldMatchesToken(pVars, pVarWords, t)) { score += 4; primaryHits += 1; }
+                if (fieldMatchesToken(qaBlob, qaWords, t)) { score += 4; primaryHits += 1; }
+                if (primaryHits > 0 && (fieldMatchesToken(pDesc, pDescWords, t) || fieldMatchesToken(pHigh, pHighWords, t))) {
+                  score += 2;
+                }
               });
-              if (Number(p.stock || 0) > 0 && score > 0) score += 1;
-              return { product: p, score, qas: pQas };
+              if (Number(p.stock || 0) > 0 && primaryHits > 0) score += 1;
+              return { product: p, score, primaryHits, qas: pQas };
             })
-            .filter(item => item.score > 0)
+            .filter(item => item.primaryHits > 0 && item.score >= 6)
             .sort((a, b) => b.score - a.score)
           : [];
 
-        // If clear product match and user is NOT explicitly asking a store-wide policy question
-        if (scoredProds.length > 0 && (!isPolicyExplicit || scoredProds[0].score >= 10)) {
+        const buildProductReply = () => {
           const top = scoredProds[0].product;
           const topQas = scoredProds[0].qas;
           const regPrice = Number(top.regularPrice || 0);
@@ -6059,7 +6110,7 @@
           const topQa = topQas[0];
 
           const lines = [
-            `🛍️ "${top.name}" সম্পর্কে বিস্তারিত তথ্য:`,
+            `${greetPrefix}🛍️ "${top.name}" সম্পর্কে বিস্তারিত তথ্য:`,
             `• দাম: ৳${curPrice.toLocaleString()}${discPct > 0 ? ` (আগের দাম ৳${regPrice.toLocaleString()} · ${discPct}% ছাড়!)` : ""}`,
             `• স্টক: ${stockNum > 0 ? `✅ স্টকে ${stockNum}টি আছে` : "❌ বর্তমানে স্টক শেষ"}`,
             colorsStr ? `• 🎨 কালার: ${colorsStr}` : "",
@@ -6077,70 +6128,122 @@
             showSupportActions: stockNum <= 0,
             handoffQuery: `হ্যালো, আমি "${top.name}" পণ্যটি সম্পর্কে বিস্তারিত জানতে চাই।`
           };
+        };
+
+        // 2. Pure Greeting Check (ALWAYS starts with "আস্সালামু আলাইকুম!" + "আপনাকে কীভাবে সহযোগিতা করতে পারি?")
+        const isPureGreeting = hasGreetingPhrase && !isPolicyExplicit && scoredProds.length === 0 && rawTokens.length === 0;
+        const isDirectAddressOnly = normTokens.length > 0 && normTokens.every(w => [
+          "vai", "bhai", "apu", "bro", "sis", "sir", "madam", "sajgoj", "fashion",
+          "ভাই", "ভাইয়া", "আপু", "সাজগোজ", "ফ্যাশন", "হাই", "হ্যালো", "হেলো", "সালাম",
+          "আসসালামু", "আস্সালামু", "আলাইকুম", "ওয়ালাইকুম", "নমস্কার", "কেমন", "আছেন", "আছো", "সবাই",
+          "hi", "hello", "hlw", "helo", "hey", "salam", "slm", "assalam", "assalamu", "walaikum"
+        ].includes(w));
+
+        if (isPureGreeting || isDirectAddressOnly) {
+          return {
+            id: mkId(),
+            isFromUser: false,
+            text: `আস্সালামু আলাইকুম! ${storeName}-এ আপনাকে স্বাগতম 😊\nআপনাকে কীভাবে সহযোগিতা করতে পারি?\n\nআপনি যেকোনো পণ্যের নাম লিখে দাম/সাইজ/স্টক জানতে পারেন, অথবা নিচের যেকোনো বিষয় বেছে নিতে পারেন:`,
+            followUps: ["কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "কুপন ও কম্বো অফার", "জনপ্রিয় প্রোডাক্ট দেখুন"]
+          };
         }
 
-        // 3. How to Order / Checkout Guide (placed BEFORE Order Tracking so "kivabe order korbo" works accurately!)
+        // 3. Gratitude / Polite closing
+        if (matchesAny(norm, ["ধন্যবাদ", "থ্যাংকস", "থ্যাঙ্ক", "ওকে", "ঠিক আছে", "বুঝেছি", "thanks", "thank you", "tnx", "thnx", "ok", "okay", "thik ache", "bujhlam", "bujhechi"], normTokens) && !isPolicyExplicit && scoredProds.length === 0) {
+          return {
+            id: mkId(),
+            isFromUser: false,
+            text: `${greetPrefix}আপনাকেও অসংখ্য ধন্যবাদ! 😊 ${storeName}-এর সাথে থাকার জন্য কৃতজ্ঞতা। আর কোনো সাহায্য লাগলে যেকোনো সময় জিজ্ঞাসা করুন।`,
+            followUps: ["জনপ্রিয় প্রোডাক্ট দেখুন", "কুপন ও কম্বো অফার"]
+          };
+        }
+
+        // 4. Explicit Strong Product Search when user asks about a specific product (and NOT asking a policy/custom-order question)
+        const isAskingCustomOrder = matchesAny(norm, [
+          "কাস্টম অর্ডার", "কাস্টমাইজ", "নিজের ডিজাইন", "নিজের মাপ", "বানাতে চাই", "বানিয়ে", "কাস্টম",
+          "custom order", "custom design", "customize", "custom", "made to order"
+        ], normTokens);
+
+        if (isAskingCustomOrder) {
+          return {
+            id: mkId(),
+            isFromUser: false,
+            text: `${greetPrefix}✨ কাস্টম অর্ডার (Custom Order) সুবিধা:\n\n` +
+              `• আপনি আপনার পছন্দের ডিজাইন, কালার কম্বিনেশন, সাইজ বা মাপ অনুযায়ী কাস্টম অর্ডার দিতে পারবেন।\n` +
+              `• কাস্টম অর্ডার কনফার্ম করতে "💬 অ্যাডমিন লাইভ চ্যাট" অথবা নিচের WhatsApp বাটনে আপনার ডিজাইনের ছবি/তথ্য পাঠিয়ে দিন—আমাদের টিম দ্রুত দাম ও তৈরির সময় জানিয়ে দেবে!`,
+            showSupportActions: true,
+            handoffQuery: "আস্সালামু আলাইকুম, আমি একটি কাস্টম অর্ডার দিতে চাই।",
+            followUps: ["ডেলিভারি চার্জ কত?", "পেমেন্ট মাধ্যম ও COD"]
+          };
+        }
+
+        // If user clearly wrote a specific product name/category without asking delivery/return/cancel/tracking/payment/contact/account
+        if (scoredProds.length > 0 && !isPolicyExplicit && scoredProds[0].score >= 10) {
+          return buildProductReply();
+        }
+
+        // 5. How to Order / Checkout Guide
         const isAskingHowToOrder = matchesAny(norm, [
           "কীভাবে অর্ডার", "কিভাবে অর্ডার", "অর্ডার করব", "অর্ডার দিতে", "অর্ডার করতে", "অর্ডার নিয়ম",
           "কিনতে চাই", "কিনব", "নিতে চাই", "কার্ট", "চেকআউট",
           "how to order", "kivabe order", "order korbo", "order dibo", "order nite", "kinte chai", "kinbo", "checkout", "add to cart", "buy now"
-        ]) && !matchesAny(norm, ["ট্র্যাক", "কোথায়", "অবস্থা", "track", "status", "kothay"]);
+        ], normTokens) && !matchesAny(norm, ["ট্র্যাক", "কোথায়", "অবস্থা", "track", "status", "kothay"], normTokens);
 
         if (isAskingHowToOrder) {
           return {
             id: mkId(),
             isFromUser: false,
-            text: `🛒 ${storeName}-এ মাত্র ৪টি সহজ ধাপে অর্ডার করুন:\n\n` +
+            text: `${greetPrefix}🛒 ${storeName}-এ মাত্র ৪টি সহজ ধাপে অর্ডার করুন:\n\n` +
               `১️⃣ পছন্দের প্রোডাক্টে ট্যাপ করে কালার, সাইজ ও পরিমাণ (QTY) বেছে নিন।\n` +
               `২️⃣ সরাসরি অর্ডার করতে "Buy Now" অথবা একাধিক পণ্য নিতে "Add To Cart" চাপুন।\n` +
               `৩️⃣ চেকআউট পেজে আপনার নাম, সচল মোবাইল নম্বর ও ডেলিভারি ঠিকানা লিখুন।\n` +
               `৪️⃣ Cash on Delivery (হাতে পেয়ে টাকা) বা bKash/Nagad বেছে "Confirm Order" চাপুন—সাথে সাথেই অর্ডার ID পেয়ে যাবেন!`,
-            followUps: ["ডেলিভারি চার্জ কত?", "পেমেন্ট মাধ্যমসমূহ", "কুপন ও কম্বো অফার"]
+            followUps: ["ডেলিভারি চার্জ কত?", "পেমেন্ট মাধ্যম ও COD", "কুপন ও কম্বো অফার"]
           };
         }
 
-        // 4. Return, Refund & Exchange
-        if (matchesAny(norm, ["রিটার্ন", "রিফান্ড", "ফেরত", "এক্সচেঞ্জ", "বদল", "পরিবর্তন", "ভাঙা", "নষ্ট", "ত্রুটি", "ভুল পণ্য", "ছেঁড়া", "ফাটা", "return", "refund", "exchange", "ferot", "bodol", "poriborton", "damage", "faulty", "broken", "wrong", "fata", "noshto", "vanga"])) {
+        // 6. Return, Refund & Exchange
+        if (matchesAny(norm, ["রিটার্ন", "রিফান্ড", "ফেরত", "এক্সচেঞ্জ", "বদল", "পরিবর্তন", "ভাঙা", "নষ্ট", "ত্রুটি", "ভুল পণ্য", "ছেঁড়া", "ফাটা", "return", "refund", "exchange", "ferot", "bodol", "poriborton", "damage", "faulty", "broken", "wrong", "fata", "noshto", "vanga"], normTokens)) {
           const days = Number(config?.returnPolicyDays) > 0 ? Number(config.returnPolicyDays) : 7;
           return {
             id: mkId(),
             isFromUser: false,
-            text: `🔄 রিটার্ন, এক্সচেঞ্জ ও রিফান্ড নীতিমালা (${days} দিন):\n\n` +
+            text: `${greetPrefix}🔄 রিটার্ন, এক্সচেঞ্জ ও রিফান্ড নীতিমালা (${days} দিন):\n\n` +
               `• ডেলিভারি পাওয়ার ${days} দিনের মধ্যে ত্রুটিপূর্ণ, ভুল বা ক্ষতিগ্রস্ত পণ্য ১০০% রিটার্ন/রিফান্ড সুবিধা পাবেন।\n` +
               `• পণ্যটি অবশ্যই অব্যবহৃত থাকতে হবে এবং অরিজিনাল ট্যাগ ও প্যাকেজিং অক্ষত থাকতে হবে।\n` +
               `• সাইজ বা কালার পরিবর্তনের ক্ষেত্রে আমাদের ভুল হলে ডেলিভারি চার্জ সম্পূর্ণ ফ্রি।\n` +
               `• রিটার্ন যাচাইয়ের ২-৩ কর্মদিবসের মধ্যে bKash, Nagad বা ব্যাংক অ্যাকাউন্টে রিফান্ড পাঠানো হয়।`,
             showSupportActions: true,
-            handoffQuery: "হ্যালো, আমার একটি অর্ডারের রিটার্ন/এক্সচেঞ্জ সম্পর্কে সাহায্য প্রয়োজন।",
+            handoffQuery: "আস্সালামু আলাইকুম, আমার একটি অর্ডারের রিটার্ন/এক্সচেঞ্জ সম্পর্কে সাহায্য প্রয়োজন।",
             followUps: ["অর্ডার বাতিলের নিয়ম", "যোগাযোগ ও ঠিকানা"]
           };
         }
 
-        // 5. Order Cancellation
-        if (matchesAny(norm, ["বাতিল", "ক্যানসেল", "অর্ডার অফ", "cancel", "cancellation", "batil"])) {
+        // 7. Order Cancellation
+        if (matchesAny(norm, ["বাতিল", "ক্যানসেল", "অর্ডার অফ", "cancel", "cancellation", "batil"], normTokens)) {
           return {
             id: mkId(),
             isFromUser: false,
-            text: `✖️ অর্ডার বাতিলের নিয়ম:\n\n• পার্সেল কুরিয়ারে হস্তান্তরের (Shipped) আগে যেকোনো সময় অর্ডার বাতিল করা যাবে।\n• দ্রুত বাতিল করতে আপনার অর্ডার ID সহ "অ্যাডমিন লাইভ চ্যাট" বা হটলাইনে (${storePhone}) যোগাযোগ করুন।`,
+            text: `${greetPrefix}✖️ অর্ডার বাতিলের নিয়ম:\n\n• পার্সেল কুরিয়ারে হস্তান্তরের (Shipped) আগে যেকোনো সময় অর্ডার বাতিল করা যাবে।\n• দ্রুত বাতিল করতে আপনার অর্ডার ID সহ "অ্যাডমিন লাইভ চ্যাট" বা হটলাইনে (${storePhone}) যোগাযোগ করুন।`,
             showSupportActions: true,
-            handoffQuery: "হ্যালো, আমি আমার একটি অর্ডার বাতিল (Cancel) করতে চাচ্ছি।"
+            handoffQuery: "আস্সালামু আলাইকুম, আমি আমার একটি অর্ডার বাতিল (Cancel) করতে চাচ্ছি।"
           };
         }
 
-        // 6. Order Tracking Prompt (targeted phrases — never hijacks "how to order")
-        if (matchesAny(norm, ["ট্র্যাক", "পার্সেল", "কোথায় আছে", "কবে পাব", "অর্ডার অবস্থা", "অর্ডারের অবস্থা", "আমার অর্ডার", "track", "tracking", "status", "parcel", "kothay", "kobe pabo", "obostha", "amar order", "my order"])) {
+        // 8. Order Tracking Prompt
+        if (matchesAny(norm, ["ট্র্যাক", "পার্সেল", "কোথায় আছে", "কবে পাব", "অর্ডার অবস্থা", "অর্ডারের অবস্থা", "আমার অর্ডার", "track", "tracking", "status", "parcel", "kothay", "kobe pabo", "obostha", "amar order", "my order"], normTokens)) {
           return {
             id: mkId(),
             isFromUser: false,
-            text: `📦 লাইভ অর্ডার ট্র্যাকিং:\n\nআপনার অর্ডার ID (যেমন: ORD-1002), কুরিয়ার ট্র্যাকিং কোড অথবা অর্ডার করার মোবাইল নম্বরটি নিচে লিখে পাঠান—সাথে সাথে স্ট্যাটাস দেখিয়ে দেব!`,
+            text: `${greetPrefix}📦 লাইভ অর্ডার ট্র্যাকিং:\n\nআপনার অর্ডার ID (যেমন: ORD-1002), কুরিয়ার ট্র্যাকিং কোড অথবা অর্ডার করার মোবাইল নম্বরটি নিচে লিখে পাঠান—সাথে সাথে স্ট্যাটাস দেখিয়ে দেব!`,
             showSupportActions: true,
-            handoffQuery: "হ্যালো সাজগোজ, আমি আমার অর্ডারের বর্তমান অবস্থা জানতে চাই।",
+            handoffQuery: "আস্সালামু আলাইকুম, আমি আমার অর্ডারের বর্তমান অবস্থা জানতে চাই।",
             followUps: ["ডেলিভারি সময় কত?", "অর্ডার বাতিলের নিয়ম"]
           };
         }
 
-        // 7. Shipping & Delivery Charges
-        if (matchesAny(norm, ["ডেলিভারি", "চার্জ", "কুরিয়ার", "শিপিং", "চাঁদপুর", "ঢাকা", "কতদিন", "কত দিন", "সময় লাগে", "ফ্রি ডেলিভারি", "delivery", "shipping", "courier", "fee", "charge", "express", "standard", "steadfast", "pathao", "kotodin", "koto din", "chandpur", "dhaka", "home delivery"])) {
+        // 9. Shipping & Delivery Charges
+        if (matchesAny(norm, ["ডেলিভারি", "চার্জ", "কুরিয়ার", "শিপিং", "চাঁদপুর", "ঢাকা", "কতদিন", "কত দিন", "সময় লাগে", "ফ্রি ডেলিভারি", "delivery", "shipping", "courier", "fee", "charge", "express", "standard", "steadfast", "pathao", "kotodin", "koto din", "chandpur", "dhaka", "home delivery"], normTokens)) {
           const opts = Array.isArray(config?.shippingInfo?.options) ? config.shippingInfo.options : [];
           const stdOpt = opts.find(o => String(o.deliveryType || "").toLowerCase() === "standard");
           const expOpt = opts.find(o => String(o.deliveryType || "").toLowerCase() === "express");
@@ -6153,7 +6256,7 @@
           return {
             id: mkId(),
             isFromUser: false,
-            text: `🚚 ডেলিভারি চার্জ ও সময়সূচি:\n\n` +
+            text: `${greetPrefix}🚚 ডেলিভারি চার্জ ও সময়সূচি:\n\n` +
               `• চাঁদপুর জেলা: Standard ৳${chandpurStdFee} · Express ৳${expFee} (${expDays})\n` +
               `• সারা দেশে ৬৪ জেলা (Standard): ৳${outsideFee} (${stdDays})` +
               `${freeAbove > 0 ? `\n• 🎁 ফ্রি ডেলিভারি: ৳${freeAbove}+ টাকার Standard অর্ডারে ডেলিভারি চার্জ সম্পূর্ণ ফ্রি!` : ""}` +
@@ -6162,8 +6265,8 @@
           };
         }
 
-        // 8. Payment, COD, Wallet & VIP Points
-        if (matchesAny(norm, ["পেমেন্ট", "বিকাশ", "নগদ", "রকেট", "ক্যাশ", "কার্ড", "অগ্রিম", "ওয়ালেট", "পয়েন্ট", "ভিআইপি", "payment", "pay", "bkash", "nagad", "rocket", "cod", "cash", "hate peye", "advance", "ogrim", "wallet", "vip", "point", "visa", "mastercard"])) {
+        // 10. Payment, COD, Wallet & VIP Points
+        if (matchesAny(norm, ["পেমেন্ট", "বিকাশ", "নগদ", "রকেট", "ক্যাশ", "কার্ড", "অগ্রিম", "ওয়ালেট", "পয়েন্ট", "ভিআইপি", "payment", "pay", "bkash", "nagad", "rocket", "cod", "cash", "hate peye", "advance", "ogrim", "wallet", "vip", "point", "visa", "mastercard"], normTokens)) {
           const f = config?.footer || {};
           const methods = [
             f.cod !== false && "Cash on Delivery (COD - হাতে পেয়ে টাকা)",
@@ -6175,7 +6278,7 @@
           return {
             id: mkId(),
             isFromUser: false,
-            text: `💳 পেমেন্ট ও ক্যাশ অন ডেলিভারি (COD) সুবিধা:\n\n` +
+            text: `${greetPrefix}💳 পেমেন্ট ও ক্যাশ অন ডেলিভারি (COD) সুবিধা:\n\n` +
               `• উপলব্ধ মাধ্যম: ${methods || "Cash on Delivery, bKash, Nagad"}\n` +
               `• সারা দেশে পণ্য হাতে পেয়ে ও চেক করে সম্পূর্ণ Cash on Delivery-তে মূল্য পরিশোধ করতে পারবেন।\n` +
               `• এছাড়া রেজিস্টার্ড ক্রেতারা প্রোফাইলে সাজগোজ ওয়ালেট ও VIP রিওয়ার্ড পয়েন্ট ব্যবহার করতে পারবেন।`,
@@ -6183,8 +6286,8 @@
           };
         }
 
-        // 9. Coupons, Combos, B2G1 & Spin Wheel
-        if (matchesAny(norm, ["কুপন", "ছাড়", "ডিসকাউন্ট", "ভাউচার", "অফার", "কম্বো", "ফ্রি গিফট", "ভাগ্যচাকা", "স্পিন", "b2g1", "coupon", "discount", "char", "voucher", "promo", "offer", "combo", "spin", "free gift"])) {
+        // 11. Coupons, Combos, B2G1 & Spin Wheel
+        if (matchesAny(norm, ["কুপন", "ছাড়", "ডিসকাউন্ট", "ভাউচার", "অফার", "কম্বো", "ফ্রি গিফট", "ভাগ্যচাকা", "স্পিন", "b2g1", "coupon", "discount", "char", "voucher", "promo", "offer", "combo", "spin", "free gift"], normTokens)) {
           const activeCoupons = (coupons || []).filter(c => c && c.active !== false && c.isActive !== false).slice(0, 5);
           const activeCombos = (combos || []).filter(cb => cb && cb.active !== false && cb.isActive !== false).slice(0, 3);
           const b2g1Line = config?.b2g1?.enabled
@@ -6194,8 +6297,8 @@
             ? `\n\n🎀 জনপ্রিয় কম্বো প্যাক (আলাদা কেনার চেয়ে সাশ্রয়ী):\n` + activeCombos.map(cb => `• ${cb.title} — ৳${Number(cb.comboPrice || 0).toLocaleString()}${cb.savings ? ` (৳${cb.savings} সাশ্রয়!)` : ""}`).join("\n")
             : "";
           const text = activeCoupons.length > 0
-            ? `🏷️ বর্তমানে সক্রিয় কুপন ও বিশেষ অফারসমূহ (চেকআউটে "Copy" করে ব্যবহার করুন):${b2g1Line}${comboLines}`
-            : `🎁 আমাদের স্টোরের চলমান অফার:${b2g1Line}${comboLines}\n• হোমপেজের ডিসকাউন্ট ভাউচার স্ট্রিপ ও ভাগ্যচাকা (Spin Wheel) থেকে নিয়মিত স্পেশাল ছাড় ও কুপন সংগ্রহ করতে পারবেন!`;
+            ? `${greetPrefix}🏷️ বর্তমানে সক্রিয় কুপন ও বিশেষ অফারসমূহ (চেকআউটে "Copy" করে ব্যবহার করুন):${b2g1Line}${comboLines}`
+            : `${greetPrefix}🎁 আমাদের স্টোরের চলমান অফার:${b2g1Line}${comboLines}\n• হোমপেজের ডিসকাউন্ট ভাউচার স্ট্রিপ ও ভাগ্যচাকা (Spin Wheel) থেকে নিয়মিত স্পেশাল ছাড় ও কুপন সংগ্রহ করতে পারবেন!`;
           return {
             id: mkId(),
             isFromUser: false,
@@ -6205,39 +6308,39 @@
           };
         }
 
-        // 10. Size Guide & Quality / Authenticity
-        if (matchesAny(norm, ["সাইজ", "মাপ", "চার্ট", "ফিট", "কোয়ালিটি", "অরিজিনাল", "আসল", "নকল", "কাপড়", "রঙ উঠবে", "মান কেমন", "size", "chart", "fit", "map", "quality", "original", "authentic", "nokhol", "copy", "kapor", "fabric", "color fade"])) {
+        // 12. Size Guide & Quality / Authenticity
+        if (matchesAny(norm, ["সাইজ", "মাপ", "চার্ট", "ফিট", "কোয়ালিটি", "অরিজিনাল", "আসল", "নকল", "কাপড়", "রঙ উঠবে", "মান কেমন", "size", "chart", "fit", "map", "quality", "original", "authentic", "nokhol", "copy", "kapor", "fabric", "color fade"], normTokens)) {
           return {
             id: mkId(),
             isFromUser: false,
-            text: `📏 সাইজ চার্ট ও পণ্যের কোয়ালিটি নিশ্চয়তা:\n\n` +
+            text: `${greetPrefix}📏 সাইজ চার্ট ও পণ্যের কোয়ালিটি নিশ্চয়তা:\n\n` +
               `• প্রোডাক্ট পেজে নির্ধারিত সাইজ চার্ট যুক্ত থাকলে সেখান থেকে বুকের মাপ, লম্বা ও বয়স অনুযায়ী সঠিক সাইজ দেখে নিতে পারবেন।\n` +
               `• আমাদের সকল শাড়ি, ড্রেস ও জুয়েলারি কোয়ালিটি চেক করে প্যাক করা হয় এবং ডেলিভারি ম্যানের সামনে দেখে নেওয়ার সুযোগ থাকে।\n` +
               `• নির্দিষ্ট কোনো প্রোডাক্টের সাইজ বা কাপড় নিয়ে সন্দেহ থাকলে "অ্যাডমিন লাইভ চ্যাট"-এ মেসেজ দিন।`,
             showSupportActions: true,
-            handoffQuery: "আসসালামু আলাইকুম, আমি পণ্যের সাইজ ও কোয়ালিটি সম্পর্কে জানতে চাই।",
+            handoffQuery: "আস্সালামু আলাইকুম, আমি পণ্যের সাইজ ও কোয়ালিটি সম্পর্কে জানতে চাই।",
             followUps: ["রিটার্ন ও রিফান্ড পলিসি", "জনপ্রিয় প্রোডাক্ট দেখুন"]
           };
         }
 
-        // 11. Account / Login / Profile
-        if (matchesAny(norm, ["লগইন", "অ্যাকাউন্ট", "একাউন্ট", "সাইন ইন", "পাসওয়ার্ড", "প্রোফাইল", "login", "sign in", "signup", "account", "profile", "password"])) {
+        // 13. Account / Login / Profile
+        if (matchesAny(norm, ["লগইন", "অ্যাকাউন্ট", "একাউন্ট", "সাইন ইন", "পাসওয়ার্ড", "প্রোফাইল", "login", "sign in", "signup", "account", "profile", "password"], normTokens)) {
           return {
             id: mkId(),
             isFromUser: false,
-            text: `👤 অ্যাকাউন্ট ও প্রোফাইল তথ্য:\n\n` +
+            text: `${greetPrefix}👤 অ্যাকাউন্ট ও প্রোফাইল তথ্য:\n\n` +
               `• আপনি কোনো অ্যাকাউন্ট ছাড়াই গেস্ট হিসেবে সরাসরি অর্ডার করতে পারবেন।\n` +
               `• অর্ডার হিস্ট্রি, সেভড ঠিকানা, ওয়ালেট, VIP পয়েন্ট ও সরাসরি অ্যাডমিন লাইভ চ্যাট ব্যবহার করতে নিচের বারের "একাউন্ট" বাটনে ট্যাপ করে ১-ক্লিকে Google দিয়ে সাইন ইন করুন।`,
             followUps: ["কীভাবে অর্ডার করব?", "অর্ডার ট্র্যাকিং"]
           };
         }
 
-        // 12. Contact, Showroom & Map
-        if (matchesAny(norm, ["যোগাযোগ", "ঠিকানা", "শোরুম", "দোকান", "ম্যাপ", "নম্বর", "নাম্বার", "ফোন", "হটলাইন", "হোয়াটসঅ্যাপ", "হোয়াটসঅ্যাপ", "ইমেইল", "কথা বলব", "অ্যাডমিন", "এডমিন", "সাপোর্ট", "contact", "jogajog", "thikana", "address", "location", "map", "phone", "number", "whatsapp", "email", "helpline", "showroom", "dokan", "shop", "admin", "support", "kotha"])) {
+        // 14. Contact, Showroom & Map
+        if (matchesAny(norm, ["যোগাযোগ", "ঠিকানা", "শোরুম", "দোকান", "ম্যাপ", "নম্বর", "নাম্বার", "ফোন", "হটলাইন", "হোয়াটসঅ্যাপ", "হোয়াটসঅ্যাপ", "ইমেইল", "কথা বলব", "কথা বলতে", "অ্যাডমিন", "এডমিন", "সাপোর্ট", "লাইভ চ্যাট", "contact", "jogajog", "thikana", "address", "location", "map", "phone", "number", "whatsapp", "email", "helpline", "showroom", "dokan", "shop", "admin", "support", "live chat"], normTokens)) {
           return {
             id: mkId(),
             isFromUser: false,
-            text: `📞 যোগাযোগ ও শোরুম ঠিকানা:\n\n` +
+            text: `${greetPrefix}📞 যোগাযোগ ও শোরুম ঠিকানা:\n\n` +
               `• হটলাইন: ${storePhone}\n` +
               `• WhatsApp: ${storeWhatsapp}\n` +
               `• ইমেইল: ${config?.email || "nihatfahimbd@gmail.com"}\n` +
@@ -6245,48 +6348,42 @@
               `হোয়াটসঅ্যাপ ছাড়াই সরাসরি চ্যাট করতে নিচের "💬 অ্যাডমিন লাইভ চ্যাট" বাটনে ট্যাপ করুন।`,
             showSupportActions: true,
             showMapAction: config?.showGoogleMap !== false,
-            handoffQuery: `আসসালামু আলাইকুম, আমি ${storeName} সম্পর্কে জানতে চাই।`
+            handoffQuery: `আস্সালামু আলাইকুম, আমি ${storeName} সম্পর্কে জানতে চাই।`
           };
         }
 
-        // 13. Greeting & Gratitude / Polite replies
-        if (matchesAny(norm, ["ধন্যবাদ", "থ্যাংকস", "থ্যাঙ্ক", "ওকে", "ঠিক আছে", "বুঝেছি", "ভালো", "thanks", "thank you", "tnx", "thnx", "ok", "okay", "thik ache", "bujhlam", "valoi"])) {
-          return {
-            id: mkId(),
-            isFromUser: false,
-            text: `আপনাকেও অসংখ্য ধন্যবাদ! 😊 ${storeName}-এর সাথে থাকার জন্য কৃতজ্ঞতা। আর কোনো সাহায্য লাগলে যেকোনো সময় জিজ্ঞাসা করুন।`,
-            followUps: ["জনপ্রিয় প্রোডাক্ট দেখুন", "কুপন ও কম্বো অফার"]
-          };
+        // 15. Product Catalog Match (strictly verified tokens only — never dumps random products for general conversation)
+        if (scoredProds.length > 0) {
+          return buildProductReply();
         }
 
-        if (matchesAny(norm, ["হাই", "হ্যালো", "সালাম", "আসসালামু", "নমস্কার", "কেমন আছেন", "hi", "hello", "hlw", "helo", "hey", "salam", "slm", "assalam", "kemon achen", "vai", "apu"])) {
+        // 16. Explicit Browse Products (ONLY when user specifically asks to browse collections/popular products)
+        if (matchesAny(norm, [
+          "জনপ্রিয় প্রোডাক্ট", "সব পণ্য", "সব প্রোডাক্ট", "কালেকশন দেখান", "প্রোডাক্ট দেখান", "পণ্য দেখান",
+          "নতুন কালেকশন", "নতুন পণ্য", "all products", "show products", "show collection", "new arrival", "hot sale"
+        ], normTokens)) {
           return {
             id: mkId(),
             isFromUser: false,
-            text: `ওয়ালাইকুম আসসালাম! ${storeName}-এ স্বাগতম 😊 আজকে আপনাকে কীভাবে সাহায্য করতে পারি?\nআপনি পণ্যের নাম লিখে দাম/সাইজ/স্টক জানতে পারেন, অথবা নিচের যেকোনো টপিক বেছে নিন:`,
-            followUps: ["কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "কুপন ও কম্বো অফার", "জনপ্রিয় প্রোডাক্ট দেখুন"]
-          };
-        }
-
-        // 14. Generic Browse Products (when user asks for "দাম", "প্রাইস", "পণ্য", "কালেকশন", "নতুন", etc. without specific keyword match)
-        if (matchesAny(norm, ["দাম", "প্রাইস", "স্টক", "পণ্য", "প্রোডাক্ট", "কালেকশন", "নতুন", "দেখান", "সব", "price", "stock", "product", "products", "collection", "new arrival", "hot sale", "item", "items"])) {
-          return {
-            id: mkId(),
-            isFromUser: false,
-            text: `🛍️ নির্দিষ্ট পণ্যের দাম, কালার, সাইজ ও স্টক জানতে পণ্যের নাম লিখুন (যেমন: "কাতান শাড়ি", "churi", "kids frock")।\nআমাদের কিছু জনপ্রিয় কালেকশন:`,
+            text: `${greetPrefix}🛍️ আমাদের কিছু জনপ্রিয় কালেকশন নিচে দেওয়া হলো (নির্দিষ্ট পণ্যের নাম লিখলে সরাসরি দাম ও সাইজ দেখাবে):`,
             matchedProducts: activeProds.slice(0, 4),
             followUps: ["কীভাবে অর্ডার করব?", "কুপন ও কম্বো অফার"]
           };
         }
 
-        // 15. Smart Helpful Fallback
+        // 17. Smart Polite Fallback (Starts with "আস্সালামু আলাইকুম! আপনাকে কীভাবে সহযোগিতা করতে পারি?" — NO random products)
         return {
           id: mkId(),
           isFromUser: false,
-          text: `আমি আপনার বার্তাটি ("${q}") বুঝতে চেষ্টা করেছি, কিন্তু সরাসরি মিল পাইনি।\n\nআপনি চাইলে বাংলা বা Banglish-এ এভাবে লিখতে পারেন:\n• পণ্যের নাম: যেমন "sharee er dam koto" বা "চুড়ি আছে?"\n• তথ্য: "ডেলিভারি চার্জ", "কীভাবে অর্ডার করব", "রিটার্ন পলিসি"\n• ট্র্যাকিং: অর্ডার ID (ORD-...) বা মোবাইল নম্বর\n\nঅথবা সরাসরি আমাদের অ্যাডমিনের সাথে কথা বলুন:`,
+          text: `আস্সালামু আলাইকুম! আপনাকে কীভাবে সহযোগিতা করতে পারি? 😊\n\n` +
+            `আপনি চাইলে সরাসরি নিচের মতো করে লিখতে পারেন:\n` +
+            `• নির্দিষ্ট পণ্যের নাম: যেমন "কাতান শাড়ি", "চুড়ি" বা "থ্রি পিস"\n` +
+            `• স্টোর তথ্য: "ডেলিভারি চার্জ", "কীভাবে অর্ডার করব", "কাস্টম অর্ডার", "রিটার্ন পলিসি"\n` +
+            `• অর্ডার খোঁজা: অর্ডার ID (ORD-...) বা মোবাইল নম্বর\n\n` +
+            `অথবা সরাসরি আমাদের অ্যাডমিনের সাথে কথা বলুন:`,
           showSupportActions: true,
           handoffQuery: q,
-          followUps: ["কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "জনপ্রিয় প্রোডাক্ট দেখুন"]
+          followUps: ["কীভাবে অর্ডার করব?", "ডেলিভারি চার্জ কত?", "কাস্টম অর্ডার দিতে চাই", "জনপ্রিয় প্রোডাক্ট দেখুন"]
         };
       };
 
@@ -6735,8 +6832,26 @@
                     {/* Live Messages Feed */}
                     <div className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-[#fafbfd]">
                       {supportChatError && (
-                        <div className="bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-bold rounded-xl px-3 py-2">
-                          ⚠️ {supportChatError}
+                        <div className="bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-bold rounded-xl px-3 py-2.5 space-y-2">
+                          <div>⚠️ {supportChatError}</div>
+                          <div className="flex flex-wrap gap-1.5">
+                            <a
+                              href={getWaHref(liveInputText.trim() || `আস্সালামু আলাইকুম, আমি ${storeName} থেকে সাহায্য চাই।`)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#25D366] text-white text-[10px] font-extrabold shadow-xs"
+                            >
+                              <span>💬</span>
+                              <span>WhatsApp-এ এই মেসেজটি পাঠান</span>
+                            </a>
+                            <a
+                              href={`tel:${storePhone}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#7a1c2b] text-white text-[10px] font-extrabold shadow-xs"
+                            >
+                              <span>📞</span>
+                              <span>কল করুন</span>
+                            </a>
+                          </div>
                         </div>
                       )}
                       {supportMessages.length === 0 ? (
@@ -9708,13 +9823,14 @@
 
       // Observe Customer Live Chat Thread & Messages
       useEffect(() => {
-        if (!firestoreDb || !fbAuthUser?.uid) {
+        const activeUid = fbAuthUser?.uid || firebaseAuth?.currentUser?.uid || "";
+        if (!firestoreDb || !activeUid) {
           setCustomerSupportThread(null);
           setCustomerSupportMessages([]);
           setCustomerSupportError("");
           return;
         }
-        const uid = fbAuthUser.uid;
+        const uid = activeUid;
         let unsubThread = null;
         let unsubMsgs = null;
         try {
@@ -9725,8 +9841,13 @@
               setCustomerSupportError("");
               setCustomerSupportThread(snap.exists ? { id: snap.id, ...snap.data() } : null);
             }, (err) => {
-              console.warn("Support chat thread listener note:", err?.code || err);
-              setCustomerSupportError("সাপোর্ট চ্যাট লোড করা যায়নি।");
+              const code = String(err?.code || "");
+              console.warn("Support chat thread listener note:", code || err);
+              setCustomerSupportError(
+                code === "permission-denied"
+                  ? "সাপোর্ট চ্যাট পারমিশন পাওয়া যায়নি। দয়া করে পুনরায় Google সাইন-ইন করুন অথবা নিচের WhatsApp বাটনে সরাসরি মেসেজ পাঠান।"
+                  : "সাপোর্ট চ্যাট লোড করা যায়নি।"
+              );
             });
 
           unsubMsgs = firestoreDb
@@ -9739,7 +9860,11 @@
               snap.forEach(d => list.push({ id: d.id, ...d.data() }));
               setCustomerSupportMessages(list);
             }, (err) => {
-              console.warn("Support chat messages listener note:", err?.code || err);
+              const code = String(err?.code || "");
+              console.warn("Support chat messages listener note:", code || err);
+              if (code === "permission-denied") {
+                setCustomerSupportError("মেসেজ হিস্ট্রি লোড করা যায়নি (Permission Denied)। সরাসরি WhatsApp-এ মেসেজ পাঠাতে পারেন।");
+              }
             });
         } catch (e) {
           console.warn("Support chat setup note:", e);
@@ -9896,24 +10021,47 @@
       };
 
       const handleCustomerSendSupportMessage = async (text, orderId = "") => {
-        if (!firestoreDb || !fbAuthUser?.uid) return false;
+        const activeUser = firebaseAuth?.currentUser || fbAuthUser;
+        if (!firestoreDb || !activeUser?.uid) {
+          setCustomerSupportError("মেসেজ পাঠাতে প্রথমে Google দিয়ে সংযুক্ত হোন।");
+          return false;
+        }
         const cleanText = String(text || "").trim().slice(0, 1000);
         if (!cleanText) return false;
         setIsSendingCustomerSupportMsg(true);
         setCustomerSupportError("");
-        try {
-          const uid = fbAuthUser.uid;
-          const safeName = String(currentUser?.name || fbAuthUser.displayName || "সাজগোজ গ্রাহক").trim().slice(0, 120) || "সাজগোজ গ্রাহক";
-          const safeEmail = String(fbAuthUser.email || currentUser?.email || "").trim().slice(0, 160);
-          const safePhoto = String(sanitizePhotoUrl(fbAuthUser.photoURL || currentUser?.photoUrl || "")).trim().slice(0, 1000);
+
+        const attemptSend = async () => {
+          const uid = activeUser.uid;
+          const safeName = String(currentUser?.name || activeUser.displayName || "সাজগোজ গ্রাহক").trim().slice(0, 120) || "সাজগোজ গ্রাহক";
+          const safeEmail = String(activeUser.email || currentUser?.email || "").trim().slice(0, 160);
+          const safePhoto = String(sanitizePhotoUrl(activeUser.photoURL || currentUser?.photoUrl || "")).trim().slice(0, 1000);
           const cleanOrderId = String(orderId || "").trim().slice(0, 128);
           const threadRef = firestoreDb.collection("support_chats").doc(uid);
           const msgRef = threadRef.collection("messages").doc();
-          const snap = await threadRef.get();
-          const batch = firestoreDb.batch();
           const serverTs = firebase.firestore.FieldValue.serverTimestamp();
 
-          if (!snap.exists) {
+          let snap = null;
+          try {
+            snap = await threadRef.get({ source: "server" });
+          } catch (getErr) {
+            try {
+              snap = await threadRef.get();
+            } catch (cacheErr) {
+              snap = null;
+            }
+          }
+
+          const existingData = snap?.exists ? (snap.data() || {}) : null;
+          const canUpdateExisting = Boolean(
+            snap?.exists &&
+            existingData?.userId === uid &&
+            existingData?.createdAt &&
+            typeof existingData?.unreadByCustomer === "number"
+          );
+
+          const batch = firestoreDb.batch();
+          if (!snap || !snap.exists) {
             const payload = {
               userId: uid,
               customerName: safeName,
@@ -9929,7 +10077,12 @@
             };
             if (cleanOrderId) payload.orderId = cleanOrderId;
             batch.set(threadRef, payload);
-          } else {
+          } else if (canUpdateExisting) {
+            const currentUnreadAdmin = Number(existingData.unreadByAdmin);
+            const nextUnreadAdmin = Math.min(
+              10000,
+              Math.max(1, (Number.isFinite(currentUnreadAdmin) && currentUnreadAdmin >= 0 ? Math.round(currentUnreadAdmin) : 0) + 1)
+            );
             const updatePayload = {
               customerName: safeName,
               customerEmail: safeEmail,
@@ -9937,11 +10090,24 @@
               lastMessage: cleanText,
               lastSenderRole: "customer",
               status: "open",
-              unreadByAdmin: firebase.firestore.FieldValue.increment(1),
+              unreadByAdmin: nextUnreadAdmin,
               updatedAt: serverTs
             };
             if (cleanOrderId) updatePayload.orderId = cleanOrderId;
             batch.update(threadRef, updatePayload);
+          } else {
+            const fallbackUpdate = {
+              customerName: safeName,
+              customerEmail: safeEmail,
+              customerPhotoUrl: safePhoto,
+              lastMessage: cleanText,
+              lastSenderRole: "customer",
+              status: "open",
+              unreadByAdmin: 1,
+              updatedAt: serverTs
+            };
+            if (cleanOrderId) fallbackUpdate.orderId = cleanOrderId;
+            batch.update(threadRef, fallbackUpdate);
           }
 
           const msgPayload = {
@@ -9955,10 +10121,35 @@
           batch.set(msgRef, msgPayload);
 
           await batch.commit();
-          return true;
+        };
+
+        try {
+          try {
+            await attemptSend();
+            return true;
+          } catch (firstErr) {
+            const code = String(firstErr?.code || "");
+            if (code === "permission-denied" || code === "unauthenticated") {
+              try {
+                if (typeof activeUser.getIdToken === "function") {
+                  await activeUser.getIdToken(true);
+                }
+                await attemptSend();
+                return true;
+              } catch (retryErr) {
+                throw retryErr;
+              }
+            }
+            throw firstErr;
+          }
         } catch (err) {
-          console.warn("Customer send support msg error:", err);
-          setCustomerSupportError("মেসেজ পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।");
+          const code = String(err?.code || "");
+          console.warn("Customer send support msg error:", code, err);
+          if (code === "permission-denied" || code === "unauthenticated") {
+            setCustomerSupportError("মেসেজ পাঠানো যায়নি (Permission Denied)। আপনার Google সেশন রিফ্রেশ করুন অথবা নিচের WhatsApp বাটনে সরাসরি মেসেজ পাঠান।");
+          } else {
+            setCustomerSupportError(`মেসেজ পাঠানো যায়নি${code ? ` (${code})` : ""}। অনুগ্রহ করে আবার চেষ্টা করুন বা WhatsApp ব্যবহার করুন।`);
+          }
           return false;
         } finally {
           setIsSendingCustomerSupportMsg(false);
@@ -9976,31 +10167,57 @@
       };
 
       const handleAdminSendSupportReply = async (chatId, text) => {
-        if (!firestoreDb || !isAdminFbVerified || !chatId) return false;
+        const activeAdmin = firebaseAuth?.currentUser || fbAuthUser;
+        if (!firestoreDb || !isAdminFbVerified || !activeAdmin?.uid || !chatId) return false;
         const cleanText = String(text || "").trim().slice(0, 1000);
         if (!cleanText) return false;
         setIsSendingAdminSupportReply(true);
-        try {
+
+        const attemptReply = async () => {
           const serverTs = firebase.firestore.FieldValue.serverTimestamp();
           const threadRef = firestoreDb.collection("support_chats").doc(chatId);
           const msgRef = threadRef.collection("messages").doc();
+          let existingUnread = 0;
+          try {
+            const snap = await threadRef.get({ source: "server" });
+            if (snap.exists) {
+              const cur = Number(snap.data()?.unreadByCustomer);
+              existingUnread = Number.isFinite(cur) && cur >= 0 ? Math.round(cur) : 0;
+            }
+          } catch (e) {}
+          const nextUnreadCustomer = Math.min(10000, Math.max(1, existingUnread + 1));
+
           const batch = firestoreDb.batch();
           batch.update(threadRef, {
             lastMessage: cleanText,
             lastSenderRole: "admin",
             status: "open",
             unreadByAdmin: 0,
-            unreadByCustomer: firebase.firestore.FieldValue.increment(1),
+            unreadByCustomer: nextUnreadCustomer,
             updatedAt: serverTs
           });
           batch.set(msgRef, {
-            senderId: fbAuthUser.uid,
-            senderName: String(fbAuthUser.displayName || "SAJGOJ সাপোর্ট টিম").trim().slice(0, 120),
+            senderId: activeAdmin.uid,
+            senderName: String(activeAdmin.displayName || "SAJGOJ সাপোর্ট টিম").trim().slice(0, 120),
             senderRole: "admin",
             text: cleanText,
             createdAt: serverTs
           });
           await batch.commit();
+        };
+
+        try {
+          try {
+            await attemptReply();
+          } catch (firstErr) {
+            const code = String(firstErr?.code || "");
+            if ((code === "permission-denied" || code === "unauthenticated") && typeof activeAdmin.getIdToken === "function") {
+              await activeAdmin.getIdToken(true);
+              await attemptReply();
+            } else {
+              throw firstErr;
+            }
+          }
           playScannerBeep();
           notify("✅ কাস্টমারের কাছে রিপ্লাই পাঠানো হয়েছে!");
           return true;
