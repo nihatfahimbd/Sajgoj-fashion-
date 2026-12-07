@@ -1029,7 +1029,80 @@
     }
     .v2-sidebar-scroll::-webkit-scrollbar { width: 4px; }
     .v2-sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
-    .v2-sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 99px; }
+    .v2-sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(141,13,29,0.22); border-radius: 99px; }
+
+    /* ========================================================= */
+    /* ADMIN LUXURY THUMBNAIL STUDIO & FEATURE HERO SYSTEM       */
+    /* ========================================================= */
+    .admin-premium-workspace,
+    .admin-premium-workspace.liquid-glass-canvas {
+      background-color: #faf6f3 !important;
+      background-image:
+        radial-gradient(at 8% 4%, rgba(141, 13, 29, 0.08) 0px, transparent 42%),
+        radial-gradient(at 92% 6%, rgba(212, 165, 116, 0.14) 0px, transparent 40%),
+        radial-gradient(at 50% 96%, rgba(15, 41, 74, 0.05) 0px, transparent 48%),
+        radial-gradient(rgba(141, 13, 29, 0.055) 1px, transparent 1px) !important;
+      background-size: 100% 100%, 100% 100%, 100% 100%, 22px 22px !important;
+      color: #1a1d23 !important;
+    }
+    .admin-premium-canvas {
+      background: transparent !important;
+    }
+    .admin-drawer-luxury {
+      background: linear-gradient(180deg, #fffdfb 0%, #faf4f0 55%, #f7efe9 100%) !important;
+    }
+    .admin-brand-hero-bg {
+      background: linear-gradient(135deg, #9d0f23 0%, #730917 55%, #3d040d 100%) !important;
+      border-bottom: 1px solid rgba(212, 165, 116, 0.45) !important;
+      position: relative;
+      overflow: hidden;
+    }
+    .admin-nav-card-idle {
+      background: rgba(255, 255, 255, 0.9) !important;
+      border: 1px solid #ece3de !important;
+      color: #1a1d23 !important;
+      box-shadow: 0 2px 8px -3px rgba(15, 23, 42, 0.05) !important;
+    }
+    .admin-nav-card-idle:hover {
+      background: #fff7f7 !important;
+      border-color: rgba(141, 13, 29, 0.35) !important;
+      transform: translateX(2px);
+    }
+    .admin-nav-card-active {
+      background: linear-gradient(135deg, #970e21 0%, #6d0816 100%) !important;
+      border: 1px solid rgba(212, 165, 116, 0.65) !important;
+      color: #ffffff !important;
+      box-shadow: 0 8px 20px -6px rgba(141, 13, 29, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    }
+    .admin-nav-card-active *,
+    .admin-feature-hero *,
+    .admin-thumb-artwork * {
+      /* Preserve white/custom colors inside custom gradient surfaces */
+    }
+    .admin-studio-thumb-card {
+      background: #ffffff;
+      border: 1px solid #eadfd9;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+      box-shadow: 0 4px 16px -6px rgba(24, 16, 18, 0.08);
+    }
+    .admin-studio-thumb-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(141, 13, 29, 0.42);
+      box-shadow: 0 16px 32px -12px rgba(141, 13, 29, 0.24), 0 6px 14px -4px rgba(15, 23, 42, 0.08);
+    }
+    .admin-feature-hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 1.5rem;
+      border: 1px solid rgba(212, 165, 116, 0.42);
+      box-shadow: 0 14px 34px -12px rgba(20, 10, 14, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    .admin-thumb-artwork {
+      position: relative;
+      overflow: hidden;
+    }
   </style>
 
   <!-- Instant Head Script: Pre-applies saved brand color and favicon immediately to eliminate any flash of demo styling on page reload -->
@@ -3844,10 +3917,12 @@
       appId: "1:1024304503716:web:141c1c5bdd0234be9eff31"
     };
     const FIRESTORE_DATABASE_ID = "ai-studio-android-sajgojfa-3e596357-5132-4fa3-9784-b12eabde40bf";
+    const SUPPORT_FIRESTORE_DATABASE_ID = "ai-studio-android-sajgojfa-7f1c7e86-a296-4f48-8d62-e0e005c19367";
 
     let firebaseApp = null;
     let firebaseAuth = null;
     let firestoreDb = null;
+    let supportFallbackDb = null;
     try {
       if (typeof firebase !== "undefined") {
         firebaseApp = !firebase.apps.length ? firebase.initializeApp(firebaseConfig) : firebase.app();
@@ -3885,6 +3960,25 @@
             }
           } catch(e2) {
             firestoreDb = firebase.firestore();
+          }
+        }
+
+        // 3. Provisioned Support Chat Firestore Database (used automatically if primary DB denies support_chats)
+        try {
+          if (SUPPORT_FIRESTORE_DATABASE_ID && SUPPORT_FIRESTORE_DATABASE_ID !== FIRESTORE_DATABASE_ID) {
+            supportFallbackDb = firebaseApp.firestore(SUPPORT_FIRESTORE_DATABASE_ID);
+          }
+        } catch (eSup1) {
+          try {
+            if (firebaseApp._delegate && firebaseApp._delegate.container) {
+              const supDelegate = firebaseApp._delegate.container.getProvider("firestore").getImmediate({
+                identifier: SUPPORT_FIRESTORE_DATABASE_ID
+              });
+              const CompatFirestore = firebase.firestore;
+              supportFallbackDb = new CompatFirestore(firebaseApp, supDelegate);
+            }
+          } catch (eSup2) {
+            console.warn("Support fallback Firestore init note:", eSup2);
           }
         }
 
@@ -7475,6 +7569,8 @@
       const [adminV2HoverPoint, setAdminV2HoverPoint] = useState(null);
       const [adminV2MobileSidebar, setAdminV2MobileSidebar] = useState(false);
       const [adminV2NotifOpen, setAdminV2NotifOpen] = useState(false);
+      const [adminStudioCategoryFilter, setAdminStudioCategoryFilter] = useState("all");
+      const [adminDrawerViewMode, setAdminDrawerViewMode] = useState("thumbs");
       const [adminV2FinancePeriod, setAdminV2FinancePeriod] = useState("30d"); // "7d" | "30d" | "all"
       const [adminV2CustomerSearch, setAdminV2CustomerSearch] = useState("");
       const [managedUsers, setManagedUsers] = useState(() => getStored("users_registry", []));
@@ -9804,7 +9900,10 @@
       const [isAdminDrawerOpen, setIsAdminDrawerOpen] = useState(false);
       const [toast, setToast] = useState(null);
 
-      // Real-Time Support Live Chat States & Listeners (Firestore support_chats)
+      // Real-Time Support Live Chat States & Listeners (Firestore support_chats with automatic failover)
+      const [useFallbackSupportDb, setUseFallbackSupportDb] = useState(false);
+      const getActiveSupportDb = () => (useFallbackSupportDb && supportFallbackDb) ? supportFallbackDb : (firestoreDb || supportFallbackDb);
+
       const [faqChatMode, setFaqChatMode] = useState("faq"); // "faq" | "live"
       const [isChatGoogleSigningIn, setIsChatGoogleSigningIn] = useState(false);
       const [customerSupportThread, setCustomerSupportThread] = useState(null);
@@ -9824,7 +9923,8 @@
       // Observe Customer Live Chat Thread & Messages
       useEffect(() => {
         const activeUid = fbAuthUser?.uid || firebaseAuth?.currentUser?.uid || "";
-        if (!firestoreDb || !activeUid) {
+        const supportDb = getActiveSupportDb();
+        if (!supportDb || !activeUid) {
           setCustomerSupportThread(null);
           setCustomerSupportMessages([]);
           setCustomerSupportError("");
@@ -9834,7 +9934,7 @@
         let unsubThread = null;
         let unsubMsgs = null;
         try {
-          unsubThread = firestoreDb
+          unsubThread = supportDb
             .collection("support_chats")
             .doc(uid)
             .onSnapshot((snap) => {
@@ -9843,6 +9943,11 @@
             }, (err) => {
               const code = String(err?.code || "");
               console.warn("Support chat thread listener note:", code || err);
+              if ((code === "permission-denied" || code === "unauthenticated") && !useFallbackSupportDb && supportFallbackDb) {
+                setCustomerSupportError("");
+                setUseFallbackSupportDb(true);
+                return;
+              }
               setCustomerSupportError(
                 code === "permission-denied"
                   ? "সাপোর্ট চ্যাট পারমিশন পাওয়া যায়নি। দয়া করে পুনরায় Google সাইন-ইন করুন অথবা নিচের WhatsApp বাটনে সরাসরি মেসেজ পাঠান।"
@@ -9850,7 +9955,7 @@
               );
             });
 
-          unsubMsgs = firestoreDb
+          unsubMsgs = supportDb
             .collection("support_chats")
             .doc(uid)
             .collection("messages")
@@ -9862,6 +9967,11 @@
             }, (err) => {
               const code = String(err?.code || "");
               console.warn("Support chat messages listener note:", code || err);
+              if ((code === "permission-denied" || code === "unauthenticated") && !useFallbackSupportDb && supportFallbackDb) {
+                setCustomerSupportError("");
+                setUseFallbackSupportDb(true);
+                return;
+              }
               if (code === "permission-denied") {
                 setCustomerSupportError("মেসেজ হিস্ট্রি লোড করা যায়নি (Permission Denied)। সরাসরি WhatsApp-এ মেসেজ পাঠাতে পারেন।");
               }
@@ -9873,17 +9983,18 @@
           if (unsubThread) try { unsubThread(); } catch (e) {}
           if (unsubMsgs) try { unsubMsgs(); } catch (e) {}
         };
-      }, [fbAuthUser?.uid]);
+      }, [fbAuthUser?.uid, useFallbackSupportDb]);
 
       // Observe Admin Live Support Threads List
       useEffect(() => {
-        if (!firestoreDb || !isAdminLoggedIn || !isAdminFbVerified) {
+        const supportDb = getActiveSupportDb();
+        if (!supportDb || !isAdminLoggedIn || !isAdminFbVerified) {
           setAdminSupportThreads([]);
           return;
         }
         let unsub = null;
         try {
-          unsub = firestoreDb
+          unsub = supportDb
             .collection("support_chats")
             .orderBy("updatedAt", "desc")
             .onSnapshot((snap) => {
@@ -9892,7 +10003,13 @@
               snap.forEach(d => list.push({ id: d.id, ...d.data() }));
               setAdminSupportThreads(list);
             }, (err) => {
-              console.warn("Admin support inbox note:", err?.code || err);
+              const code = String(err?.code || "");
+              console.warn("Admin support inbox note:", code || err);
+              if ((code === "permission-denied" || code === "unauthenticated") && !useFallbackSupportDb && supportFallbackDb) {
+                setAdminSupportError("");
+                setUseFallbackSupportDb(true);
+                return;
+              }
               setAdminSupportError("সাপোর্ট ইনবক্স লোড করা যায়নি। ভেরিফায়েড অ্যাডমিন Google অ্যাকাউন্ট দিয়ে সাইন-ইন করুন।");
             });
         } catch (e) {
@@ -9901,17 +10018,18 @@
         return () => {
           if (unsub) try { unsub(); } catch (e) {}
         };
-      }, [isAdminLoggedIn, isAdminFbVerified]);
+      }, [isAdminLoggedIn, isAdminFbVerified, useFallbackSupportDb]);
 
       // Observe Selected Admin Chat Messages & Mark Read
       useEffect(() => {
-        if (!firestoreDb || !isAdminLoggedIn || !isAdminFbVerified || !adminSelectedSupportChatId) {
+        const supportDb = getActiveSupportDb();
+        if (!supportDb || !isAdminLoggedIn || !isAdminFbVerified || !adminSelectedSupportChatId) {
           setAdminSupportMessages([]);
           return;
         }
         let unsub = null;
         try {
-          unsub = firestoreDb
+          unsub = supportDb
             .collection("support_chats")
             .doc(adminSelectedSupportChatId)
             .collection("messages")
@@ -9921,13 +10039,17 @@
               snap.forEach(d => list.push({ id: d.id, ...d.data() }));
               setAdminSupportMessages(list);
             }, (err) => {
-              console.warn("Admin chat messages note:", err?.code || err);
+              const code = String(err?.code || "");
+              console.warn("Admin chat messages note:", code || err);
+              if ((code === "permission-denied" || code === "unauthenticated") && !useFallbackSupportDb && supportFallbackDb) {
+                setUseFallbackSupportDb(true);
+              }
             });
         } catch (e) {}
         return () => {
           if (unsub) try { unsub(); } catch (e) {}
         };
-      }, [isAdminLoggedIn, isAdminFbVerified, adminSelectedSupportChatId]);
+      }, [isAdminLoggedIn, isAdminFbVerified, adminSelectedSupportChatId, useFallbackSupportDb]);
 
       const finalizeChatGoogleUser = async (u) => {
         if (!u) return;
@@ -10011,18 +10133,32 @@
       };
 
       const handleCustomerMarkSupportRead = async () => {
-        if (!firestoreDb || !fbAuthUser?.uid) return;
+        const supportDb = getActiveSupportDb();
+        const activeUid = fbAuthUser?.uid || firebaseAuth?.currentUser?.uid || "";
+        if (!supportDb || !activeUid) return;
         try {
-          await firestoreDb.collection("support_chats").doc(fbAuthUser.uid).update({
+          await supportDb.collection("support_chats").doc(activeUid).update({
             unreadByCustomer: 0,
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           });
-        } catch (e) {}
+        } catch (e) {
+          const code = String(e?.code || "");
+          if ((code === "permission-denied" || code === "unauthenticated") && supportFallbackDb && supportDb !== supportFallbackDb) {
+            setUseFallbackSupportDb(true);
+            try {
+              await supportFallbackDb.collection("support_chats").doc(activeUid).update({
+                unreadByCustomer: 0,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              });
+            } catch (e2) {}
+          }
+        }
       };
 
       const handleCustomerSendSupportMessage = async (text, orderId = "") => {
         const activeUser = firebaseAuth?.currentUser || fbAuthUser;
-        if (!firestoreDb || !activeUser?.uid) {
+        const primarySupportDb = getActiveSupportDb();
+        if (!primarySupportDb || !activeUser?.uid) {
           setCustomerSupportError("মেসেজ পাঠাতে প্রথমে Google দিয়ে সংযুক্ত হোন।");
           return false;
         }
@@ -10031,25 +10167,36 @@
         setIsSendingCustomerSupportMsg(true);
         setCustomerSupportError("");
 
-        const attemptSend = async () => {
+        const attemptSendOnDb = async (targetDb) => {
           const uid = activeUser.uid;
           const safeName = String(currentUser?.name || activeUser.displayName || "সাজগোজ গ্রাহক").trim().slice(0, 120) || "সাজগোজ গ্রাহক";
           const safeEmail = String(activeUser.email || currentUser?.email || "").trim().slice(0, 160);
           const safePhoto = String(sanitizePhotoUrl(activeUser.photoURL || currentUser?.photoUrl || "")).trim().slice(0, 1000);
           const cleanOrderId = String(orderId || "").trim().slice(0, 128);
-          const threadRef = firestoreDb.collection("support_chats").doc(uid);
+          const threadRef = targetDb.collection("support_chats").doc(uid);
           const msgRef = threadRef.collection("messages").doc();
           const serverTs = firebase.firestore.FieldValue.serverTimestamp();
 
           let snap = null;
+          let readDenied = false;
           try {
             snap = await threadRef.get({ source: "server" });
           } catch (getErr) {
-            try {
-              snap = await threadRef.get();
-            } catch (cacheErr) {
-              snap = null;
+            const getCode = String(getErr?.code || "");
+            if (getCode === "permission-denied" || getCode === "unauthenticated") {
+              readDenied = true;
+            } else {
+              try {
+                snap = await threadRef.get();
+              } catch (cacheErr) {
+                snap = null;
+              }
             }
+          }
+          if (readDenied) {
+            const permErr = new Error("permission-denied");
+            permErr.code = "permission-denied";
+            throw permErr;
           }
 
           const existingData = snap?.exists ? (snap.data() || {}) : null;
@@ -10060,7 +10207,7 @@
             typeof existingData?.unreadByCustomer === "number"
           );
 
-          const batch = firestoreDb.batch();
+          const batch = targetDb.batch();
           if (!snap || !snap.exists) {
             const payload = {
               userId: uid,
@@ -10125,20 +10272,21 @@
 
         try {
           try {
-            await attemptSend();
+            await attemptSendOnDb(primarySupportDb);
             return true;
           } catch (firstErr) {
             const code = String(firstErr?.code || "");
             if (code === "permission-denied" || code === "unauthenticated") {
-              try {
-                if (typeof activeUser.getIdToken === "function") {
-                  await activeUser.getIdToken(true);
-                }
-                await attemptSend();
-                return true;
-              } catch (retryErr) {
-                throw retryErr;
+              if (typeof activeUser.getIdToken === "function") {
+                try { await activeUser.getIdToken(true); } catch (eTok) {}
               }
+              if (supportFallbackDb && primarySupportDb !== supportFallbackDb) {
+                setUseFallbackSupportDb(true);
+                await attemptSendOnDb(supportFallbackDb);
+                return true;
+              }
+              await attemptSendOnDb(primarySupportDb);
+              return true;
             }
             throw firstErr;
           }
@@ -10157,25 +10305,38 @@
       };
 
       const handleAdminMarkSupportRead = async (chatId) => {
-        if (!firestoreDb || !isAdminFbVerified || !chatId) return;
+        const supportDb = getActiveSupportDb();
+        if (!supportDb || !isAdminFbVerified || !chatId) return;
         try {
-          await firestoreDb.collection("support_chats").doc(chatId).update({
+          await supportDb.collection("support_chats").doc(chatId).update({
             unreadByAdmin: 0,
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           });
-        } catch (e) {}
+        } catch (e) {
+          const code = String(e?.code || "");
+          if ((code === "permission-denied" || code === "unauthenticated") && supportFallbackDb && supportDb !== supportFallbackDb) {
+            setUseFallbackSupportDb(true);
+            try {
+              await supportFallbackDb.collection("support_chats").doc(chatId).update({
+                unreadByAdmin: 0,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              });
+            } catch (e2) {}
+          }
+        }
       };
 
       const handleAdminSendSupportReply = async (chatId, text) => {
         const activeAdmin = firebaseAuth?.currentUser || fbAuthUser;
-        if (!firestoreDb || !isAdminFbVerified || !activeAdmin?.uid || !chatId) return false;
+        const primarySupportDb = getActiveSupportDb();
+        if (!primarySupportDb || !isAdminFbVerified || !activeAdmin?.uid || !chatId) return false;
         const cleanText = String(text || "").trim().slice(0, 1000);
         if (!cleanText) return false;
         setIsSendingAdminSupportReply(true);
 
-        const attemptReply = async () => {
+        const attemptReplyOnDb = async (targetDb) => {
           const serverTs = firebase.firestore.FieldValue.serverTimestamp();
-          const threadRef = firestoreDb.collection("support_chats").doc(chatId);
+          const threadRef = targetDb.collection("support_chats").doc(chatId);
           const msgRef = threadRef.collection("messages").doc();
           let existingUnread = 0;
           try {
@@ -10187,7 +10348,7 @@
           } catch (e) {}
           const nextUnreadCustomer = Math.min(10000, Math.max(1, existingUnread + 1));
 
-          const batch = firestoreDb.batch();
+          const batch = targetDb.batch();
           batch.update(threadRef, {
             lastMessage: cleanText,
             lastSenderRole: "admin",
@@ -10208,12 +10369,19 @@
 
         try {
           try {
-            await attemptReply();
+            await attemptReplyOnDb(primarySupportDb);
           } catch (firstErr) {
             const code = String(firstErr?.code || "");
-            if ((code === "permission-denied" || code === "unauthenticated") && typeof activeAdmin.getIdToken === "function") {
-              await activeAdmin.getIdToken(true);
-              await attemptReply();
+            if (code === "permission-denied" || code === "unauthenticated") {
+              if (typeof activeAdmin.getIdToken === "function") {
+                try { await activeAdmin.getIdToken(true); } catch (eTok) {}
+              }
+              if (supportFallbackDb && primarySupportDb !== supportFallbackDb) {
+                setUseFallbackSupportDb(true);
+                await attemptReplyOnDb(supportFallbackDb);
+              } else {
+                await attemptReplyOnDb(primarySupportDb);
+              }
             } else {
               throw firstErr;
             }
@@ -10231,16 +10399,27 @@
       };
 
       const handleAdminToggleSupportStatus = async (chatId, nextStatus) => {
-        if (!firestoreDb || !isAdminFbVerified || !chatId) return;
+        const supportDb = getActiveSupportDb();
+        if (!supportDb || !isAdminFbVerified || !chatId) return;
         const safeStatus = nextStatus === "resolved" ? "resolved" : "open";
+        const payload = {
+          status: safeStatus,
+          unreadByAdmin: 0,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
         try {
-          await firestoreDb.collection("support_chats").doc(chatId).update({
-            status: safeStatus,
-            unreadByAdmin: 0,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
+          await supportDb.collection("support_chats").doc(chatId).update(payload);
           notify(safeStatus === "resolved" ? "✓ চ্যাটটি সমাধানকৃত হিসেবে মার্ক হয়েছে!" : "🔄 চ্যাটটি পুনরায় চালু হয়েছে!");
         } catch (err) {
+          const code = String(err?.code || "");
+          if ((code === "permission-denied" || code === "unauthenticated") && supportFallbackDb && supportDb !== supportFallbackDb) {
+            try {
+              setUseFallbackSupportDb(true);
+              await supportFallbackDb.collection("support_chats").doc(chatId).update(payload);
+              notify(safeStatus === "resolved" ? "✓ চ্যাটটি সমাধানকৃত হিসেবে মার্ক হয়েছে!" : "🔄 চ্যাটটি পুনরায় চালু হয়েছে!");
+              return;
+            } catch (e2) {}
+          }
           notify("⚠️ স্ট্যাটাস আপডেট করা যায়নি।");
         }
       };
@@ -12644,6 +12823,676 @@
       };
 
       // =========================================================================
+      // ADMIN LUXURY THUMBNAIL ARTWORK, PATTERN OVERLAY & FEATURE CATALOG
+      // =========================================================================
+      const renderAdminPatternOverlay = (patternType = "silk", uid = "main") => {
+        const safeUid = String(uid || "main").replace(/[^a-zA-Z0-9_-]/g, "_");
+        if (patternType === "lattice") {
+          const patId = `admPatLattice_${safeUid}`;
+          return (
+            <svg className="absolute inset-0 w-full h-full opacity-20 pointer-events-none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+              <defs>
+                <pattern id={patId} width="28" height="28" patternUnits="userSpaceOnUse">
+                  <path d="M14 0 L28 14 L14 28 L0 14 Z" fill="none" stroke="#FFFFFF" strokeWidth="0.8" strokeOpacity="0.55" />
+                  <circle cx="14" cy="14" r="1.4" fill="#FDE68A" fillOpacity="0.65" />
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill={`url(#${patId})`} />
+            </svg>
+          );
+        }
+        if (patternType === "rings") {
+          return (
+            <svg className="absolute inset-0 w-full h-full opacity-20 pointer-events-none" viewBox="0 0 320 140" preserveAspectRatio="xMaxYMid slice">
+              <circle cx="275" cy="24" r="78" fill="none" stroke="#FDE68A" strokeWidth="1" strokeDasharray="4 4" />
+              <circle cx="275" cy="24" r="52" fill="none" stroke="#FFFFFF" strokeWidth="1.1" />
+              <circle cx="275" cy="24" r="28" fill="rgba(255,255,255,0.08)" />
+              <circle cx="35" cy="120" r="46" fill="none" stroke="#FFFFFF" strokeWidth="0.8" />
+            </svg>
+          );
+        }
+        if (patternType === "waves") {
+          return (
+            <svg className="absolute inset-0 w-full h-full opacity-20 pointer-events-none" viewBox="0 0 320 120" preserveAspectRatio="none">
+              <path d="M0 95 Q 80 55 160 88 T 320 72 L 320 120 L 0 120 Z" fill="rgba(255,255,255,0.16)" />
+              <path d="M0 72 Q 90 35 180 65 T 320 48" fill="none" stroke="#FDE68A" strokeWidth="1.2" strokeOpacity="0.7" />
+              <path d="M0 44 Q 110 15 210 42 T 320 26" fill="none" stroke="#FFFFFF" strokeWidth="0.9" strokeOpacity="0.5" />
+            </svg>
+          );
+        }
+        const silkPatId = `admPatSilk_${safeUid}`;
+        return (
+          <svg className="absolute inset-0 w-full h-full opacity-20 pointer-events-none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+            <defs>
+              <pattern id={silkPatId} width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+                <line x1="0" y1="0" x2="0" y2="24" stroke="#FFFFFF" strokeWidth="1" strokeOpacity="0.55" />
+                <line x1="12" y1="0" x2="12" y2="24" stroke="#FDE68A" strokeWidth="0.6" strokeOpacity="0.5" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill={`url(#${silkPatId})`} />
+          </svg>
+        );
+      };
+
+      const renderAdminFeatureSvg = (iconKey, className = "w-6 h-6") => {
+        const cls = className;
+        switch (iconKey) {
+          case "dashboard":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>;
+          case "finance":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 9l-5 5-3-3-4 4"/><circle cx="18" cy="9" r="1.5"/></svg>;
+          case "products":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>;
+          case "stock":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>;
+          case "sales":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>;
+          case "categories":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>;
+          case "orders":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>;
+          case "pos":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="7" y1="20" x2="17" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/><path d="M7 9h4M7 12h2M14 9h3v3h-3z"/></svg>;
+          case "users":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 16a4 4 0 0 1 7 0"/></svg>;
+          case "chat":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="15.5" cy="10" r="1"/></svg>;
+          case "qa":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>;
+          case "crm":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
+          case "loyalty":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M2 20h20L19 8l-5 5-2-7-2 7-5-5-3 12z"/></svg>;
+          case "reviews":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>;
+          case "b2g1":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5" rx="1"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>;
+          case "combos":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>;
+          case "coupons":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v2z"/><line x1="9" y1="5" x2="9" y2="19"/></svg>;
+          case "reels":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor"/></svg>;
+          case "spin":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>;
+          case "sms":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="11" x2="13" y2="11"/><circle cx="12" cy="18" r="1" fill="currentColor"/></svg>;
+          case "theme":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.5" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1.5" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1.5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6z"/></svg>;
+          case "homepage":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
+          case "pageconfig":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>;
+          case "banners":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>;
+          case "header":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>;
+          case "footer":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="7" y1="18" x2="11" y2="18"/><line x1="14" y1="18" x2="17" y2="18"/></svg>;
+          case "shipping":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>;
+          case "payment":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/><line x1="5" y1="15" x2="10" y2="15"/></svg>;
+          case "courier":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>;
+          case "seo":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><path d="M11 7v8M7 11h8"/></svg>;
+          case "pixel":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>;
+          case "backup":
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>;
+          default:
+            return <svg className={cls} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>;
+        }
+      };
+
+      const getAdminFeatureCatalog = () => {
+        const pendingOrdersCnt = (orders || []).filter(o => o.status === "Pending").length;
+        const unreadChatCnt = (adminSupportThreads || []).reduce((acc, t) => acc + (Number(t.unreadByAdmin) || 0), 0);
+        const unansweredQaCnt = (productQuestions || []).filter(q => !q.answer || !String(q.answer).trim()).length;
+        const enabledBlocksCnt = (homeSections || []).filter(s => s.enabled !== false).length;
+
+        return [
+          {
+            key: "Finance",
+            tab: "Finance",
+            groupKey: "overview",
+            groupLabel: "ওভারভিউ ও রিপোর্ট",
+            titleBn: "ফিন্যান্স ও লাভ-ক্ষতি",
+            subtitleBn: "মোট আয়, POS vs Web ও ক্যাশ",
+            descriptionBn: "সকল চ্যানেলের দৈনিক বিক্রি, লাভ-ক্ষতির হিসাব এবং ক্যাশ ভ্যালুয়েশন এক জায়গায় বিশ্লেষণ করুন।",
+            badgeText: "ANALYTICS",
+            liveStat: `${(orders || []).length} অর্ডার`,
+            heroBg: "linear-gradient(135deg, #0f294a 0%, #1b3b6f 52%, #09152b 100%)",
+            patternType: "waves",
+            iconKey: "finance",
+            onOpen: () => setActiveTab("Finance")
+          },
+          {
+            key: "Products",
+            tab: "Products",
+            subTab: "list",
+            groupKey: "commerce",
+            groupLabel: "বিক্রয় ও ইনভেন্টরি",
+            titleBn: "সকল প্রোডাক্ট ক্যাটালগ",
+            subtitleBn: "পণ্য যোগ, দাম ও ছবি এডিট",
+            descriptionBn: "নতুন শাড়ি, থ্রি-পিস, জুয়েলারি বা কসমেটিক্স আপলোড, প্রাইস ও ভ্যারিয়েন্ট পরিচালনা করুন।",
+            badgeText: "CATALOG",
+            liveStat: `${(products || []).length}টি পণ্য`,
+            heroBg: "linear-gradient(135deg, #8d0d1d 0%, #640814 55%, #37030b 100%)",
+            patternType: "silk",
+            iconKey: "products",
+            onOpen: () => { setActiveTab("Products"); setAdminProductSubTab("list"); }
+          },
+          {
+            key: "Products_stock",
+            tab: "Products",
+            subTab: "stock",
+            groupKey: "commerce",
+            groupLabel: "বিক্রয় ও ইনভেন্টরি",
+            titleBn: "স্টক ও ভ্যালুয়েশন",
+            subtitleBn: "কম স্টক অ্যালার্ট ও বারকোড",
+            descriptionBn: "ইনভেন্টরি স্টক লেভেল, লো-স্টক সতর্কতা এবং প্রতিটি SKU-এর মোট মূল্য যাচাই করুন।",
+            badgeText: "INVENTORY",
+            liveStat: `${(products || []).reduce((a, p) => a + (Number(p.stock) || 0), 0)} পিস`,
+            heroBg: "linear-gradient(135deg, #7c2d12 0%, #9a3412 52%, #431407 100%)",
+            patternType: "lattice",
+            iconKey: "stock",
+            onOpen: () => { setActiveTab("Products"); setAdminProductSubTab("stock"); }
+          },
+          {
+            key: "Products_sales",
+            tab: "Products",
+            subTab: "sales",
+            groupKey: "commerce",
+            groupLabel: "বিক্রয় ও ইনভেন্টরি",
+            titleBn: "সেলস ও রিটার্ন রিপোর্ট",
+            subtitleBn: "পণ্যভিত্তিক বিক্রি ও এক্সচেঞ্জ",
+            descriptionBn: "কোন প্রোডাক্ট কত পিস বিক্রি হলো এবং রিটার্ন/এক্সচেঞ্জের হিসাব লাইভ দেখুন।",
+            badgeText: "REPORTS",
+            liveStat: "লাইভ রিপোর্ট",
+            heroBg: "linear-gradient(135deg, #065f46 0%, #047857 52%, #022c22 100%)",
+            patternType: "waves",
+            iconKey: "sales",
+            onOpen: () => { setActiveTab("Products"); setAdminProductSubTab("sales"); }
+          },
+          {
+            key: "Categories",
+            tab: "Categories",
+            groupKey: "commerce",
+            groupLabel: "বিক্রয় ও ইনভেন্টরি",
+            titleBn: "ক্যাটাগরি স্টুডিও",
+            subtitleBn: "ক্যাটাগরি আইকন ও সিরিয়াল",
+            descriptionBn: "স্টোরফ্রন্টের ক্যাটাগরি নাম, ছবি, সাব-ক্যাটাগরি এবং প্রদর্শনের ক্রম সাজান।",
+            badgeText: "TAXONOMY",
+            liveStat: `${(categories || []).length} ক্যাটাগরি`,
+            heroBg: "linear-gradient(135deg, #4c1d95 0%, #6d28d9 52%, #2e1065 100%)",
+            patternType: "rings",
+            iconKey: "categories",
+            onOpen: () => setActiveTab("Categories")
+          },
+          {
+            key: "Orders",
+            tab: "Orders",
+            groupKey: "commerce",
+            groupLabel: "বিক্রয় ও ইনভেন্টরি",
+            titleBn: "অর্ডার ও ডেলিভারি",
+            subtitleBn: "অ্যাপ্রুভাল, শিপমেন্ট ও ট্র্যাকিং",
+            descriptionBn: "নতুন অর্ডার কনফার্ম, ইনভয়েস প্রিন্ট, কুরিয়ারে পাঠানো ও রিটার্ন পরিচালনা করুন।",
+            badgeText: pendingOrdersCnt > 0 ? `${pendingOrdersCnt} পেন্ডিং` : "ACTIVE",
+            liveStat: `${(orders || []).length}টি অর্ডার`,
+            heroBg: "linear-gradient(135deg, #991b1b 0%, #b91c1c 50%, #450a0a 100%)",
+            patternType: "silk",
+            iconKey: "orders",
+            onOpen: () => { setActiveTab("Orders"); setNewOrdersCount(0); setNewOrderAlert(null); }
+          },
+          {
+            key: "POS",
+            tab: "POS",
+            groupKey: "commerce",
+            groupLabel: "বিক্রয় ও ইনভেন্টরি",
+            titleBn: "POS ও ক্যাশ কাউন্টার",
+            subtitleBn: "বারকোড স্ক্যান ও মেমো প্রিন্ট",
+            descriptionBn: "শো-রুম ও ওয়েবসাইটের রিয়েল-টাইম অটো-স্টক সিঙ্ক সহ পূর্ণাঙ্গ POS বিলিং সিস্টেম।",
+            badgeText: "LIVE PRO",
+            liveStat: "২-ওয়ে সিঙ্ক",
+            heroBg: "linear-gradient(135deg, #111827 0%, #1e293b 52%, #7f1d1d 100%)",
+            patternType: "lattice",
+            iconKey: "pos",
+            onOpen: () => setActiveTab("POS")
+          },
+          {
+            key: "SUPPORT_CHAT",
+            tab: "SUPPORT_CHAT",
+            groupKey: "customers",
+            groupLabel: "কাস্টমার ও সাপোর্ট",
+            titleBn: "লাইভ সাপোর্ট চ্যাট",
+            subtitleBn: "ক্রেতাদের সাথে সরাসরি মেসেজ",
+            descriptionBn: "সাজগোজ স্মার্ট সহায়িকা ও কাস্টমারের পাঠানো সরাসরি চ্যাটের তাৎক্ষণিক উত্তর দিন।",
+            badgeText: unreadChatCnt > 0 ? `${unreadChatCnt} নতুন` : "LIVE CHAT",
+            liveStat: `${(adminSupportThreads || []).length} থ্রেড`,
+            heroBg: "linear-gradient(135deg, #0f294a 0%, #0e7490 55%, #083344 100%)",
+            patternType: "waves",
+            iconKey: "chat",
+            onOpen: () => setActiveTab("SUPPORT_CHAT")
+          },
+          {
+            key: "UserManagement",
+            tab: "UserManagement",
+            groupKey: "customers",
+            groupLabel: "কাস্টমার ও সাপোর্ট",
+            titleBn: "ইউজার ও প্রোফাইল কন্ট্রোল",
+            subtitleBn: "অ্যাকাউন্ট, ওয়ালেট ও সিকিউরিটি",
+            descriptionBn: "রেজিস্টার্ড ইউজারদের প্রোফাইল, ভেরিফিকেশন, ওয়ালেট ব্যালেন্স ও অ্যাকাউন্ট নিরাপত্তা দেখুন।",
+            badgeText: "ACCESS",
+            liveStat: `${(derivedManagedUsers || []).length} ইউজার`,
+            heroBg: "linear-gradient(135deg, #1e1b4b 0%, #3730a3 55%, #0f172a 100%)",
+            patternType: "rings",
+            iconKey: "users",
+            onOpen: () => setActiveTab("UserManagement")
+          },
+          {
+            key: "QA",
+            tab: "QA",
+            groupKey: "customers",
+            groupLabel: "কাস্টমার ও সাপোর্ট",
+            titleBn: "প্রশ্নোত্তর (Q&A ডেস্ক)",
+            subtitleBn: "প্রোডাক্টের প্রশ্ন ও উত্তর",
+            descriptionBn: "প্রোডাক্ট পেজে ক্রেতাদের করা প্রশ্নগুলোর দ্রুত ও সঠিক উত্তর প্রকাশ করুন।",
+            badgeText: unansweredQaCnt > 0 ? `${unansweredQaCnt} বাকি` : "Q&A",
+            liveStat: `${(productQuestions || []).length} প্রশ্ন`,
+            heroBg: "linear-gradient(135deg, #0369a1 0%, #0284c7 52%, #0c4a6e 100%)",
+            patternType: "lattice",
+            iconKey: "qa",
+            onOpen: () => setActiveTab("QA")
+          },
+          {
+            key: "Customers",
+            tab: "Customers",
+            groupKey: "customers",
+            groupLabel: "কাস্টমার ও সাপোর্ট",
+            titleBn: "কাস্টমার CRM ডাটাবেস",
+            subtitleBn: "অর্ডার ইতিহাস ও ঠিকানা",
+            descriptionBn: "সব ক্রেতার ফোন নম্বর, মোট কেনাকাটার পরিমাণ ও জেলাভিত্তিক তালিকা দেখুন।",
+            badgeText: "CRM",
+            liveStat: `${(derivedManagedUsers || []).length} প্রোফাইল`,
+            heroBg: "linear-gradient(135deg, #155e75 0%, #0f766e 55%, #042f2e 100%)",
+            patternType: "silk",
+            iconKey: "crm",
+            onOpen: () => setActiveTab("Customers")
+          },
+          {
+            key: "Loyalty",
+            tab: "Loyalty",
+            groupKey: "customers",
+            groupLabel: "কাস্টমার ও সাপোর্ট",
+            titleBn: "মেম্বারশিপ ও VIP ক্লাব",
+            subtitleBn: "রিওয়ার্ড পয়েন্ট ও গোল্ড টায়ার",
+            descriptionBn: "নিয়মিত ক্রেতাদের পয়েন্ট, VIP ডিসকাউন্ট ও মেম্বারশিপ সুবিধা নির্ধারণ করুন।",
+            badgeText: "VIP CLUB",
+            liveStat: "লয়ালটি",
+            heroBg: "linear-gradient(135deg, #78350f 0%, #b45309 50%, #451a03 100%)",
+            patternType: "rings",
+            iconKey: "loyalty",
+            onOpen: () => setActiveTab("Loyalty")
+          },
+          {
+            key: "Reviews",
+            tab: "Reviews",
+            groupKey: "customers",
+            groupLabel: "কাস্টমার ও সাপোর্ট",
+            titleBn: "কাস্টমার রিভিউ ও রেটিং",
+            subtitleBn: "রিভিউ অনুমোদন ও মডারেশন",
+            descriptionBn: "ক্রেতাদের ছবিযুক্ত রিভিউ এবং ৫-স্টার রেটিং অ্যাপ্রুভ বা ম্যানেজ করুন।",
+            badgeText: "RATINGS",
+            liveStat: `${(reviews || []).length} রিভিউ`,
+            heroBg: "linear-gradient(135deg, #9a3412 0%, #c2410c 52%, #431407 100%)",
+            patternType: "waves",
+            iconKey: "reviews",
+            onOpen: () => setActiveTab("Reviews")
+          },
+          {
+            key: "B2G1",
+            tab: "B2G1",
+            groupKey: "marketing",
+            groupLabel: "মার্কেটিং ও অফার",
+            titleBn: "Buy 2 Get 1 Free অফার",
+            subtitleBn: "ফ্রি গিফট ক্যাম্পেইন কন্ট্রোল",
+            descriptionBn: "নির্বাচিত প্রোডাক্টে Buy 2 Get 1 Free অফার চালু, বন্ধ ও ফ্রি গিফট নির্বাচন করুন।",
+            badgeText: config.b2g1?.enabled ? "চালু (ON)" : "বন্ধ (OFF)",
+            liveStat: "B2G1 অফার",
+            heroBg: "linear-gradient(135deg, #9d174d 0%, #be185d 52%, #500724 100%)",
+            patternType: "rings",
+            iconKey: "b2g1",
+            onOpen: () => setActiveTab("B2G1")
+          },
+          {
+            key: "Combos",
+            tab: "Combos",
+            groupKey: "marketing",
+            groupLabel: "মার্কেটিং ও অফার",
+            titleBn: "কম্বো প্যাক স্টুডিও",
+            subtitleBn: "একাধিক পণ্য বান্ডেল অফার",
+            descriptionBn: "বিশেষ ছাড়ে একসাথে একাধিক প্রোডাক্ট দিয়ে আকর্ষণীয় কম্বো বান্ডেল তৈরি করুন।",
+            badgeText: "BUNDLES",
+            liveStat: `${(combos || []).length}টি কম্বো`,
+            heroBg: "linear-gradient(135deg, #6b21a8 0%, #7e22ce 55%, #3b0764 100%)",
+            patternType: "lattice",
+            iconKey: "combos",
+            onOpen: () => setActiveTab("Combos")
+          },
+          {
+            key: "Coupons",
+            tab: "Coupons",
+            groupKey: "marketing",
+            groupLabel: "মার্কেটিং ও অফার",
+            titleBn: "কুপন ও প্রোমো কোড",
+            subtitleBn: "ডিসকাউন্ট ভাউচার ম্যানেজার",
+            descriptionBn: "শতাংশ বা ফিক্সড টাকার ডিসকাউন্ট কুপন কোড তৈরি ও মেয়াদ নিয়ন্ত্রণ করুন।",
+            badgeText: "PROMO",
+            liveStat: `${(coupons || []).length}টি কুপন`,
+            heroBg: "linear-gradient(135deg, #881337 0%, #be123c 52%, #4c0519 100%)",
+            patternType: "silk",
+            iconKey: "coupons",
+            onOpen: () => setActiveTab("Coupons")
+          },
+          {
+            key: "Reels",
+            tab: "Reels",
+            groupKey: "marketing",
+            groupLabel: "মার্কেটিং ও অফার",
+            titleBn: "শপেবল রিলস ভিডিও",
+            subtitleBn: "শর্ট ভিডিও প্রোডাক্ট ট্যাগিং",
+            descriptionBn: "হোমপেজের জন্য শর্ট ভিডিও রিলস আপলোড ও সরাসরি পণ্যের সাথে লিংক করুন।",
+            badgeText: "VIDEO",
+            liveStat: `${(reels || []).length}টি রিলস`,
+            heroBg: "linear-gradient(135deg, #312e81 0%, #4f46e5 52%, #1e1b4b 100%)",
+            patternType: "waves",
+            iconKey: "reels",
+            onOpen: () => setActiveTab("Reels")
+          },
+          {
+            key: "SpinWheel",
+            tab: "SpinWheel",
+            groupKey: "marketing",
+            groupLabel: "মার্কেটিং ও অফার",
+            titleBn: "ভাগ্যচাকা ও লিডস",
+            subtitleBn: "স্পিন হুইল পুরস্কার ও লিড",
+            descriptionBn: "ক্রেতাদের জিতে নেওয়া ডিসকাউন্ট কোড ও স্পিন হুইল ক্যাম্পেইনের লিড দেখুন।",
+            badgeText: "GAMIFIED",
+            liveStat: `${(spinLeads || []).length} লিড`,
+            heroBg: "linear-gradient(135deg, #854d0e 0%, #ca8a04 52%, #422006 100%)",
+            patternType: "rings",
+            iconKey: "spin",
+            onOpen: () => setActiveTab("SpinWheel")
+          },
+          {
+            key: "SMSGateway",
+            tab: "SMSGateway",
+            groupKey: "marketing",
+            groupLabel: "মার্কেটিং ও অফার",
+            titleBn: "SIM ও বাল্ক SMS গেটওয়ে",
+            subtitleBn: "অর্ডার SMS ও প্রমোশন মেসেজ",
+            descriptionBn: "অ্যান্ড্রয়েড SIM বা API গেটওয়ে দিয়ে অটো অর্ডার কনফার্মেশন ও প্রোমো SMS পাঠান।",
+            badgeText: config?.smsGatewayDeviceEnabled ? "সক্রিয়" : "প্রস্তুত",
+            liveStat: "SMS হাব",
+            heroBg: "linear-gradient(135deg, #064e3b 0%, #059669 52%, #022c22 100%)",
+            patternType: "lattice",
+            iconKey: "sms",
+            onOpen: () => setActiveTab("SMSGateway")
+          },
+          {
+            key: "HomePageSetting",
+            tab: "HomePageSetting",
+            groupKey: "design",
+            groupLabel: "ডিজাইন ও পেজ সেটিংস",
+            titleBn: "Home Page কাস্টমাইজার",
+            subtitleBn: "হোম ব্লক, অর্ডার ও লাইভ ভিউ",
+            descriptionBn: "হোমপেজের প্রতিটি সেকশন সাজান, কার্ড স্টাইল বদলান এবং লাইভ প্রিভিউ দেখে সেভ করুন।",
+            badgeText: "STUDIO",
+            liveStat: `${enabledBlocksCnt} ব্লক চালু`,
+            heroBg: "linear-gradient(135deg, #8d0d1d 0%, #7a1c2b 48%, #0f294a 100%)",
+            patternType: "rings",
+            iconKey: "homepage",
+            onOpen: () => { setActiveTab("HomePageSetting"); setHomeSettingSubTab("blocks"); }
+          },
+          {
+            key: "PageConfig",
+            tab: "PageConfig",
+            groupKey: "design",
+            groupLabel: "ডিজাইন ও পেজ সেটিংস",
+            titleBn: "Page Configuration",
+            subtitleBn: "রং, ফন্ট ও পেজ লেআউট বিল্ডার",
+            descriptionBn: "হোম পেজ, প্রোডাক্ট ডিটেইল পেজ ও অ্যাড-প্রোডাক্টের কালার-ফন্ট-ব্লক সূক্ষ্মভাবে কন্ট্রোল করুন।",
+            badgeText: "BUILDER",
+            liveStat: "থিম ইঞ্জিন",
+            heroBg: "linear-gradient(135deg, #1e293b 0%, #334155 52%, #0f172a 100%)",
+            patternType: "lattice",
+            iconKey: "pageconfig",
+            onOpen: () => setActiveTab("PageConfig")
+          },
+          {
+            key: "General",
+            tab: "General",
+            groupKey: "design",
+            groupLabel: "ডিজাইন ও পেজ সেটিংস",
+            titleBn: "ব্র্যান্ডিং ও থিম সেটিংস",
+            subtitleBn: "লোগো, নাম, প্রাইমারি কালার",
+            descriptionBn: "স্টোরের নাম, লোগো, ফেভিকন, মূল থিম কালার এবং স্টোরের সাধারণ তথ্য পরিবর্তন করুন।",
+            badgeText: "BRAND",
+            liveStat: "লোগো ও রঙ",
+            heroBg: "linear-gradient(135deg, #701a75 0%, #a21caf 52%, #4a044e 100%)",
+            patternType: "silk",
+            iconKey: "theme",
+            onOpen: () => setActiveTab("General")
+          },
+          {
+            key: "Banners",
+            tab: "Banners",
+            groupKey: "design",
+            groupLabel: "ডিজাইন ও পেজ সেটিংস",
+            titleBn: "হিরো ব্যানার ও স্লাইডার",
+            subtitleBn: "প্রোমো স্লাইডার ও অফার ছবি",
+            descriptionBn: "স্টোরফ্রন্টের হিরো ব্যানার স্লাইডার, হেডলাইন ও বাটন লিংক যুক্ত বা আপডেট করুন।",
+            badgeText: "SLIDERS",
+            liveStat: `${(banners || []).length} ব্যানার`,
+            heroBg: "linear-gradient(135deg, #9f1239 0%, #e11d48 52%, #4c0519 100%)",
+            patternType: "waves",
+            iconKey: "banners",
+            onOpen: () => setActiveTab("Banners")
+          },
+          {
+            key: "Header",
+            tab: "Header",
+            groupKey: "design",
+            groupLabel: "ডিজাইন ও পেজ সেটিংস",
+            titleBn: "হেডার ও নোটিশ বার",
+            subtitleBn: "টপ অ্যানাউন্সমেন্ট ও সার্চ বার",
+            descriptionBn: "সবার উপরে চলা ডেলিভারি/অফার নোটিশ বার এবং হেডার নেভিগেশন কন্ট্রোল করুন।",
+            badgeText: config.announcement?.enabled ? "চালু" : "বন্ধ",
+            liveStat: "টপ বার",
+            heroBg: "linear-gradient(135deg, #0f294a 0%, #1d4ed8 55%, #172554 100%)",
+            patternType: "silk",
+            iconKey: "header",
+            onOpen: () => setActiveTab("Header")
+          },
+          {
+            key: "Footer",
+            tab: "Footer",
+            groupKey: "design",
+            groupLabel: "ডিজাইন ও পেজ সেটিংস",
+            titleBn: "ফুটার ও পলিসি পেজ",
+            subtitleBn: "সাপোর্ট লিংক ও সোশ্যাল মিডিয়া",
+            descriptionBn: "ফুটারের ঠিকানা, হটলাইন, সোশ্যাল লিংক এবং শর্তাবলী ও রিফান্ড পলিসি পেজ সাজান।",
+            badgeText: "FOOTER",
+            liveStat: "লিংক ও পেজ",
+            heroBg: "linear-gradient(135deg, #3f3f46 0%, #52525b 52%, #18181b 100%)",
+            patternType: "lattice",
+            iconKey: "footer",
+            onOpen: () => setActiveTab("Footer")
+          },
+          {
+            key: "ShippingInfo",
+            tab: "ShippingInfo",
+            groupKey: "system",
+            groupLabel: "সিস্টেম ও ইন্টিগ্রেশন",
+            titleBn: "ডেলিভারি ও শিপিং চার্জ",
+            subtitleBn: "ঢাকা ও ঢাকার বাইরের রেট",
+            descriptionBn: "ঢাকার ভেতরে ও বাইরে ডেলিভারি চার্জ, ফ্রি শিপিং লিমিট ও এস্টিমেটেড সময় ঠিক করুন।",
+            badgeText: "LOGISTICS",
+            liveStat: "শিপিং রেট",
+            heroBg: "linear-gradient(135deg, #0e7490 0%, #0284c7 52%, #082f49 100%)",
+            patternType: "waves",
+            iconKey: "shipping",
+            onOpen: () => setActiveTab("ShippingInfo")
+          },
+          {
+            key: "PaymentSettings",
+            tab: "PaymentSettings",
+            groupKey: "system",
+            groupLabel: "সিস্টেম ও ইন্টিগ্রেশন",
+            titleBn: "পেমেন্ট মেথড সেটিংস",
+            subtitleBn: "bKash, Nagad, Rocket ও COD",
+            descriptionBn: "ক্যাশ অন ডেলিভারি এবং মোবাইল ব্যাংকিং পেমেন্ট নম্বর ও নির্দেশনা যুক্ত করুন।",
+            badgeText: "PAYMENTS",
+            liveStat: "গেটওয়ে",
+            heroBg: "linear-gradient(135deg, #be185d 0%, #9d174d 52%, #500724 100%)",
+            patternType: "rings",
+            iconKey: "payment",
+            onOpen: () => setActiveTab("PaymentSettings")
+          },
+          {
+            key: "Courier",
+            tab: "Courier",
+            groupKey: "system",
+            groupLabel: "সিস্টেম ও ইন্টিগ্রেশন",
+            titleBn: "কুরিয়ার API ইন্টিগ্রেশন",
+            subtitleBn: "Steadfast, Pathao ও RedX",
+            descriptionBn: "অ্যাডমিন প্যানেল থেকেই ১ ক্লিকে কুরিয়ার পার্সেল বুকিং ও লাইভ পার্সেল ট্র্যাক করুন।",
+            badgeText: "COURIER API",
+            liveStat: "অটো বুকিং",
+            heroBg: "linear-gradient(135deg, #047857 0%, #0f766e 55%, #022c22 100%)",
+            patternType: "silk",
+            iconKey: "courier",
+            onOpen: () => setActiveTab("Courier")
+          },
+          {
+            key: "SEOSettings",
+            tab: "SEOSettings",
+            groupKey: "system",
+            groupLabel: "সিস্টেম ও ইন্টিগ্রেশন",
+            titleBn: "SEO ও মেটা ট্যাগ",
+            subtitleBn: "Google সার্চ র‍্যাঙ্কিং টুলস",
+            descriptionBn: "স্টোরের মেটা টাইটেল, বিবরণ, কিওয়ার্ড ও সোশ্যাল শেয়ার প্রিভিউ অপটিমাইজ করুন।",
+            badgeText: "SEO PRO",
+            liveStat: "সার্চ ইঞ্জিন",
+            heroBg: "linear-gradient(135deg, #1d4ed8 0%, #2563eb 52%, #172554 100%)",
+            patternType: "lattice",
+            iconKey: "seo",
+            onOpen: () => setActiveTab("SEOSettings")
+          },
+          {
+            key: "Pixel",
+            tab: "Pixel",
+            groupKey: "system",
+            groupLabel: "সিস্টেম ও ইন্টিগ্রেশন",
+            titleBn: "ফেসবুক পিক্সেল ও ট্র্যাকিং",
+            subtitleBn: "Meta Pixel ও Conversion API",
+            descriptionBn: "বিজ্ঞাপনের কনভার্সন ট্র্যাক করতে Facebook Pixel ID এবং ইভেন্ট সেটআপ করুন।",
+            badgeText: "TRACKING",
+            liveStat: "Meta CAPI",
+            heroBg: "linear-gradient(135deg, #1e40af 0%, #3b82f6 52%, #0f172a 100%)",
+            patternType: "waves",
+            iconKey: "pixel",
+            onOpen: () => setActiveTab("Pixel")
+          },
+          {
+            key: "Backup",
+            tab: "Backup",
+            groupKey: "system",
+            groupLabel: "সিস্টেম ও ইন্টিগ্রেশন",
+            titleBn: "ক্লাউড ও ডাটাবেজ ব্যাকআপ",
+            subtitleBn: "JSON এক্সপোর্ট ও রিস্টোর",
+            descriptionBn: "সমস্ত প্রোডাক্ট, অর্ডার ও ডিজাইন সেটিংস নিরাপদে ব্যাকআপ রাখুন বা রিস্টোর করুন।",
+            badgeText: "CLOUD SAFE",
+            liveStat: "অটো সিঙ্ক",
+            heroBg: "linear-gradient(135deg, #1e293b 0%, #475569 52%, #090d16 100%)",
+            patternType: "rings",
+            iconKey: "backup",
+            onOpen: () => setActiveTab("Backup")
+          }
+        ];
+      };
+
+      const renderAdminActiveFeatureHero = () => {
+        const catalog = getAdminFeatureCatalog();
+        let activeFeat = null;
+        if (activeTab === "Products") {
+          if (adminProductSubTab === "stock") activeFeat = catalog.find(f => f.key === "Products_stock");
+          else if (adminProductSubTab === "sales") activeFeat = catalog.find(f => f.key === "Products_sales");
+          else activeFeat = catalog.find(f => f.key === "Products");
+        } else if (activeTab === "Settings") {
+          activeFeat = catalog.find(f => f.key === "General");
+        } else if (activeTab === "SEO" || activeTab === "SEOMetaTags") {
+          activeFeat = catalog.find(f => f.key === "SEOSettings");
+        } else {
+          activeFeat = catalog.find(f => f.tab === activeTab);
+        }
+        if (!activeFeat) return null;
+
+        return (
+          <div
+            className="admin-feature-hero keep-custom-preview p-4 sm:p-5 md:p-6 text-white v2-animate-in"
+            style={{ background: activeFeat.heroBg }}
+          >
+            {renderAdminPatternOverlay(activeFeat.patternType, `hero_${activeFeat.key}`)}
+            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/15 backdrop-blur-md border border-white/30 shadow-lg flex items-center justify-center shrink-0 text-white">
+                  {renderAdminFeatureSvg(activeFeat.iconKey, "w-7 h-7 sm:w-8 sm:h-8 text-amber-200")}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-white/20 border border-white/25 text-amber-100">
+                      {activeFeat.groupLabel}
+                    </span>
+                    <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-300/20 border border-amber-200/40 text-amber-100">
+                      {activeFeat.liveStat}
+                    </span>
+                  </div>
+                  <h2 className="text-lg sm:text-xl md:text-2xl font-black text-white tracking-tight leading-snug">
+                    {activeFeat.titleBn}
+                  </h2>
+                  <p className="text-[11px] sm:text-xs text-white/85 font-medium mt-0.5 leading-relaxed max-w-2xl">
+                    {activeFeat.descriptionBn}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("Dashboard")}
+                  className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer backdrop-blur-sm"
+                >
+                  <span>←</span>
+                  <span>সব ফিচার</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("Storefront")}
+                  className="px-3.5 py-2 rounded-xl bg-amber-300 hover:bg-amber-200 text-[#2b090e] text-xs font-black transition flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  <span>🛍️</span>
+                  <span className="hidden sm:inline">স্টোরফ্রন্ট</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // =========================================================================
       // ADMIN DASHBOARD OVERVIEW — CLEAN CRIMSON & ALABASTER BENTO DESIGN
       // =========================================================================
       const renderDashboardV2 = () => {
@@ -12729,16 +13578,67 @@
           return { text: "অপেক্ষমান", bg: "bg-[#FEF3C7]", fg: "text-[#B45309]" };
         };
 
+        const catalogItems = getAdminFeatureCatalog();
+        const filteredStudioItems = adminStudioCategoryFilter === "all"
+          ? catalogItems
+          : catalogItems.filter(it => it.groupKey === adminStudioCategoryFilter);
+
         return (
-          <div className="space-y-4 v2-animate-in pb-4">
-            {/* CLEAN DASHBOARD HEADER */}
-            <div>
-              <h2 className="text-2xl sm:text-[26px] font-black text-[#1A1D23] tracking-tight">
-                ড্যাশবোর্ড
-              </h2>
-              <p className="text-xs sm:text-sm text-[#64748B] font-semibold mt-0.5">
-                আজ, {formattedBnDate} • স্বাগতম, অ্যাডমিন
-              </p>
+          <div className="space-y-5 v2-animate-in pb-4">
+            {/* LUXURY ROYAL CRIMSON DASHBOARD WELCOME HERO BANNER */}
+            <div
+              className="admin-feature-hero keep-custom-preview p-5 sm:p-6 text-white"
+              style={{ background: "linear-gradient(135deg, #980e22 0%, #680816 55%, #2f040b 100%)" }}
+            >
+              {renderAdminPatternOverlay("rings")}
+              <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/15 backdrop-blur-md border border-amber-200/40 flex items-center justify-center shrink-0 shadow-lg">
+                    {renderAdminFeatureSvg("dashboard", "w-8 h-8 text-amber-200")}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/40 text-emerald-100">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+                        স্টোর সিস্টেম অনলাইন
+                      </span>
+                      <span className="text-[10px] font-bold text-amber-100/90">
+                        {formattedBnDate}
+                      </span>
+                    </div>
+                    <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                      {config.storeName || "SAJGOJ FASHION"} — অ্যাডমিন স্টুডিও
+                    </h2>
+                    <p className="text-xs text-white/85 font-medium mt-0.5">
+                      সকল ফিচার, অর্ডার, POS ও কাস্টমার কন্ট্রোল এক জায়গায় • স্বাগতম, অ্যাডমিন
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => { setActiveTab("Products"); setAdminProductSubTab("list"); }}
+                    className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs font-extrabold transition cursor-pointer"
+                  >
+                    + প্রোডাক্ট
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("POS")}
+                    className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs font-extrabold transition cursor-pointer"
+                  >
+                    🛒 POS কাউন্টার
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setActiveTab("HomePageSetting"); setHomeSettingSubTab("blocks"); }}
+                    className="px-3.5 py-2 rounded-xl bg-amber-300 hover:bg-amber-200 text-[#2c070c] text-xs font-black transition cursor-pointer shadow-sm"
+                  >
+                    🏠 Home Page সাজান
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* LIVE NEW ORDER ALERT BANNER (ONLY WHEN NEW ORDER ARRIVES) */}
@@ -13030,6 +13930,101 @@
                   })}
                 </div>
               )}
+            </div>
+
+            {/* PREMIUM ALL-FEATURES VISUAL THUMBNAIL STUDIO */}
+            <div className="bg-white/95 border border-[#EADFD9] rounded-3xl p-4 sm:p-6 shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3]">
+                      ✨ প্রিমিয়াম ফিচার স্টুডিও
+                    </span>
+                    <span className="text-[11px] font-bold text-[#64748B]">
+                      মোট {catalogItems.length}টি ফিচার পেজ
+                    </span>
+                  </div>
+                  <h3 className="text-base sm:text-xl font-black text-[#1A1D23] mt-1">
+                    সকল অ্যাডমিন ফিচার — ভিজ্যুয়াল থাম্বনেইল গ্যালারি
+                  </h3>
+                </div>
+
+                {/* Category Filter Pills */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide text-xs">
+                  {[
+                    { key: "all", label: "সব ফিচার" },
+                    { key: "commerce", label: "বিক্রয় ও ইনভেন্টরি" },
+                    { key: "customers", label: "কাস্টমার ও সাপোর্ট" },
+                    { key: "marketing", label: "মার্কেটিং ও অফার" },
+                    { key: "design", label: "ডিজাইন ও পেজ" },
+                    { key: "system", label: "সিস্টেম ও ব্যাকআপ" }
+                  ].map(cat => (
+                    <button
+                      key={cat.key}
+                      type="button"
+                      onClick={() => setAdminStudioCategoryFilter(cat.key)}
+                      className={`px-3 py-1.5 rounded-xl font-extrabold whitespace-nowrap transition cursor-pointer ${
+                        adminStudioCategoryFilter === cat.key
+                          ? "red-black-tab-active"
+                          : "red-black-tab"
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+                {filteredStudioItems.map(feat => (
+                  <button
+                    key={feat.key}
+                    type="button"
+                    onClick={feat.onOpen}
+                    className="admin-studio-thumb-card text-left flex flex-col cursor-pointer group"
+                  >
+                    {/* Patterned Gradient Thumbnail Visual Top */}
+                    <div
+                      className="admin-thumb-artwork keep-custom-preview h-24 sm:h-28 w-full p-3 flex flex-col justify-between text-white"
+                      style={{ background: feat.heroBg }}
+                    >
+                      {renderAdminPatternOverlay(feat.patternType, `studio_${feat.key}`)}
+                      <div className="relative z-10 flex items-center justify-between gap-1.5">
+                        <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/25 border border-white/20 text-amber-100 backdrop-blur-xs truncate">
+                          {feat.badgeText}
+                        </span>
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/20 text-white backdrop-blur-xs shrink-0">
+                          {feat.liveStat}
+                        </span>
+                      </div>
+
+                      <div className="relative z-10 flex items-end justify-between gap-2">
+                        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center text-amber-200 shadow-md group-hover:scale-110 transition-transform duration-200">
+                          {renderAdminFeatureSvg(feat.iconKey, "w-5 h-5 sm:w-6 sm:h-6")}
+                        </div>
+                        <span className="text-[10px] font-black text-white/85 group-hover:text-amber-200 transition flex items-center gap-0.5">
+                          খুলুন ➔
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Clean Typography Footer */}
+                    <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between bg-white">
+                      <div>
+                        <p className="text-[10px] font-extrabold text-[#8D0D1D] uppercase tracking-wider truncate">
+                          {feat.groupLabel}
+                        </p>
+                        <h4 className="text-xs sm:text-sm font-black text-[#1A1D23] leading-snug mt-0.5 line-clamp-1 group-hover:text-[#8D0D1D] transition-colors">
+                          {feat.titleBn}
+                        </h4>
+                        <p className="text-[11px] font-medium text-[#64748B] mt-0.5 line-clamp-2 leading-snug">
+                          {feat.subtitleBn}
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         );
@@ -33890,6 +34885,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       label: "ড্যাশবোর্ড ওভারভিউ",
                       subLabel: "Analytics & Live Summary",
                       icon: "📊",
+                      svgKey: "dashboard",
+                      thumbBg: "linear-gradient(135deg, #980e22 0%, #520510 100%)",
                       isActive: activeTab === "Dashboard",
                       onClick: () => setActiveTab("Dashboard")
                     },
@@ -33898,6 +34895,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       label: "ফিন্যান্স ও রিপোর্ট",
                       subLabel: "Revenue, Profit & Returns",
                       icon: "💰",
+                      svgKey: "finance",
+                      thumbBg: "linear-gradient(135deg, #0f294a 0%, #1b3b6f 100%)",
                       isActive: activeTab === "Finance",
                       onClick: () => setActiveTab("Finance")
                     }
@@ -33912,6 +34911,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       label: "প্রোডাক্ট ও ক্যাটালগ",
                       subLabel: "Products, Stock & Categories",
                       icon: "👗",
+                      svgKey: "products",
+                      thumbBg: "linear-gradient(135deg, #8d0d1d 0%, #540610 100%)",
                       count: products.length,
                       isActive: ["Products", "Categories"].includes(activeTab),
                       onClick: () => setActiveTab("Products")
@@ -33921,6 +34922,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       label: "অর্ডার ও ডেলিভারি",
                       subLabel: "Approval, Tracking & Return",
                       icon: "📦",
+                      svgKey: "orders",
+                      thumbBg: "linear-gradient(135deg, #991b1b 0%, #5c0a0a 100%)",
                       count: orders.length,
                       highlightCount: newOrdersCount > 0 ? newOrdersCount : (pendingOrdersCnt > 0 ? pendingOrdersCnt : 0),
                       isActive: activeTab === "Orders",
@@ -33935,6 +34938,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       label: "POS ও ক্যাশ কাউন্টার",
                       subLabel: "Live In-Store Register",
                       icon: "🛒",
+                      svgKey: "pos",
+                      thumbBg: "linear-gradient(135deg, #111827 0%, #7f1d1d 100%)",
                       badge: "LIVE",
                       isActive: activeTab === "POS",
                       onClick: () => setActiveTab("POS")
@@ -33950,6 +34955,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       label: "কাস্টমার ও সাপোর্ট",
                       subLabel: "Users, Chat, Q&A, VIP & Reviews",
                       icon: "👥",
+                      svgKey: "chat",
+                      thumbBg: "linear-gradient(135deg, #0e7490 0%, #0f294a 100%)",
                       count: derivedManagedUsers.length,
                       highlightCount:
                         (adminSupportThreads || []).reduce((acc, t) => acc + (Number(t.unreadByAdmin) || 0), 0) +
@@ -33966,6 +34973,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       label: "মার্কেটিং ও অফার",
                       subLabel: "B2G1, Combos, Coupons & SMS",
                       icon: "🎁",
+                      svgKey: "b2g1",
+                      thumbBg: "linear-gradient(135deg, #9d174d 0%, #500724 100%)",
                       count: coupons.length + combos.length,
                       isActive: ["B2G1", "Combos", "Coupons", "Reels", "SpinWheel", "SMSGateway"].includes(activeTab),
                       onClick: () => {
@@ -33985,6 +34994,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       label: "ডিজাইন ও পেজ সেটিংস",
                       subLabel: "Theme, Home, Pages, Banners & Footer",
                       icon: "🎨",
+                      svgKey: "homepage",
+                      thumbBg: "linear-gradient(135deg, #701a75 0%, #0f294a 100%)",
                       badge: `${homeSections.filter(s => s.enabled !== false).length} ব্লক`,
                       isActive: ["HomePageSetting", "PageConfig", "General", "Settings", "Banners", "Header", "Footer"].includes(activeTab),
                       onClick: () => {
@@ -33998,6 +35009,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       label: "সিস্টেম ও ইন্টিগ্রেশন",
                       subLabel: "Shipping, Payment, Courier & Backup",
                       icon: "⚙️",
+                      svgKey: "courier",
+                      thumbBg: "linear-gradient(135deg, #047857 0%, #0f172a 100%)",
                       badge: "Cloud",
                       isActive: ["SEOSettings", "SEO", "SEOMetaTags", "ShippingInfo", "PaymentSettings", "Courier", "Pixel", "Backup"].includes(activeTab),
                       onClick: () => {
@@ -34035,19 +35048,20 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   {/* UNIFIED ADMIN CONTAINER */}
                   <div className="flex-1 w-full flex flex-col lg:flex-row min-h-screen relative">
 
-                    {/* LEFT PERSISTENT WHITE SIDEBAR (DESKTOP) */}
-                    <aside className="hidden lg:flex lg:w-[272px] shrink-0 flex-col bg-white text-[#111827] border-r border-[#E5E7EB]">
-                      {/* Crimson Brand Profile Card */}
-                      <div className="p-4 bg-[#8D0D1D] text-white">
+                    {/* LEFT PERSISTENT LUXURY SIDEBAR (DESKTOP) */}
+                    <aside className="hidden lg:flex lg:w-[288px] shrink-0 flex-col admin-drawer-luxury text-[#111827] border-r border-[#E6DCD6] shadow-sm">
+                      {/* Crimson-Gold Silk Brand Profile Card */}
+                      <div className="p-4 admin-brand-hero-bg keep-custom-preview text-white">
+                        {renderAdminPatternOverlay("silk", "desktop_sidebar_brand")}
                         <div
                           onClick={() => setActiveTab("Dashboard")}
-                          className="flex items-center gap-3 cursor-pointer group"
+                          className="relative z-10 flex items-center gap-3 cursor-pointer group"
                         >
                           {config.logo ? (
-                            <img src={config.logo} alt="Logo" className="w-10 h-10 rounded-xl object-cover bg-white p-0.5 border border-white/80 shadow-xs shrink-0" />
+                            <img src={config.logo} alt="Logo" className="w-11 h-11 rounded-xl object-cover bg-white p-0.5 border border-amber-200/80 shadow-md shrink-0" />
                           ) : (
-                            <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0">
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 0-2-2c0 1.5 2 2 2 4l8 5.5a1.5 1.5 0 0 1-.8 2.7H4.8a1.5 1.5 0 0 1-.8-2.7L12 8z"/></svg>
+                            <div className="w-11 h-11 rounded-xl bg-white/15 border border-amber-200/45 text-amber-200 flex items-center justify-center shrink-0 shadow-md">
+                              {renderAdminFeatureSvg("dashboard", "w-5 h-5")}
                             </div>
                           )}
                           <div className="min-w-0">
@@ -34055,18 +35069,18 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               {config.storeName || "SAJGOJ FASHION"}
                             </h2>
                             <div className="flex items-center gap-1.5 mt-0.5">
-                              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                              <span className="text-[10px] font-bold text-white/90 uppercase tracking-wider">Admin Panel</span>
+                              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                              <span className="text-[10px] font-bold text-amber-100/95 uppercase tracking-wider">Luxury Admin Studio</span>
                             </div>
                           </div>
                         </div>
                       </div>
 
-                      {/* Grouped Navigation List */}
+                      {/* Grouped Navigation List with Glossy Thumbnail Emblems */}
                       <nav className="flex-1 overflow-y-auto v2-sidebar-scroll p-3.5 space-y-4">
                         {v2NavSections.map(section => (
                           <div key={section.key} className="space-y-1.5">
-                            <p className="px-2.5 text-[10px] font-black uppercase tracking-widest text-[#64748B]">
+                            <p className="px-2 text-[10px] font-black uppercase tracking-widest text-[#8D0D1D]/75">
                               {section.title}
                             </p>
                             {section.items.map(item => (
@@ -34074,19 +35088,26 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 key={item.id}
                                 type="button"
                                 onClick={item.onClick}
-                                className={`w-full text-left px-3 py-2.5 rounded-xl transition-all duration-150 flex items-center justify-between gap-2 cursor-pointer group ${
+                                className={`w-full text-left px-2.5 py-2.5 rounded-2xl transition-all duration-150 flex items-center justify-between gap-2 cursor-pointer group ${
                                   item.isActive
-                                    ? "red-black-tab-active"
-                                    : "red-black-tab"
+                                    ? "admin-nav-card-active keep-custom-preview"
+                                    : "admin-nav-card-idle"
                                 }`}
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                  <span className={`text-base w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${item.isActive ? "bg-white/20" : "bg-[#F8F9FA]"}`}>
-                                    {item.icon}
+                                  <span
+                                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs border ${
+                                      item.isActive
+                                        ? "bg-white/20 border-amber-200/45 text-amber-200"
+                                        : "border-white/50 text-white"
+                                    }`}
+                                    style={!item.isActive ? { background: item.thumbBg } : undefined}
+                                  >
+                                    {renderAdminFeatureSvg(item.svgKey, "w-4.5 h-4.5")}
                                   </span>
                                   <div className="min-w-0">
-                                    <span className="text-xs block truncate leading-tight font-extrabold">{item.label}</span>
-                                    <span className={`text-[9px] block truncate font-medium ${item.isActive ? "text-white/85" : "text-[#64748B]"}`}>
+                                    <span className={`text-xs block truncate leading-tight font-extrabold ${item.isActive ? "text-white" : "text-[#1A1D23]"}`}>{item.label}</span>
+                                    <span className={`text-[9px] block truncate font-medium mt-0.5 ${item.isActive ? "text-amber-100/90" : "text-[#64748B]"}`}>
                                       {item.subLabel}
                                     </span>
                                   </div>
@@ -34094,17 +35115,17 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
 
                                 <div className="flex items-center gap-1 shrink-0">
                                   {item.highlightCount > 0 && (
-                                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white text-[#8D0D1D]" : "bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3]"}`}>
+                                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-amber-300 text-[#2b090e]" : "bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3]"}`}>
                                       {item.highlightCount}
                                     </span>
                                   )}
                                   {item.badge && (
-                                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white/20 text-white" : "bg-[#F8F9FA] text-[#64748B] border border-[#E5E7EB]"}`}>
+                                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white/20 text-amber-100" : "bg-[#FBF6F3] text-[#8D0D1D] border border-[#E6DCD6]"}`}>
                                       {item.badge}
                                     </span>
                                   )}
                                   {item.count !== undefined && !item.badge && (
-                                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white/20 text-white" : "bg-[#F8F9FA] text-[#64748B] border border-[#E5E7EB]"}`}>
+                                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white/20 text-white" : "bg-[#FBF6F3] text-[#64748B] border border-[#E6DCD6]"}`}>
                                       {item.count}
                                     </span>
                                   )}
@@ -34116,7 +35137,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </nav>
 
                       {/* Sidebar Footer Quick Actions */}
-                      <div className="p-3.5 border-t border-[#E5E7EB] space-y-2 bg-[#F8F9FA]">
+                      <div className="p-3.5 border-t border-[#E6DCD6] space-y-2 bg-white/80">
                         <button
                           type="button"
                           onClick={() => setActiveTab("Storefront")}
@@ -34136,84 +35157,230 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </div>
                     </aside>
 
-                    {/* MOBILE SLIDE-OVER DRAWER (ALL HUBS ACCESSIBLE VIA ☰) */}
-                    {adminV2MobileSidebar && (
-                      <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
-                        <div className="fixed inset-0 bg-slate-950/45" onClick={() => setAdminV2MobileSidebar(false)}></div>
-                        <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-white text-[#111827] flex flex-col shadow-2xl border-l border-[#E5E7EB] animate-fadeIn">
-                          <div className="p-4 bg-[#8D0D1D] text-white flex items-center justify-between">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
-                                <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 0-2-2c0 1.5 2 2 2 4l8 5.5a1.5 1.5 0 0 1-.8 2.7H4.8a1.5 1.5 0 0 1-.8-2.7L12 8z"/></svg>
+                    {/* MOBILE SLIDE-OVER DRAWER ("SLIDER DASHBOARD" WITH PREMIUM FEATURE THUMBNAILS) */}
+                    {adminV2MobileSidebar && (() => {
+                      const drawerCatalog = getAdminFeatureCatalog();
+                      const drawerGroups = [
+                        { key: "overview", title: "ওভারভিউ ও ফিন্যান্স" },
+                        { key: "commerce", title: "বিক্রয়, প্রোডাক্ট ও POS" },
+                        { key: "customers", title: "কাস্টমার ও সাপোর্ট" },
+                        { key: "marketing", title: "মার্কেটিং ও অফার" },
+                        { key: "design", title: "ডিজাইন ও পেজ স্টুডিও" },
+                        { key: "system", title: "সিস্টেম ও ইন্টিগ্রেশন" }
+                      ];
+                      return (
+                        <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
+                          <div className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs" onClick={() => setAdminV2MobileSidebar(false)}></div>
+                          <aside className="relative z-10 w-[336px] sm:w-[376px] max-w-[92vw] h-full admin-drawer-luxury text-[#111827] flex flex-col shadow-2xl border-l border-[#E6DCD6] animate-fadeIn">
+                            {/* Luxury Crimson-Gold Patterned Slider Header */}
+                            <div className="p-4 admin-brand-hero-bg keep-custom-preview text-white shrink-0">
+                              {renderAdminPatternOverlay("rings")}
+                              <div className="relative z-10 flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  {config.logo ? (
+                                    <img src={config.logo} alt="Logo" className="w-10 h-10 rounded-xl object-cover bg-white p-0.5 border border-amber-200/80 shadow-md shrink-0" />
+                                  ) : (
+                                    <div className="w-10 h-10 rounded-xl bg-white/15 border border-amber-200/45 flex items-center justify-center shrink-0 text-amber-200">
+                                      {renderAdminFeatureSvg("dashboard", "w-5 h-5")}
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <h3 className="text-sm font-black uppercase truncate text-white">{config.storeName || "SAJGOJ FASHION"}</h3>
+                                    <p className="text-[10px] text-amber-100 font-bold">স্লাইডার ড্যাশবোর্ড • {drawerCatalog.length}+ প্রিমিয়াম পেজ</p>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setAdminV2MobileSidebar(false)}
+                                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center text-sm font-black shrink-0"
+                                >
+                                  ✕
+                                </button>
                               </div>
-                              <div className="min-w-0">
-                                <h3 className="text-sm font-black uppercase truncate text-white">{config.storeName || "SAJGOJ FASHION"}</h3>
-                                <p className="text-[10px] text-white/85 font-semibold">সকল অ্যাডমিন ফিচার</p>
+
+                              {/* View Mode Toggle Inside Slider */}
+                              <div className="relative z-10 mt-3 grid grid-cols-2 gap-1.5 bg-black/25 p-1 rounded-xl border border-white/15">
+                                <button
+                                  type="button"
+                                  onClick={() => setAdminDrawerViewMode("thumbs")}
+                                  className={`py-1.5 px-2 rounded-lg text-[11px] font-black transition cursor-pointer ${
+                                    adminDrawerViewMode !== "hubs"
+                                      ? "bg-amber-300 text-[#2b090e] shadow-xs"
+                                      : "text-white/85 hover:text-white"
+                                  }`}
+                                >
+                                  🎨 থাম্বনেইল গ্যালারি
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setAdminDrawerViewMode("hubs")}
+                                  className={`py-1.5 px-2 rounded-lg text-[11px] font-black transition cursor-pointer ${
+                                    adminDrawerViewMode === "hubs"
+                                      ? "bg-amber-300 text-[#2b090e] shadow-xs"
+                                      : "text-white/85 hover:text-white"
+                                  }`}
+                                >
+                                  🏛️ মূল হাব (৯টি)
+                                </button>
                               </div>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => setAdminV2MobileSidebar(false)}
-                              className="w-8 h-8 rounded-full bg-white/15 text-white flex items-center justify-center text-sm font-black"
-                            >
-                              ✕
-                            </button>
-                          </div>
-                          <div className="flex-1 overflow-y-auto p-3 space-y-3.5">
-                            {v2NavSections.map(section => (
-                              <div key={section.key} className="space-y-1.5">
-                                <p className="px-2 text-[10px] font-black uppercase tracking-widest text-[#64748B]">
-                                  {section.title}
-                                </p>
-                                {section.items.map(item => (
+
+                            {/* Scrollable Slider Body */}
+                            <div className="flex-1 overflow-y-auto v2-sidebar-scroll p-3 space-y-4">
+                              {adminDrawerViewMode === "hubs" ? (
+                                v2NavSections.map(section => (
+                                  <div key={section.key} className="space-y-1.5">
+                                    <p className="px-2 text-[10px] font-black uppercase tracking-widest text-[#8D0D1D]/80">
+                                      {section.title}
+                                    </p>
+                                    {section.items.map(item => (
+                                      <button
+                                        key={item.id}
+                                        type="button"
+                                        onClick={() => {
+                                          item.onClick();
+                                          setAdminV2MobileSidebar(false);
+                                        }}
+                                        className={`w-full text-left px-3 py-2.5 rounded-2xl transition flex items-center justify-between gap-2 ${
+                                          item.isActive ? "admin-nav-card-active keep-custom-preview" : "admin-nav-card-idle"
+                                        }`}
+                                      >
+                                        <span className="flex items-center gap-2.5 min-w-0">
+                                          <span
+                                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+                                              item.isActive ? "bg-white/20 border-amber-200/45 text-amber-200" : "border-white/50 text-white"
+                                            }`}
+                                            style={!item.isActive ? { background: item.thumbBg } : undefined}
+                                          >
+                                            {renderAdminFeatureSvg(item.svgKey, "w-4.5 h-4.5")}
+                                          </span>
+                                          <span className="min-w-0">
+                                            <span className={`text-xs font-extrabold block truncate ${item.isActive ? "text-white" : "text-[#1A1D23]"}`}>{item.label}</span>
+                                            <span className={`text-[9px] font-medium block truncate ${item.isActive ? "text-amber-100/90" : "text-[#64748B]"}`}>{item.subLabel}</span>
+                                          </span>
+                                        </span>
+                                        {item.highlightCount > 0 && (
+                                          <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0 ${item.isActive ? "bg-amber-300 text-[#2b090e]" : "bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3]"}`}>
+                                            {item.highlightCount}
+                                          </span>
+                                        )}
+                                      </button>
+                                    ))}
+                                  </div>
+                                ))
+                              ) : (
+                                <>
+                                  {/* Dashboard Overview Card */}
                                   <button
-                                    key={item.id}
                                     type="button"
-                                    onClick={() => {
-                                      item.onClick();
-                                      setAdminV2MobileSidebar(false);
-                                    }}
-                                    className={`w-full text-left px-3.5 py-2.5 rounded-xl transition flex items-center justify-between gap-2 ${
-                                      item.isActive ? "red-black-tab-active" : "red-black-tab"
+                                    onClick={() => { setActiveTab("Dashboard"); setAdminV2MobileSidebar(false); }}
+                                    className={`w-full text-left rounded-2xl overflow-hidden border transition cursor-pointer keep-custom-preview ${
+                                      activeTab === "Dashboard" ? "ring-2 ring-amber-400 border-amber-300 shadow-lg" : "border-[#E6DCD6] shadow-sm"
                                     }`}
+                                    style={{ background: "linear-gradient(135deg, #980e22 0%, #5c0612 100%)" }}
                                   >
-                                    <span className="flex items-center gap-2.5 text-xs font-extrabold">
-                                      <span>{item.icon}</span>
-                                      <span>{item.label}</span>
-                                    </span>
-                                    {item.highlightCount > 0 && (
-                                      <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${item.isActive ? "bg-white text-[#8D0D1D]" : "bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3]"}`}>
-                                        {item.highlightCount}
-                                      </span>
-                                    )}
+                                    <div className="admin-thumb-artwork p-3 text-white flex items-center justify-between gap-3">
+                                      {renderAdminPatternOverlay("silk", "drawer_dash")}
+                                      <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                                        <div className="w-10 h-10 rounded-xl bg-white/15 border border-amber-200/40 flex items-center justify-center text-amber-200 shrink-0">
+                                          {renderAdminFeatureSvg("dashboard", "w-5 h-5")}
+                                        </div>
+                                        <div className="min-w-0">
+                                          <p className="text-xs font-black text-white truncate">ড্যাশবোর্ড ওভারভিউ</p>
+                                          <p className="text-[10px] text-amber-100/90 truncate">গ্রাফ, সেলস ও সব ফিচার স্টুডিও</p>
+                                        </div>
+                                      </div>
+                                      <span className="relative z-10 text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-300 text-[#2b090e] shrink-0">হোম</span>
+                                    </div>
                                   </button>
-                                ))}
-                              </div>
-                            ))}
-                          </div>
-                          <div className="p-3 border-t border-[#E5E7EB] bg-[#F8F9FA] flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => { setAdminV2MobileSidebar(false); setActiveTab("Storefront"); }}
-                              className="flex-1 py-2.5 rounded-xl cta-dark-pill font-bold text-xs"
-                            >
-                              🛍️ স্টোরফ্রন্ট
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => { setAdminV2MobileSidebar(false); handleAdminLogout(); }}
-                              className="px-3.5 py-2.5 rounded-xl red-black-tab font-bold text-xs flex items-center gap-1.5"
-                            >
-                              {renderHeaderLogoutSvg("logout_arrow", "", 15, "currentColor")}
-                              <span>লগআউট</span>
-                            </button>
-                          </div>
-                        </aside>
-                      </div>
-                    )}
+
+                                  {/* Categorized 2-Column Visual Feature Thumbnails */}
+                                  {drawerGroups.map(grp => {
+                                    const grpItems = drawerCatalog.filter(f => f.groupKey === grp.key);
+                                    if (grpItems.length === 0) return null;
+                                    return (
+                                      <div key={grp.key} className="space-y-2">
+                                        <p className="px-1 text-[10px] font-black uppercase tracking-widest text-[#8D0D1D]">
+                                          {grp.title}
+                                        </p>
+                                        <div className="grid grid-cols-2 gap-2">
+                                          {grpItems.map(feat => {
+                                            const isCurActive =
+                                              feat.tab === "Products"
+                                                ? (activeTab === "Products" && (feat.subTab || "list") === (adminProductSubTab || "list"))
+                                                : activeTab === feat.tab;
+                                            return (
+                                              <button
+                                                key={feat.key}
+                                                type="button"
+                                                onClick={() => {
+                                                  feat.onOpen();
+                                                  setAdminV2MobileSidebar(false);
+                                                }}
+                                                className={`admin-studio-thumb-card text-left flex flex-col cursor-pointer ${
+                                                  isCurActive ? "ring-2 ring-[#8D0D1D] border-[#8D0D1D]" : ""
+                                                }`}
+                                              >
+                                                <div
+                                                  className="admin-thumb-artwork keep-custom-preview h-[68px] w-full p-2 flex flex-col justify-between text-white"
+                                                  style={{ background: feat.heroBg }}
+                                                >
+                                                  {renderAdminPatternOverlay(feat.patternType, `drawer_${feat.key}`)}
+                                                  <div className="relative z-10 flex items-center justify-between gap-1">
+                                                    <div className="w-7 h-7 rounded-lg bg-white/15 backdrop-blur-xs border border-white/30 flex items-center justify-center text-amber-200 shrink-0">
+                                                      {renderAdminFeatureSvg(feat.iconKey, "w-4 h-4")}
+                                                    </div>
+                                                    <span className="text-[8px] font-black px-1.5 py-0.5 rounded-full bg-black/30 text-amber-100 border border-white/15 truncate max-w-[78px]">
+                                                      {feat.liveStat}
+                                                    </span>
+                                                  </div>
+                                                  <span className="relative z-10 text-[8px] font-black uppercase tracking-wider text-white/85 truncate">
+                                                    {feat.badgeText}
+                                                  </span>
+                                                </div>
+                                                <div className="p-2 bg-white">
+                                                  <p className="text-[11px] font-black text-[#1A1D23] leading-tight line-clamp-1">
+                                                    {feat.titleBn}
+                                                  </p>
+                                                  <p className="text-[9px] font-medium text-[#64748B] leading-tight mt-0.5 line-clamp-1">
+                                                    {feat.subtitleBn}
+                                                  </p>
+                                                </div>
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </>
+                              )}
+                            </div>
+
+                            <div className="p-3 border-t border-[#E6DCD6] bg-white/90 flex gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => { setAdminV2MobileSidebar(false); setActiveTab("Storefront"); }}
+                                className="flex-1 py-2.5 rounded-xl cta-dark-pill font-bold text-xs cursor-pointer"
+                              >
+                                🛍️ স্টোরফ্রন্ট দেখুন
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { setAdminV2MobileSidebar(false); handleAdminLogout(); }}
+                                className="px-3.5 py-2.5 rounded-xl red-black-tab font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                              >
+                                {renderHeaderLogoutSvg("logout_arrow", "", 15, "currentColor")}
+                                <span>লগআউট</span>
+                              </button>
+                            </div>
+                          </aside>
+                        </div>
+                      );
+                    })()}
 
                     {/* RIGHT CONTENT CANVAS */}
-                    <div className="flex-1 flex flex-col min-w-0 bg-[#F8F9FA] text-[#1A1D23]">
+                    <div className="flex-1 flex flex-col min-w-0 admin-premium-canvas text-[#1A1D23]">
                       {/* SOLID CRIMSON TOP HEADER BAR MATCHING REFERENCE */}
                       <header className="sticky top-0 z-30 liquid-glass-nav px-4 sm:px-6 py-3">
                         <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
@@ -34641,6 +35808,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             })}
                           </div>
                         )}
+                        {/* DYNAMIC LUXURY FEATURE HERO BANNER FOR EVERY ADMIN PAGE */}
+                        {activeTab !== "Dashboard" && renderAdminActiveFeatureHero()}
                 {/* ========================================================= */}
                 {/* 1.1 SAJGOJ ADVANCED UNIFIED POS & INVENTORY SYSTEM         */}
                 {/* ========================================================= */}
