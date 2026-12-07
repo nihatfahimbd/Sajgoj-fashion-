@@ -8281,8 +8281,16 @@
         if (p.subCategory && !rawAttrs.__subCategory) rawAttrs.__subCategory = String(p.subCategory).slice(0, 80);
         if (p.parentCategory && !rawAttrs.__parentCategory) rawAttrs.__parentCategory = String(p.parentCategory).slice(0, 80);
         if (p.childCategory && !rawAttrs.__childCategory) rawAttrs.__childCategory = String(p.childCategory).slice(0, 80);
-        if (p.freeDelivery) rawAttrs.__freeDelivery = true;
-        else delete rawAttrs.__freeDelivery;
+        if (p.customDeliveryEnabled) {
+          rawAttrs.__customDeliveryEnabled = true;
+          rawAttrs.__customDeliveryCharge = Math.max(0, toFirestoreInt(p.customDeliveryCharge, 100000));
+          delete rawAttrs.__freeDelivery;
+        } else {
+          delete rawAttrs.__customDeliveryEnabled;
+          delete rawAttrs.__customDeliveryCharge;
+          if (p.freeDelivery) rawAttrs.__freeDelivery = true;
+          else delete rawAttrs.__freeDelivery;
+        }
         const cleanAttrs = {};
         Object.keys(rawAttrs).slice(0, 30).forEach(k => {
           const ck = String(k || "").trim();
@@ -8350,6 +8358,9 @@
           shippingDimensions: String(p.shippingDimensions || "").slice(0, 80),
           shippingDangerousGoods: String(p.shippingDangerousGoods || "").slice(0, 40),
           shippingExpressChandpur: Boolean(p.shippingExpressChandpur),
+          freeDelivery: Boolean(p.freeDelivery && !p.customDeliveryEnabled),
+          customDeliveryEnabled: Boolean(p.customDeliveryEnabled),
+          customDeliveryCharge: p.customDeliveryEnabled ? Math.max(0, toFirestoreInt(p.customDeliveryCharge, 100000)) : 0,
           shippingNote: String(p.shippingNote || "").slice(0, 400),
           warrantyType: String(p.warrantyType || "").slice(0, 80),
           warrantyPeriod: String(p.warrantyPeriod || "").slice(0, 80),
@@ -8953,7 +8964,16 @@
               const subCategory = d.subCategory || rawAttrs.__subCategory || prevLocal?.subCategory || "";
               const parentCategory = d.parentCategory || rawAttrs.__parentCategory || prevLocal?.parentCategory || "";
               const childCategory = d.childCategory || rawAttrs.__childCategory || prevLocal?.childCategory || "";
-              const freeDelivery = Boolean(
+              const customDeliveryEnabled = Boolean(
+                d.customDeliveryEnabled !== undefined
+                  ? d.customDeliveryEnabled
+                  : (rawAttrs.__customDeliveryEnabled === true || rawAttrs.__customDeliveryEnabled === "true")
+              );
+              const rawCustomCharge = d.customDeliveryCharge !== undefined
+                ? d.customDeliveryCharge
+                : rawAttrs.__customDeliveryCharge;
+              const customDeliveryCharge = customDeliveryEnabled ? Math.max(0, Number(rawCustomCharge) || 0) : 0;
+              const freeDelivery = !customDeliveryEnabled && Boolean(
                 d.freeDelivery !== undefined
                   ? d.freeDelivery
                   : (rawAttrs.__freeDelivery === true || rawAttrs.__freeDelivery === "true")
@@ -8962,6 +8982,8 @@
               delete rawAttrs.__parentCategory;
               delete rawAttrs.__childCategory;
               delete rawAttrs.__freeDelivery;
+              delete rawAttrs.__customDeliveryEnabled;
+              delete rawAttrs.__customDeliveryCharge;
 
               const remoteImgs = Array.isArray(d.images) && d.images.length > 0
                 ? d.images.filter(Boolean)
@@ -8978,6 +9000,8 @@
                 parentCategory,
                 childCategory,
                 freeDelivery,
+                customDeliveryEnabled,
+                customDeliveryCharge,
                 attributes: rawAttrs,
                 images: finalImgs,
                 variantImages: mergedVarImgs,
@@ -26232,6 +26256,8 @@
         shippingDangerousGoods: "None",
         shippingExpressChandpur: true,
         freeDelivery: false,
+        customDeliveryEnabled: false,
+        customDeliveryCharge: "",
         shippingNote: "",
         warrantyType: "No Warranty",
         warrantyPeriod: "",
@@ -28658,7 +28684,9 @@
               variantImageUrl: resolvedVariantImg,
               bogo: Boolean(product.bogo),
               bogoText: product.bogoText || "",
-              freeDelivery: Boolean(product.freeDelivery || product.attributes?.__freeDelivery)
+              customDeliveryEnabled: Boolean(product.customDeliveryEnabled || product.attributes?.__customDeliveryEnabled === true || product.attributes?.__customDeliveryEnabled === "true"),
+              customDeliveryCharge: Math.max(0, Number(product.customDeliveryCharge ?? product.attributes?.__customDeliveryCharge ?? 0) || 0),
+              freeDelivery: !Boolean(product.customDeliveryEnabled || product.attributes?.__customDeliveryEnabled === true || product.attributes?.__customDeliveryEnabled === "true") && Boolean(product.freeDelivery || product.attributes?.__freeDelivery)
             } : item);
           }
           return [...prev, {
@@ -28674,7 +28702,9 @@
             qty: Math.min(availStock, qty),
             bogo: Boolean(product.bogo),
             bogoText: product.bogoText || "",
-            freeDelivery: Boolean(product.freeDelivery || product.attributes?.__freeDelivery)
+            customDeliveryEnabled: Boolean(product.customDeliveryEnabled || product.attributes?.__customDeliveryEnabled === true || product.attributes?.__customDeliveryEnabled === "true"),
+            customDeliveryCharge: Math.max(0, Number(product.customDeliveryCharge ?? product.attributes?.__customDeliveryCharge ?? 0) || 0),
+            freeDelivery: !Boolean(product.customDeliveryEnabled || product.attributes?.__customDeliveryEnabled === true || product.attributes?.__customDeliveryEnabled === "true") && Boolean(product.freeDelivery || product.attributes?.__freeDelivery)
           }];
         });
 
@@ -28773,11 +28803,34 @@
         ? Number(shippingCfg.chandpurStandardFee)
         : 60;
       const paidCartItems = cart.filter(item => !item.isFreeGift);
-      const allPaidItemsFreeDelivery = paidCartItems.length > 0 && paidCartItems.every(it => {
+      const customDeliveryItems = paidCartItems.filter(it => {
+        const matchedProd = products.find(p => String(p.id) === String(it.productId || it.id));
+        return Boolean(
+          it.customDeliveryEnabled ||
+          matchedProd?.customDeliveryEnabled ||
+          matchedProd?.attributes?.__customDeliveryEnabled === true ||
+          matchedProd?.attributes?.__customDeliveryEnabled === "true"
+        );
+      });
+      const hasCustomDeliveryInCart = customDeliveryItems.length > 0;
+      const manualCustomDeliveryCharge = hasCustomDeliveryInCart
+        ? customDeliveryItems.reduce((maxFee, it) => {
+            const matchedProd = products.find(p => String(p.id) === String(it.productId || it.id));
+            const rawFee = (matchedProd && (matchedProd.customDeliveryEnabled || matchedProd.attributes?.__customDeliveryEnabled))
+              ? (matchedProd.customDeliveryCharge !== undefined && matchedProd.customDeliveryCharge !== "" ? matchedProd.customDeliveryCharge : matchedProd.attributes?.__customDeliveryCharge)
+              : it.customDeliveryCharge;
+            const feeNum = Math.max(0, Number(rawFee ?? it.customDeliveryCharge ?? 0) || 0);
+            return Math.max(maxFee, feeNum);
+          }, 0)
+        : 0;
+      const allPaidItemsFreeDelivery = !hasCustomDeliveryInCart && paidCartItems.length > 0 && paidCartItems.every(it => {
         const matchedProd = products.find(p => String(p.id) === String(it.productId || it.id));
         return Boolean(it.freeDelivery || matchedProd?.freeDelivery || matchedProd?.attributes?.__freeDelivery);
       });
       const deliveryCharge = (() => {
+        if (hasCustomDeliveryInCart) {
+          return manualCustomDeliveryCharge;
+        }
         if (allPaidItemsFreeDelivery && effectiveDeliveryType !== "Express") {
           return 0;
         }
@@ -29055,6 +29108,7 @@
           shippingVoucherCode: activeShippingVoucher ? activeShippingVoucher.code : (couponShippingDiscount > 0 && appliedCoupon ? appliedCoupon.code : ""),
           deliveryCharge: finalDeliveryCharge,
           originalDeliveryCharge: deliveryCharge,
+          isCustomDeliveryOrder: hasCustomDeliveryInCart,
           paymentMethod: walletAppliedInCheckout > 0 && cartGrandTotal === 0 ? "Wallet" : checkoutForm.paymentMethod,
           customerEmail: currentUser?.email || "",
           status: "Pending",
@@ -29071,6 +29125,8 @@
             bundledProducts: i.bundledProducts || [],
             bogo: Boolean(i.bogo),
             bogoText: i.bogoText || "",
+            customDeliveryEnabled: Boolean(i.customDeliveryEnabled),
+            customDeliveryCharge: Math.max(0, Number(i.customDeliveryCharge) || 0),
             isFreeGift: Boolean(i.isFreeGift),
             freeGiftOriginId: i.freeGiftOriginId || "",
             color: i.selectedColor || "",
@@ -33170,14 +33226,21 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             </span>
                           ) : null}
 
-                          {Boolean(p.freeDelivery || p.attributes?.__freeDelivery) && (
+                          {Boolean(p.customDeliveryEnabled || p.attributes?.__customDeliveryEnabled === true || p.attributes?.__customDeliveryEnabled === "true") ? (
+                            <span
+                              className={`absolute right-1.5 bg-amber-900/95 keep-white-text text-[8px] sm:text-[9.5px] font-black px-1.5 py-0.5 rounded-full shadow flex items-center gap-0.5 border border-amber-300/60 ${hasActiveVideo ? "bottom-7" : "bottom-1.5"}`}
+                            >
+                              <span>🚚</span>
+                              <span>ডেলিভারি: ৳{Math.max(0, Number(p.customDeliveryCharge ?? p.attributes?.__customDeliveryCharge ?? 0) || 0)}</span>
+                            </span>
+                          ) : Boolean(p.freeDelivery || p.attributes?.__freeDelivery) ? (
                             <span
                               className={`absolute right-1.5 bg-[#00897b] keep-white-text text-[8px] sm:text-[9.5px] font-black px-1.5 py-0.5 rounded-full shadow flex items-center gap-0.5 ${hasActiveVideo ? "bottom-7" : "bottom-1.5"}`}
                             >
                               <span>🚚</span>
                               <span>ফ্রি ডেলিভারি</span>
                             </span>
-                          )}
+                          ) : null}
                         </div>
 
                         <div className="storefront-navy-card-body flex-1 flex flex-col justify-between overflow-hidden">
@@ -37674,6 +37737,15 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                     🎁 Buy 1 Get 1 Free
                                   </span>
                                 )}
+                                {Boolean(p.customDeliveryEnabled || p.attributes?.__customDeliveryEnabled === true || p.attributes?.__customDeliveryEnabled === "true") ? (
+                                  <span className="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full font-black">
+                                    🚚 কাস্টম ডেলিভারি: ৳{Math.max(0, Number(p.customDeliveryCharge ?? p.attributes?.__customDeliveryCharge ?? 0) || 0)}
+                                  </span>
+                                ) : Boolean(p.freeDelivery || p.attributes?.__freeDelivery) ? (
+                                  <span className="text-[10px] bg-teal-100 text-teal-900 border border-teal-300 px-2 py-0.5 rounded-full font-black">
+                                    🚚 ফ্রি ডেলিভারি
+                                  </span>
+                                ) : null}
                               </div>
                               <h4 className="font-bold text-sm truncate mt-1 text-[#000000]">{p.name}</h4>
                               <p className="text-xs text-[#000000] font-mono">SKU: {p.sku}</p>
@@ -37809,7 +37881,11 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                     discountPercent: (p.attributes && p.attributes.__discountPercent) ? p.attributes.__discountPercent : "",
                                     specialPriceStart: p.specialPriceStart || "",
                                     specialPriceEnd: p.specialPriceEnd || "",
-                                    freeDelivery: Boolean(p.freeDelivery || p.attributes?.__freeDelivery),
+                                    freeDelivery: !Boolean(p.customDeliveryEnabled || p.attributes?.__customDeliveryEnabled === true || p.attributes?.__customDeliveryEnabled === "true") && Boolean(p.freeDelivery || p.attributes?.__freeDelivery),
+                                    customDeliveryEnabled: Boolean(p.customDeliveryEnabled || p.attributes?.__customDeliveryEnabled === true || p.attributes?.__customDeliveryEnabled === "true"),
+                                    customDeliveryCharge: (p.customDeliveryEnabled || p.attributes?.__customDeliveryEnabled === true || p.attributes?.__customDeliveryEnabled === "true")
+                                      ? Math.max(0, Number(p.customDeliveryCharge ?? p.attributes?.__customDeliveryCharge ?? 0) || 0)
+                                      : "",
                                     isAvailable: p.isAvailable !== false,
                                     isDraft: Boolean(p.isDraft),
                                     brand: p.brand || "No Brand",
@@ -46849,7 +46925,25 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           )}
                           {(() => {
                             const matchedProd = products.find(pr => String(pr.id) === String(item.productId || item.id));
-                            const hasFreeDel = Boolean(item.freeDelivery || matchedProd?.freeDelivery || matchedProd?.attributes?.__freeDelivery);
+                            const hasCustomDel = Boolean(
+                              item.customDeliveryEnabled ||
+                              matchedProd?.customDeliveryEnabled ||
+                              matchedProd?.attributes?.__customDeliveryEnabled === true ||
+                              matchedProd?.attributes?.__customDeliveryEnabled === "true"
+                            );
+                            const customDelFee = Math.max(0, Number(
+                              (matchedProd && (matchedProd.customDeliveryEnabled || matchedProd.attributes?.__customDeliveryEnabled))
+                                ? (matchedProd.customDeliveryCharge ?? matchedProd.attributes?.__customDeliveryCharge ?? item.customDeliveryCharge ?? 0)
+                                : (item.customDeliveryCharge ?? 0)
+                            ) || 0);
+                            const hasFreeDel = !hasCustomDel && Boolean(item.freeDelivery || matchedProd?.freeDelivery || matchedProd?.attributes?.__freeDelivery);
+                            if (hasCustomDel) {
+                              return (
+                                <span className="inline-block bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black px-2 py-0.5 rounded-full mt-0.5 mr-1">
+                                  🚚 কাস্টম ডেলিভারি: {customDelFee} ৳
+                                </span>
+                              );
+                            }
                             return hasFreeDel ? (
                               <span className="inline-block bg-teal-100 text-[#00897b] border border-teal-300 text-[10px] font-black px-2 py-0.5 rounded-full mt-0.5 mr-1">
                                 🚚 ফ্রি ডেলিভারি
@@ -47237,18 +47331,39 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         🚚 {shippingCfg?.sectionTitle || "Delivery Type & Shipping Info"}
                       </span>
                       <span className="text-[11px] font-bold opacity-80">
-                        {shippingCfg?.chandpurExpressNotice || "⚡ Express শুধুমাত্র চাঁদপুর জেলায়"}
+                        {hasCustomDeliveryInCart
+                          ? `✍️ কাস্টম ডেলিভারি প্রযোজ্য: ৳${manualCustomDeliveryCharge}`
+                          : allPaidItemsFreeDelivery
+                            ? "🚚 স্ট্যান্ডার্ড ডেলিভারি সম্পূর্ণ ফ্রি (৳0)"
+                            : (shippingCfg?.chandpurExpressNotice || "⚡ Express শুধুমাত্র চাঁদপুর জেলায়")}
                       </span>
                     </div>
+
+                    {hasCustomDeliveryInCart ? (
+                      <div className="bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-[11px] text-amber-900 font-bold flex items-center justify-between gap-2">
+                        <span>📦 বড়/বিশেষ পণ্যের নির্ধারিত কুরিয়ার চার্জ প্রযোজ্য (স্টোরের ডিফল্ট ৳{insideDhakaFee}/৳{outsideDhakaFee} যোগ হবে না)।</span>
+                        <span className="shrink-0 bg-amber-900 text-white px-2.5 py-0.5 rounded-full font-black">৳{manualCustomDeliveryCharge}</span>
+                      </div>
+                    ) : allPaidItemsFreeDelivery ? (
+                      <div className="bg-teal-50 border border-teal-300 rounded-xl px-3 py-2 text-[11px] text-teal-900 font-bold flex items-center justify-between gap-2">
+                        <span>🚚 ফ্রি ডেলিভারি প্রোডাক্ট! স্ট্যান্ডার্ড ডেলিভারিতে সারা দেশে কোনো চার্জ লাগবে না।</span>
+                        <span className="shrink-0 bg-[#00897b] text-white px-2.5 py-0.5 rounded-full font-black">০ ৳ (ফ্রি)</span>
+                      </div>
+                    ) : null}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {(shippingCfg?.options || []).filter(o => o.enabled !== false).map(opt => {
                         const isExpressOpt = String(opt.deliveryType || "").toLowerCase() === "express" || opt.districtRule === "CHANDPUR_ONLY";
                         const isAllowed = !isExpressOpt || isChandpurSelected;
                         const isSelected = effectiveDeliveryType.toLowerCase() === String(opt.deliveryType || "").toLowerCase();
-                        const displayFee = isExpressOpt
-                          ? (Number(opt.fee) || 200)
-                          : (isChandpurSelected ? chandpurStandardFee : (Number(opt.fee) || 120));
+                        const isFreeStdOpt = !isExpressOpt && allPaidItemsFreeDelivery;
+                        const displayFee = hasCustomDeliveryInCart
+                          ? manualCustomDeliveryCharge
+                          : (isFreeStdOpt
+                              ? 0
+                              : (isExpressOpt
+                                  ? (Number(opt.fee) || 200)
+                                  : (isChandpurSelected ? chandpurStandardFee : (Number(opt.fee) || 120))));
 
                         return (
                           <button
@@ -47279,11 +47394,11 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               <span
                                 className="px-2 py-0.5 rounded-full text-[10px] font-black"
                                 style={{
-                                  backgroundColor: isSelected ? (shippingCfg?.buttonBgColor || "#0284c7") : "#e2e8f0",
+                                  backgroundColor: isSelected ? (isFreeStdOpt ? "#00897b" : (shippingCfg?.buttonBgColor || "#0284c7")) : "#e2e8f0",
                                   color: isSelected ? (shippingCfg?.buttonTextColor || "#ffffff") : "#334155"
                                 }}
                               >
-                                ৳{displayFee}
+                                {hasCustomDeliveryInCart ? `৳${displayFee} (কাস্টম)` : (isFreeStdOpt ? "৳0 (ফ্রি)" : `৳${displayFee}`)}
                               </span>
                             </div>
                             <p className="text-[11px] opacity-75 mt-1">{opt.subtitle}</p>
@@ -47639,9 +47754,11 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     <div className="flex justify-between">
                       <span>
                         ডেলিভারি চার্জ
-                        {allPaidItemsFreeDelivery && effectiveDeliveryType !== "Express" && (
+                        {hasCustomDeliveryInCart ? (
+                          <span className="ml-1 text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-full">(✍️ কাস্টম চার্জ)</span>
+                        ) : (allPaidItemsFreeDelivery && effectiveDeliveryType !== "Express") ? (
                           <span className="ml-1 text-[10px] font-bold text-[#00897b]">(🚚 ফ্রি ডেলিভারি পণ্য)</span>
-                        )}
+                        ) : null}
                       </span>
                       <div className="text-right">
                         {totalShippingDiscount > 0 ? (
@@ -51574,7 +51691,20 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 </p>
                               </div>
                             )}
-                            {Boolean(viewProduct.freeDelivery || viewProduct.attributes?.__freeDelivery) && (
+                            {Boolean(viewProduct.customDeliveryEnabled || viewProduct.attributes?.__customDeliveryEnabled === true || viewProduct.attributes?.__customDeliveryEnabled === "true") ? (
+                              <div className="bg-gradient-to-r from-amber-700 via-orange-700 to-rose-800 text-white p-3 shadow-sm flex items-center justify-between gap-2" style={{ borderRadius: dRadius }}>
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="text-lg shrink-0">📦</span>
+                                  <div className="min-w-0">
+                                    <span className="font-extrabold text-xs sm:text-sm block leading-tight">বিশেষ/কাস্টম কুরিয়ার ডেলিভারি প্রোডাক্ট</span>
+                                    <span className="text-[10.5px] text-amber-100 block leading-tight">এই পণ্যটির আকার/কুরিয়ার খরচ অনুযায়ী শুধু নির্ধারিত ডেলিভারি চার্জ প্রযোজ্য (অতিরিক্ত স্টোর চার্জ যুক্ত হবে না)।</span>
+                                  </div>
+                                </div>
+                                <span className="bg-white text-amber-900 text-[10.5px] font-black px-2.5 py-0.5 rounded-full shrink-0">
+                                  {Math.max(0, Number(viewProduct.customDeliveryCharge ?? viewProduct.attributes?.__customDeliveryCharge ?? 0) || 0)} ৳ ডেলিভারি
+                                </span>
+                              </div>
+                            ) : Boolean(viewProduct.freeDelivery || viewProduct.attributes?.__freeDelivery) ? (
                               <div className="bg-gradient-to-r from-teal-600 to-emerald-600 text-white p-3 shadow-sm flex items-center justify-between gap-2" style={{ borderRadius: dRadius }}>
                                 <div className="flex items-center gap-2 min-w-0">
                                   <span className="text-lg shrink-0">🚚</span>
@@ -51585,7 +51715,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 </div>
                                 <span className="bg-white text-teal-800 text-[10px] font-black px-2.5 py-0.5 rounded-full shrink-0">০ ৳ ডেলিভারি</span>
                               </div>
-                            )}
+                            ) : null}
                           </React.Fragment>
                         );
                       }
@@ -54986,6 +55116,70 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           </div>
                         </div>
 
+                        <div className="p-3 rounded-xl bg-amber-50/90 border border-amber-300 space-y-2.5">
+                          <label className="flex items-center justify-between gap-2 cursor-pointer">
+                            <div>
+                              <span className="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
+                                <span>✍️</span>
+                                <span>ম্যানুয়াল কাস্টম ডেলিভারি চার্জ (Manual Delivery Charge)</span>
+                              </span>
+                              <span className="text-[11px] text-amber-800 block mt-0.5">
+                                বড় বা বেশি কুরিয়ার খরচের পণ্যের জন্য শুধু এই চার্জ প্রযোজ্য হবে (আগের স্টোর চার্জ যুক্ত হবে না)
+                              </span>
+                            </div>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(productForm.customDeliveryEnabled)}
+                              onChange={(e) => {
+                                const on = e.target.checked;
+                                setProductForm(prev => ({
+                                  ...prev,
+                                  customDeliveryEnabled: on,
+                                  freeDelivery: on ? false : prev.freeDelivery
+                                }));
+                              }}
+                              className="w-4 h-4 accent-[#b45309]"
+                            />
+                          </label>
+                          {Boolean(productForm.customDeliveryEnabled) && (
+                            <div className="pt-2 border-t border-amber-200 space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <label className="text-xs font-bold text-amber-950">কাস্টম ডেলিভারি চার্জ (BDT) *</label>
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={productForm.customDeliveryCharge !== undefined && productForm.customDeliveryCharge !== null ? productForm.customDeliveryCharge : ""}
+                                    onChange={(e) => {
+                                      const val = e.target.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+                                      setProductForm(prev => ({ ...prev, customDeliveryCharge: val === "" ? "" : Number(val) }));
+                                    }}
+                                    placeholder="যেমন: 250"
+                                    className="w-28 bg-white border border-amber-400 rounded-xl px-3 py-1.5 text-xs font-black text-right text-amber-950 outline-none focus:border-[#b45309]"
+                                  />
+                                  <span className="text-xs font-black text-amber-900">৳</span>
+                                </div>
+                              </div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {[150, 200, 250, 300, 400, 500].map(preset => (
+                                  <button
+                                    key={preset}
+                                    type="button"
+                                    onClick={() => setProductForm(prev => ({ ...prev, customDeliveryCharge: preset }))}
+                                    className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border cursor-pointer ${
+                                      Number(productForm.customDeliveryCharge) === preset
+                                        ? "bg-amber-800 text-white border-amber-800"
+                                        : "bg-white text-amber-900 border-amber-300"
+                                    }`}
+                                  >
+                                    ৳{preset}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
                         <label className="flex items-center justify-between p-3 rounded-xl bg-teal-50/90 border border-teal-300 cursor-pointer">
                           <div>
                             <span className="text-xs font-extrabold text-teal-900 flex items-center gap-1.5">
@@ -54996,8 +55190,15 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           </div>
                           <input
                             type="checkbox"
-                            checked={Boolean(productForm.freeDelivery)}
-                            onChange={(e) => setProductForm(prev => ({ ...prev, freeDelivery: e.target.checked }))}
+                            checked={Boolean(productForm.freeDelivery) && !Boolean(productForm.customDeliveryEnabled)}
+                            onChange={(e) => {
+                              const on = e.target.checked;
+                              setProductForm(prev => ({
+                                ...prev,
+                                freeDelivery: on,
+                                customDeliveryEnabled: on ? false : prev.customDeliveryEnabled
+                              }));
+                            }}
                             className="w-4 h-4 accent-[#00897b]"
                           />
                         </label>
@@ -56115,20 +56316,127 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         <span style={apLabelStyle} className="min-w-0 leading-snug">
                           {ap.shippingLabel || "Shipping Information"} <span className="text-red-500">*</span>
                         </span>
-                        <span className="text-sm font-medium shrink-0 max-w-[52%] flex items-center justify-end gap-1" style={{ color: ap.subTextColor }}>
+                        <span className="text-sm font-medium shrink-0 max-w-[56%] flex items-center justify-end gap-1" style={{ color: ap.subTextColor }}>
                           <span className="truncate flex items-center gap-1">
-                            {productForm.freeDelivery && (
+                            {productForm.customDeliveryEnabled ? (
+                              <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">✍️ কাস্টম: ৳{Number(productForm.customDeliveryCharge) || 0}</span>
+                            ) : productForm.freeDelivery ? (
                               <span className="px-1.5 py-0.5 rounded-full bg-teal-100 text-[#00897b] text-[10px] font-black">🚚 ফ্রি ডেলিভারি</span>
-                            )}
+                            ) : null}
                             <span>
                               {productForm.shippingWeightKg
                                 ? `${productForm.shippingWeightKg} kg${productForm.shippingDimensions ? ` • ${productForm.shippingDimensions}` : ""}`
-                                : (productForm.freeDelivery ? "" : "Set")}
+                                : (productForm.freeDelivery || productForm.customDeliveryEnabled ? "" : "Set")}
                             </span>
                           </span>
                           <span className="font-bold text-base shrink-0">›</span>
                         </span>
                       </button>
+
+                      {/* 12B. Per-Product Delivery Charge Mode (Default vs Manual Custom Charge vs Free) */}
+                      <div className="px-3.5 sm:px-4 py-3.5 space-y-2.5 bg-amber-50/45">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span style={apLabelStyle} className="leading-snug flex items-center gap-1.5">
+                            <span>🚚</span>
+                            <span>ডেলিভারি চার্জ (Delivery Charge)</span>
+                          </span>
+                          <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
+                            {productForm.customDeliveryEnabled
+                              ? `ম্যানুয়াল: ৳${Number(productForm.customDeliveryCharge) || 0}`
+                              : productForm.freeDelivery
+                                ? "ফ্রি ডেলিভারি (৳0)"
+                                : "স্টোর ডিফল্ট"}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setProductForm(prev => ({ ...prev, customDeliveryEnabled: false, freeDelivery: false }))}
+                            className={`px-2 py-2 rounded-xl text-[11px] font-bold border text-center transition cursor-pointer ${
+                              !productForm.customDeliveryEnabled && !productForm.freeDelivery
+                                ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                            }`}
+                          >
+                            🏪 ডিফল্ট রেট
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setProductForm(prev => ({ ...prev, customDeliveryEnabled: true, freeDelivery: false }))}
+                            className={`px-2 py-2 rounded-xl text-[11px] font-bold border text-center transition cursor-pointer ${
+                              productForm.customDeliveryEnabled
+                                ? "bg-amber-800 text-white border-amber-800 shadow-xs"
+                                : "bg-white text-amber-900 border-amber-300 hover:bg-amber-50"
+                            }`}
+                          >
+                            ✍️ ম্যানুয়াল চার্জ
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setProductForm(prev => ({ ...prev, customDeliveryEnabled: false, freeDelivery: true }))}
+                            className={`px-2 py-2 rounded-xl text-[11px] font-bold border text-center transition cursor-pointer ${
+                              !productForm.customDeliveryEnabled && productForm.freeDelivery
+                                ? "bg-[#00897b] text-white border-[#00897b] shadow-xs"
+                                : "bg-white text-teal-800 border-teal-300 hover:bg-teal-50"
+                            }`}
+                          >
+                            🚚 ফ্রি ডেলিভারি
+                          </button>
+                        </div>
+
+                        {productForm.customDeliveryEnabled && (
+                          <div className="bg-white rounded-xl border-2 border-amber-400 p-3 space-y-2 shadow-2xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <span className="text-xs font-extrabold text-amber-950 block">
+                                  ম্যানুয়াল ডেলিভারি চার্জ (BDT) <span className="text-red-500">*</span>
+                                </span>
+                                {(productForm.customDeliveryCharge === "" || productForm.customDeliveryCharge === null || productForm.customDeliveryCharge === undefined) && (
+                                  <span className="text-[11px] font-semibold text-red-500">কত টাকা ডেলিভারি চার্জ হবে লিখুন</span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={productForm.customDeliveryCharge !== undefined && productForm.customDeliveryCharge !== null ? productForm.customDeliveryCharge : ""}
+                                  onChange={(e) => {
+                                    const val = e.target.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+                                    setProductForm(prev => ({ ...prev, customDeliveryCharge: val === "" ? "" : Number(val) }));
+                                  }}
+                                  placeholder="যেমন: 250"
+                                  style={{ ...apInputStyle, backgroundColor: "#fffbeb", borderColor: "#f59e0b" }}
+                                  className="w-24 text-right font-black px-2.5 py-1.5 rounded-lg outline-none"
+                                />
+                                <span className="text-xs font-black text-amber-900">BDT</span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[10.5px] font-bold text-slate-500">দ্রুত সেট:</span>
+                              {[150, 200, 250, 300, 400, 500].map(preset => (
+                                <button
+                                  key={preset}
+                                  type="button"
+                                  onClick={() => setProductForm(prev => ({ ...prev, customDeliveryCharge: preset }))}
+                                  className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold border cursor-pointer transition ${
+                                    Number(productForm.customDeliveryCharge) === preset
+                                      ? "bg-amber-800 text-white border-amber-800"
+                                      : "bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100"
+                                  }`}
+                                >
+                                  ৳{preset}
+                                </button>
+                              ))}
+                            </div>
+
+                            <p className="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 font-semibold leading-snug">
+                              ✓ এই প্রোডাক্টে শুধুমাত্র আপনার দেওয়া <strong>৳{Number(productForm.customDeliveryCharge) || 0}</strong> ডেলিভারি চার্জ প্রযোজ্য হবে — স্টোরের আগের সেটআপ করা ডিফল্ট চার্জ (৳{config.deliveryInsideDhaka ?? 60}/৳{config.deliveryOutsideDhaka ?? 120}) বা ফ্রি ডেলিভারি থ্রেশহোল্ড আলাদাভাবে যোগ হবে না।
+                            </p>
+                          </div>
+                        )}
+                      </div>
 
                       {/* 13. Warranty Information */}
                       <button
@@ -56236,9 +56544,26 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         </button>
                         <button
                           type="button"
-                          onClick={() => setProductForm(prev => ({ ...prev, freeDelivery: !prev.freeDelivery }))}
+                          onClick={() => setProductForm(prev => ({
+                            ...prev,
+                            customDeliveryEnabled: !prev.customDeliveryEnabled,
+                            freeDelivery: !prev.customDeliveryEnabled ? false : prev.freeDelivery
+                          }))}
                           className={`px-2.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
-                            productForm.freeDelivery ? "bg-[#00897b] text-white border-[#00897b] shadow-xs" : "bg-slate-50 text-slate-700 border-slate-200"
+                            productForm.customDeliveryEnabled ? "bg-amber-800 text-white border-amber-800 shadow-xs" : "bg-slate-50 text-slate-700 border-slate-200"
+                          }`}
+                        >
+                          ✍️ {productForm.customDeliveryEnabled ? `কাস্টম ডেলিভারি (৳${Number(productForm.customDeliveryCharge) || 0})` : "কাস্টম ডেলিভারি"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setProductForm(prev => ({
+                            ...prev,
+                            freeDelivery: !prev.freeDelivery,
+                            customDeliveryEnabled: !prev.freeDelivery ? false : prev.customDeliveryEnabled
+                          }))}
+                          className={`px-2.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                            !productForm.customDeliveryEnabled && productForm.freeDelivery ? "bg-[#00897b] text-white border-[#00897b] shadow-xs" : "bg-slate-50 text-slate-700 border-slate-200"
                           }`}
                         >
                           🚚 ফ্রি ডেলিভারি
@@ -56298,6 +56623,9 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     if (!saveAsDraft && resolvedInputRegular <= 0) {
                       return notify("Publish করতে Price(BDT) আবশ্যক!");
                     }
+                    if (!saveAsDraft && productForm.customDeliveryEnabled && (productForm.customDeliveryCharge === "" || productForm.customDeliveryCharge === null || productForm.customDeliveryCharge === undefined || Number(productForm.customDeliveryCharge) < 0)) {
+                      return notify("ম্যানুয়াল ডেলিভারি চার্জ চালু করলে কত টাকা (BDT) চার্জ হবে তা লিখে দিন!");
+                    }
                     const allImages = [...(productForm.images || [])];
                     if (imageUrlInput && !allImages.includes(imageUrlInput)) {
                       allImages.push(imageUrlInput);
@@ -56336,10 +56664,23 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       nextAttributes.__discountMode = "amount";
                       delete nextAttributes.__discountPercent;
                     }
-                    if (productForm.freeDelivery) {
-                      nextAttributes.__freeDelivery = true;
-                    } else {
+                    const isCustomDelSaved = Boolean(productForm.customDeliveryEnabled);
+                    const customDelChargeSaved = isCustomDelSaved
+                      ? Math.max(0, Math.round(Number(productForm.customDeliveryCharge) || 0))
+                      : 0;
+                    const isFreeDelSaved = !isCustomDelSaved && Boolean(productForm.freeDelivery);
+                    if (isCustomDelSaved) {
+                      nextAttributes.__customDeliveryEnabled = true;
+                      nextAttributes.__customDeliveryCharge = customDelChargeSaved;
                       delete nextAttributes.__freeDelivery;
+                    } else {
+                      delete nextAttributes.__customDeliveryEnabled;
+                      delete nextAttributes.__customDeliveryCharge;
+                      if (isFreeDelSaved) {
+                        nextAttributes.__freeDelivery = true;
+                      } else {
+                        delete nextAttributes.__freeDelivery;
+                      }
                     }
 
                     const normalizedVideoUrl = (productForm.videoUrl || "").trim();
@@ -56354,7 +56695,9 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     const payloadFields = {
                       ...productForm,
                       attributes: nextAttributes,
-                      freeDelivery: Boolean(productForm.freeDelivery),
+                      freeDelivery: isFreeDelSaved,
+                      customDeliveryEnabled: isCustomDelSaved,
+                      customDeliveryCharge: customDelChargeSaved,
                       price: cleanPrice,
                       regularPrice: cleanRegular,
                       offerPrice: hasValidOffer ? cleanOffer : 0,
