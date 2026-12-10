@@ -4028,7 +4028,7 @@
             <div className="min-h-screen bg-[#F8F9FA] flex flex-col items-center justify-center p-6 text-center">
               <div className="bg-white p-8 rounded-2xl border-[1.5px] border-[#111111] shadow-xl max-w-md w-full space-y-4">
                 <span className="text-4xl block">👑</span>
-                <h2 className="text-xl font-black text-[#111111]">টয়ভার্স বিডি (ToyVerse BD)</h2>
+                <h2 className="text-xl font-black text-[#111111]">সাজগোজ ফ্যাশন (SAJGOJ FASHION)</h2>
                 <p className="text-xs text-slate-600">
                   নেটওয়ার্ক বা ক্যাশ জনিত কারণে পেজটি রিলোড করা প্রয়োজন। নিচের বাটনে ক্লিক করুন।
                 </p>
@@ -18251,7 +18251,7 @@
           sku: product.sku || product.id,
           qty: Math.abs(delta),
           oldStock,
-          newStock,
+          newStock: nextStock,
           source: reasonLabel,
           user: "Admin"
         };
@@ -24520,38 +24520,41 @@
                             key={sec.id}
                             className="p-1.5 flex items-center gap-1.5 overflow-x-auto scrollbar-none"
                             style={{
-                              background: `linear-gradient(135deg, ${hp.catSliderBlockBg || "#ffffff"}, ${hp.catSliderBlockBgEnd || "#ffffff"})`,
+                              background: hp.catSliderBlockBg || "#FFFFFF",
                               border: `${hp.catSliderBorderWidthPx ?? 1}px solid ${hp.catSliderBlockBorder || "#e5e7eb"}`,
                               borderRadius: `${hp.catSliderBlockRadiusPx ?? 16}px`
                             }}
                           >
                             {hp.showAllCatTile !== false && (
                               <div
-                                className="w-12 p-1 flex flex-col items-center shrink-0"
+                                className="w-12 p-1 flex flex-col items-center shrink-0 bg-[#FFD400] border-[1.5px] border-[#111111]"
                                 style={{
-                                  background: `linear-gradient(135deg, ${hp.catCardBg || "#ffffff"}, ${hp.catCardBgEnd || "#f8f9fa"})`,
-                                  border: `1px solid ${hp.catActiveBorderColor || hp.catCardBorder || "#8d0d1d"}`,
-                                  borderRadius: `${hp.catCardRadiusPx ?? 12}px`
+                                  borderRadius: `${hp.catCardRadiusPx ?? 10}px`
                                 }}
                               >
-                                <span className="w-7 h-7 rounded-md flex items-center justify-center text-xs" style={{ background: hp.catIconBoxBg || "#fdf2f2", border: `1px solid ${hp.catIconBoxBorder || "#f2cfd3"}` }}>{hp.allCatTileIcon || "🌟"}</span>
-                                <span className="mt-0.5 px-1 rounded-full text-[7.5px] font-black truncate max-w-full" style={{ background: hp.catLabelBg || "#ffffff", color: hp.catTextColor || "#111827" }}>{hp.allCatTileLabel || "সকল পণ্য"}</span>
+                                <span className="w-7 h-7 rounded-md flex items-center justify-center text-xs bg-[#111111] text-[#FFD400]">{hp.allCatTileIcon || "🌟"}</span>
+                                <span className="mt-0.5 px-1 text-[7.5px] font-black truncate max-w-full text-[#111111]">{hp.allCatTileLabel || "সব ক্যাটাগরি"}</span>
                               </div>
                             )}
-                            {orderedCatsForPreview.map((catName) => (
-                              <div
-                                key={catName}
-                                className="w-12 p-1 flex flex-col items-center shrink-0"
-                                style={{
-                                  background: `linear-gradient(135deg, ${hp.catCardBg || "#ffffff"}, ${hp.catCardBgEnd || "#f8f9fa"})`,
-                                  border: `1px solid ${hp.catCardBorder || "#e5e7eb"}`,
-                                  borderRadius: `${hp.catCardRadiusPx ?? 12}px`
-                                }}
-                              >
-                                <span className="w-7 h-7 rounded-md flex items-center justify-center text-xs" style={{ background: hp.catIconBoxBg || "#fdf2f2", border: `1px solid ${hp.catIconBoxBorder || "#f2cfd3"}` }}>✨</span>
-                                <span className="mt-0.5 px-1 rounded-full text-[7.5px] font-black truncate max-w-full" style={{ background: hp.catLabelBg || "#ffffff", color: hp.catTextColor || "#111827" }}>{catName}</span>
-                              </div>
-                            ))}
+                            {orderedCatsForPreview.map((catName) => {
+                              const catObj = displayCategories.find(c => c.name === catName);
+                              return (
+                                <div
+                                  key={catName}
+                                  className="w-12 p-1 flex flex-col items-center shrink-0 bg-[#FFFFFF] border-[1.5px] border-[#FFD400]"
+                                  style={{
+                                    borderRadius: `${hp.catCardRadiusPx ?? 10}px`
+                                  }}
+                                >
+                                  <span className="w-7 h-7 rounded-md flex items-center justify-center text-xs overflow-hidden bg-[#F8F9FA] border border-[#e5e7eb]">
+                                    {catObj?.imageUrl ? (
+                                      <img src={catObj.imageUrl} alt={catName} className="w-full h-full object-cover" />
+                                    ) : (catObj?.icon || "✨")}
+                                  </span>
+                                  <span className="mt-0.5 px-1 text-[7.5px] font-bold truncate max-w-full text-[#111111]">{catName}</span>
+                                </div>
+                              );
+                            })}
                           </div>
                         );
                       }
@@ -27199,6 +27202,287 @@
         } catch(err) {
           notify(`কুপন কোড: ${code}`);
         }
+      };
+
+      const resolveDashboardOrderProgress = (rawStatus) => {
+        const s = String(rawStatus || "").trim().toLowerCase();
+        if (s === "cancelled" || s === "canceled" || s === "cancellation") {
+          return { stepIdx: 0, isException: true, labelBn: "অর্ডার বাতিল (Cancelled)", hintBn: "এই অর্ডারটি বাতিল করা হয়েছে। রিফান্ড বা সহায়তার জন্য সাপোর্টে যোগাযোগ করুন।" };
+        }
+        if (s === "returned" || s === "failed delivered" || s === "failed delivery" || s === "failed_delivered") {
+          return { stepIdx: 0, isException: true, labelBn: "রিটার্ন / ডেলিভারি ব্যর্থ", hintBn: "পার্সেলটি ডেলিভারি হয়নি বা রিটার্ন প্রক্রিয়ায় রয়েছে।" };
+        }
+        if (s === "delivered" || s === "রিসিভড" || s === "completed") {
+          return { stepIdx: 3, isException: false, labelBn: "ডেলিভারি সম্পন্ন (Delivered)", hintBn: "আপনার পার্সেলটি সফলভাবে ডেলিভারি হয়েছে!" };
+        }
+        if (s === "shipped" || s === "shipping" || s.includes("transit")) {
+          return { stepIdx: 2, isException: false, labelBn: "কুরিয়ারে পাঠানো হয়েছে (Shipped)", hintBn: "আপনার পার্সেলটি ডেলিভারির পথে রয়েছে।" };
+        }
+        if (s === "confirmed" || s === "processing" || s === "to ship" || s === "to_ship" || s.includes("pack")) {
+          return { stepIdx: 1, isException: false, labelBn: "প্রসেসিং (Processing)", hintBn: "আপনার পণ্য প্যাকেজিং ও কুরিয়ারের জন্য প্রস্তুত হচ্ছে।" };
+        }
+        return { stepIdx: 0, isException: false, labelBn: "অর্ডার গৃহীত (Pending)", hintBn: "আপনার অর্ডারটি যাচাই করা হচ্ছে।" };
+      };
+
+      const openProductDetailsModal = (prod) => {
+        if (!prod) return;
+        setViewProduct(prod);
+        setSelectedDetailImg(0);
+        setProductQty(1);
+      };
+
+      const handleHeroBannerClick = (banner) => {
+        const raw = String(banner?.link || "").trim();
+        if (!raw) return;
+        if (raw.startsWith("#")) {
+          navigateHash(raw.slice(1) || "/");
+          return;
+        }
+        if (raw.startsWith("/")) {
+          navigateHash(raw);
+          return;
+        }
+        if (raw.toLowerCase().startsWith("category:")) {
+          const catName = raw.slice(9).trim();
+          if (catName) {
+            setSelectedCat(catName);
+            setSelectedSubCat("All");
+            setActiveTab("Storefront");
+            setTimeout(() => document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth" }), 60);
+          }
+          return;
+        }
+        if (raw.toLowerCase().startsWith("product:")) {
+          const pid = raw.slice(8).trim();
+          const matched = (products || []).find(p => String(p.id) === pid || String(p.sku) === pid);
+          if (matched) openProductDetailsModal(matched);
+          return;
+        }
+        const safeUrl = sanitizePhotoUrl(raw) || (/^https?:\/\//i.test(raw) ? raw : "");
+        if (safeUrl) {
+          try {
+            const parsed = new URL(safeUrl, window.location.origin);
+            if (parsed.origin === window.location.origin && parsed.hash) {
+              navigateHash(parsed.hash.replace(/^#/, "") || "/");
+            } else {
+              window.open(safeUrl, "_blank", "noopener,noreferrer");
+            }
+          } catch (e) {
+            window.open(safeUrl, "_blank", "noopener,noreferrer");
+          }
+        }
+      };
+
+      const exportBackup = () => {
+        try {
+          const snapshot = {
+            version: "2.0",
+            store: "SAJGOJ FASHION",
+            exportedAt: new Date().toISOString(),
+            products,
+            categories,
+            orders,
+            returns,
+            coupons,
+            vouchers,
+            banners,
+            homeSections,
+            config,
+            combos,
+            reviews,
+            productQuestions,
+            reels,
+            spinLeads,
+            spinPrizes,
+            courier,
+            pixel,
+            seo,
+            loyalty,
+            loyaltyCustomerMap,
+            managedUsers,
+            stockLogs
+          };
+          const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `sajgoj-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          notify("💾 সম্পূর্ণ ডাটাবেজ ব্যাকআপ JSON ডাউনলোড সম্পন্ন!");
+        } catch (err) {
+          notify("⚠️ ব্যাকআপ তৈরি করতে সমস্যা হয়েছে: " + (err?.message || "ত্রুটি"));
+        }
+      };
+
+      const importBackup = (e) => {
+        const file = e?.target?.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev?.target?.result || "{}"));
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+              notify("⚠️ সঠিক ব্যাকআপ JSON ফাইল নয়!");
+              return;
+            }
+            const hasKnownKey = ["products", "categories", "orders", "config", "banners", "coupons"].some(k => k in parsed);
+            if (!hasKnownKey) {
+              notify("⚠️ এই JSON ফাইলে বৈধ স্টোর ডাটা পাওয়া যায়নি!");
+              return;
+            }
+            if (!confirm("আপনি কি নিশ্চিতভাবে এই ব্যাকআপ ফাইল থেকে ডাটা রিস্টোর করতে চান? বর্তমান লোকাল ডাটা আপডেট হবে।")) return;
+
+            if (Array.isArray(parsed.products)) {
+              const norm = normalizeProductsList(parsed.products);
+              setProducts(norm);
+              setStored("products", norm);
+              norm.forEach(p => { if (p?.id) markDirtySync("products", p.id); });
+            }
+            if (Array.isArray(parsed.categories)) {
+              setCategories(parsed.categories);
+              setStored("categories", parsed.categories);
+              parsed.categories.forEach(c => { if (c?.id) markDirtySync("categories", c.id); });
+            }
+            if (Array.isArray(parsed.orders)) {
+              setOrders(parsed.orders);
+              setStored("orders", parsed.orders);
+            }
+            if (Array.isArray(parsed.returns)) {
+              setReturns(parsed.returns);
+              setStored("returns", parsed.returns);
+            }
+            if (Array.isArray(parsed.coupons)) {
+              setCoupons(parsed.coupons);
+              setStored("coupons", parsed.coupons);
+              parsed.coupons.forEach(cp => { if (cp?.id) markDirtySync("coupons", cp.id); });
+            }
+            if (Array.isArray(parsed.vouchers)) {
+              setVouchers(parsed.vouchers);
+              setStored("vouchers", parsed.vouchers);
+            }
+            if (Array.isArray(parsed.banners)) {
+              setBanners(parsed.banners);
+              setStored("banners", parsed.banners);
+              parsed.banners.forEach(b => { if (b?.id) markDirtySync("banners", b.id); });
+            }
+            if (Array.isArray(parsed.homeSections)) {
+              const normSecs = normalizeHomeSectionsList(parsed.homeSections);
+              setHomeSections(normSecs);
+              setStored("home_sections", normSecs);
+            }
+            if (parsed.config && typeof parsed.config === "object") {
+              const mergedCfg = mergeStoreConfig(initialStoreConfig, parsed.config);
+              setConfig(mergedCfg);
+              setStored("config", mergedCfg);
+            }
+            if (Array.isArray(parsed.combos)) {
+              setCombos(parsed.combos);
+              setStored("combos", parsed.combos);
+              parsed.combos.forEach(cb => { if (cb?.id) markDirtySync("combos", cb.id); });
+            }
+            if (Array.isArray(parsed.reviews)) {
+              setReviews(parsed.reviews);
+              setStored("reviews", parsed.reviews);
+            }
+            if (Array.isArray(parsed.productQuestions)) {
+              setProductQuestions(parsed.productQuestions);
+              setStored("product_questions", parsed.productQuestions);
+            }
+            if (Array.isArray(parsed.reels)) {
+              setReels(parsed.reels);
+              setStored("reels", parsed.reels);
+            }
+            if (Array.isArray(parsed.spinLeads)) {
+              setSpinLeads(parsed.spinLeads);
+              setStored("spin_leads", parsed.spinLeads);
+            }
+            if (Array.isArray(parsed.spinPrizes)) {
+              setSpinPrizes(parsed.spinPrizes);
+              setStored("spin_prizes", parsed.spinPrizes);
+            }
+            if (parsed.courier && typeof parsed.courier === "object") {
+              setCourier(parsed.courier);
+              setStored("courier", parsed.courier);
+            }
+            if (parsed.pixel && typeof parsed.pixel === "object") {
+              setPixel(parsed.pixel);
+              setStored("pixel", parsed.pixel);
+            }
+            if (parsed.seo && typeof parsed.seo === "object") {
+              setSeo(parsed.seo);
+              setStored("seo", parsed.seo);
+            }
+            if (parsed.loyalty && typeof parsed.loyalty === "object") {
+              setLoyalty(parsed.loyalty);
+              setStored("loyalty", parsed.loyalty);
+            }
+            if (parsed.loyaltyCustomerMap && typeof parsed.loyaltyCustomerMap === "object") {
+              setLoyaltyCustomerMap(parsed.loyaltyCustomerMap);
+              setStored("loyalty_customers", parsed.loyaltyCustomerMap);
+            }
+            if (Array.isArray(parsed.managedUsers)) {
+              setManagedUsers(parsed.managedUsers);
+              setStored("users_registry", parsed.managedUsers);
+            }
+            if (Array.isArray(parsed.stockLogs)) {
+              setStockLogs(parsed.stockLogs);
+              setStored("stock_logs", parsed.stockLogs);
+            }
+            notify("✅ ব্যাকআপ ডাটা সফলভাবে রিস্টোর করা হয়েছে!");
+          } catch (err) {
+            notify("⚠️ JSON ফাইলটি পড়া যায়নি! সঠিক ব্যাকআপ ফাইল সিলেক্ট করুন।");
+          } finally {
+            if (e?.target) e.target.value = "";
+          }
+        };
+        reader.onerror = () => {
+          notify("⚠️ ফাইল পড়তে সমস্যা হয়েছে!");
+          if (e?.target) e.target.value = "";
+        };
+        reader.readAsText(file);
+      };
+
+      const resetToDefaults = () => {
+        if (!confirm("আপনি কি নিশ্চিতভাবে সব প্রোডাক্ট, ক্যাটাগরি ও সেটিংস ডিফল্ট ডেমো ডাটায় রিসেট করতে চান?")) return;
+        const defProds = normalizeProductsList(initialProducts);
+        setProducts(defProds);
+        setStored("products", defProds);
+        setCategories(initialCategories);
+        setStored("categories", initialCategories);
+        setOrders(initialOrders);
+        setStored("orders", initialOrders);
+        setReturns(initialReturns);
+        setStored("returns", initialReturns);
+        setCoupons(initialCoupons);
+        setStored("coupons", initialCoupons);
+        setVouchers(initialVouchers);
+        setStored("vouchers", initialVouchers);
+        setBanners(initialBanners);
+        setStored("banners", initialBanners);
+        setHomeSections(initialHomeSections);
+        setStored("home_sections", initialHomeSections);
+        setConfig(initialStoreConfig);
+        setStored("config", initialStoreConfig);
+        setCombos(initialCombos);
+        setStored("combos", initialCombos);
+        setReviews(initialReviews);
+        setStored("reviews", initialReviews);
+        setReels(initialReels);
+        setStored("reels", initialReels);
+        setSpinPrizes(initialSpinPrizes);
+        setStored("spin_prizes", initialSpinPrizes);
+        setCourier(initialCourierConfig);
+        setStored("courier", initialCourierConfig);
+        setPixel(initialPixelConfig);
+        setStored("pixel", initialPixelConfig);
+        setSeo(initialSeoConfig);
+        setStored("seo", initialSeoConfig);
+        setLoyalty(initialLoyaltyConfig);
+        setStored("loyalty", initialLoyaltyConfig);
+        notify("🔄 ডিফল্ট ডেমো ডাটা সফলভাবে রিস্টোর করা হয়েছে!");
       };
 
       // Auto Carousel
@@ -33275,84 +33559,19 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                   const renderCategorySliderBlock = (secObj = (homeSections || []).find(s => s.type === "category_slider")) => {
                     if (hp.showCategorySlider === false) return null;
                     const csv = getBlockCustomStyleVars(secObj);
-                    const activeMainCatObj = selectedCat !== "All" ? categories.find(c => c.name === selectedCat) : null;
-                    const rowSubCategories = (() => {
-                      const allSubs = categories.filter(c => c.type === "sub");
-                      if (activeMainCatObj) {
-                        const matched = allSubs.filter(s => s.parentId === activeMainCatObj.id || s.parentId === activeMainCatObj.name);
-                        if (matched.length > 0) return matched;
-                      }
-                      const seenNames = new Set();
-                      return allSubs.filter(s => {
-                        const key = String(s.name || "").trim();
-                        if (!key || seenNames.has(key)) return false;
-                        seenNames.add(key);
-                        return true;
-                      });
+                    const sliderCategories = (() => {
+                      const mainOnly = displayCategories.filter(c => c.type !== "parent" && c.showInSlider !== false);
+                      return mainOnly.length > 0 ? mainOnly : displayCategories;
                     })();
 
                     return (
                       <div
-                        className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] p-2.5 space-y-2 w-full min-w-0"
+                        className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] p-2 sm:p-2.5 w-full min-w-0"
                         style={csv.containerStyle}
                       >
-                        {/* Row 1: Single-line Horizontal Yellow Pills (Sub-categories / Collections / BOGO) */}
-                        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto scrollbar-hide py-0.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedCat("All");
-                              setSelectedSubCat("All");
-                            }}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition bg-[#FFD400] border-[1.5px] border-[#111111] text-[#111111] ${
-                              selectedCat === "All" && selectedSubCat === "All" ? "ring-1 ring-[#111111]" : "opacity-90 hover:opacity-100"
-                            }`}
-                          >
-                            সব কালেকশন
-                          </button>
-
-                          {rowSubCategories.map(sub => {
-                            const isSubActive = selectedSubCat === sub.name;
-                            return (
-                              <button
-                                key={sub.id || sub.name}
-                                type="button"
-                                onClick={() => {
-                                  const parentMain = categories.find(c => c.id === sub.parentId || c.name === sub.parentId);
-                                  if (parentMain && parentMain.name && selectedCat !== parentMain.name) {
-                                    setSelectedCat(parentMain.name);
-                                  }
-                                  setSelectedSubCat(isSubActive ? "All" : sub.name);
-                                }}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition bg-[#FFD400] border-[1.5px] border-[#111111] text-[#111111] ${
-                                  isSubActive ? "ring-1 ring-[#111111]" : "opacity-90 hover:opacity-100"
-                                }`}
-                              >
-                                {sub.name}
-                              </button>
-                            );
-                          })}
-
-                          {bogoProductsCount > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedCat(selectedCat === "BOGO" ? "All" : "BOGO");
-                                setSelectedSubCat("All");
-                              }}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition bg-[#FFD400] border-[1.5px] border-[#111111] text-[#111111] ${
-                                selectedCat === "BOGO" ? "ring-1 ring-[#111111]" : "opacity-90 hover:opacity-100"
-                              }`}
-                            >
-                              BOGO ({bogoProductsCount})
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Row 2: Single-line Horizontal Black Pills (Main Categories) */}
                         <div
                           id="category-slider-scroll"
-                          className="flex flex-nowrap items-center gap-2 overflow-x-auto scrollbar-hide py-0.5"
+                          className="flex flex-nowrap items-stretch gap-2 overflow-x-auto scrollbar-hide py-0.5"
                         >
                           {hp.showAllCatTile !== false && (
                             <button
@@ -33363,16 +33582,55 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 const el = document.getElementById("products-section");
                                 if (el) el.scrollIntoView({ behavior: "smooth" });
                               }}
-                              className={`px-3 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 cursor-pointer transition bg-[#111111] border-[1.5px] border-[#FFD400] ${
-                                selectedCat === "All" ? "text-[#FFD400] font-extrabold" : "text-[#FFFFFF] font-bold"
+                              className={`w-[74px] sm:w-[84px] p-1.5 rounded-xl flex flex-col items-center gap-1 shrink-0 cursor-pointer transition ${
+                                selectedCat === "All"
+                                  ? "bg-[#FFD400] border-[1.5px] border-[#111111] text-[#111111]"
+                                  : "bg-[#FFFFFF] border-[1.5px] border-[#FFD400] text-[#111111] hover:bg-[#F8F9FA]"
                               }`}
                             >
-                              সব ক্যাটাগরি
+                              <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center shrink-0 text-xl ${
+                                selectedCat === "All"
+                                  ? "bg-[#111111] text-[#FFD400] border border-[#111111]"
+                                  : "bg-[#F8F9FA] text-[#111111] border border-[#e5e7eb]"
+                              }`}>
+                                {hp.allCatTileIcon || "🌟"}
+                              </div>
+                              <span className="text-[10.5px] sm:text-[11px] font-extrabold leading-tight text-center truncate w-full px-0.5">
+                                {hp.allCatTileLabel || "সব ক্যাটাগরি"}
+                              </span>
                             </button>
                           )}
 
-                          {displayCategories.map(cat => {
+                          {bogoProductsCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedCat(selectedCat === "BOGO" ? "All" : "BOGO");
+                                setSelectedSubCat("All");
+                                const el = document.getElementById("products-section");
+                                if (el) el.scrollIntoView({ behavior: "smooth" });
+                              }}
+                              className={`w-[74px] sm:w-[84px] p-1.5 rounded-xl flex flex-col items-center gap-1 shrink-0 cursor-pointer transition relative ${
+                                selectedCat === "BOGO"
+                                  ? "bg-[#111111] border-[1.5px] border-[#FFD400] text-[#FFD400]"
+                                  : "bg-[#FFFFFF] border-[1.5px] border-[#FFD400] text-[#111111] hover:bg-[#F8F9FA]"
+                              }`}
+                            >
+                              <span className="absolute top-1 right-1 bg-[#FFD400] text-[#111111] border border-[#111111] text-[8.5px] font-extrabold px-1 rounded leading-tight z-10 font-mono-num">
+                                {bogoProductsCount}
+                              </span>
+                              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center shrink-0 text-xl bg-[#FFD400] text-[#111111] border border-[#111111]">
+                                🎁
+                              </div>
+                              <span className="text-[10.5px] sm:text-[11px] font-extrabold leading-tight text-center truncate w-full px-0.5">
+                                BOGO অফার
+                              </span>
+                            </button>
+                          )}
+
+                          {sliderCategories.map(cat => {
                             const isSelected = selectedCat === cat.name;
+                            const catImg = cat.imageUrl || (products || []).find(p => p.category === cat.name && p.images && p.images[0])?.images?.[0] || "";
                             return (
                               <button
                                 key={cat.id || cat.name}
@@ -33383,11 +33641,47 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   const el = document.getElementById("products-section");
                                   if (el) el.scrollIntoView({ behavior: "smooth" });
                                 }}
-                                className={`px-3 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 cursor-pointer transition bg-[#111111] border-[1.5px] border-[#FFD400] ${
-                                  isSelected ? "text-[#FFD400] font-extrabold" : "text-[#FFFFFF] font-bold"
+                                className={`w-[74px] sm:w-[84px] p-1.5 rounded-xl flex flex-col items-center gap-1 shrink-0 cursor-pointer transition relative ${
+                                  isSelected
+                                    ? "bg-[#FFD400] border-[1.5px] border-[#111111] text-[#111111]"
+                                    : "bg-[#FFFFFF] border-[1.5px] border-[#FFD400] text-[#111111] hover:bg-[#F8F9FA]"
                                 }`}
                               >
-                                {cat.name}
+                                {cat.badge && (
+                                  <span className="absolute top-1 left-1 bg-[#111111] text-[#FFD400] border border-[#FFD400] text-[8px] font-extrabold px-1 rounded leading-tight z-10 max-w-[60px] truncate">
+                                    {cat.badge}
+                                  </span>
+                                )}
+                                <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-lg overflow-hidden flex items-center justify-center shrink-0 ${
+                                  isSelected
+                                    ? "bg-[#FFFFFF] border border-[#111111]"
+                                    : "bg-[#F8F9FA] border border-[#e5e7eb]"
+                                }`}>
+                                  {catImg ? (
+                                    <img
+                                      src={catImg}
+                                      alt={cat.name}
+                                      className="w-full h-full object-cover"
+                                      loading="lazy"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = "none";
+                                        const fallback = e.currentTarget.nextElementSibling;
+                                        if (fallback) fallback.style.display = "flex";
+                                      }}
+                                    />
+                                  ) : null}
+                                  <span
+                                    className="w-full h-full items-center justify-center text-xl"
+                                    style={{ display: catImg ? "none" : "flex" }}
+                                  >
+                                    {cat.icon || "✨"}
+                                  </span>
+                                </div>
+                                <span className={`text-[10.5px] sm:text-[11px] leading-tight text-center truncate w-full px-0.5 ${
+                                  isSelected ? "font-extrabold text-[#111111]" : "font-bold text-[#111111]"
+                                }`}>
+                                  {cat.name}
+                                </span>
                               </button>
                             );
                           })}
@@ -34163,6 +34457,48 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               </button>
                             </div>
                           </div>
+
+                          {(() => {
+                            const activeMainCatObj = selectedCat !== "All" && selectedCat !== "BOGO"
+                              ? categories.find(c => c.name === selectedCat)
+                              : null;
+                            const matchingSubs = activeMainCatObj
+                              ? categories.filter(s => s.type === "sub" && (s.parentId === activeMainCatObj.id || s.parentId === activeMainCatObj.name))
+                              : [];
+                            if (matchingSubs.length === 0) return null;
+                            return (
+                              <div className="flex flex-nowrap items-center gap-2 overflow-x-auto scrollbar-hide py-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedSubCat("All")}
+                                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition ${
+                                    selectedSubCat === "All"
+                                      ? "bg-[#FFD400] border-[1.5px] border-[#111111] text-[#111111]"
+                                      : "bg-[#FFFFFF] border-[1.5px] border-[#FFD400] text-[#111111]"
+                                  }`}
+                                >
+                                  সব {selectedCat}
+                                </button>
+                                {matchingSubs.map(sub => {
+                                  const isSubActive = selectedSubCat === sub.name;
+                                  return (
+                                    <button
+                                      key={sub.id || sub.name}
+                                      type="button"
+                                      onClick={() => setSelectedSubCat(isSubActive ? "All" : sub.name)}
+                                      className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition ${
+                                        isSubActive
+                                          ? "bg-[#FFD400] border-[1.5px] border-[#111111] text-[#111111]"
+                                          : "bg-[#FFFFFF] border-[1.5px] border-[#FFD400] text-[#111111]"
+                                      }`}
+                                    >
+                                      {sub.name}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            );
+                          })()}
 
                           {filteredProducts.length === 0 ? (
                             <div className="text-center py-14 bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] p-6">
@@ -52707,7 +53043,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             <button
                               type="button"
                               disabled={isFetchingUrl}
-                              onClick={() => fetchProductFromUrl(externalLinkInput)}
+                              onClick={handleSmartFetch}
                               className="bg-[#f97316] hover:bg-[#ea580c] text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
                             >
                               {isFetchingUrl ? "⏳..." : "ফেচ করুন"}
