@@ -7580,7 +7580,7 @@
       const [adminV2MobileSidebar, setAdminV2MobileSidebar] = useState(false);
       const [adminV2NotifOpen, setAdminV2NotifOpen] = useState(false);
       const [adminStudioCategoryFilter, setAdminStudioCategoryFilter] = useState("all");
-      const [adminDrawerViewMode, setAdminDrawerViewMode] = useState("thumbs");
+      const [adminDrawerViewMode, setAdminDrawerViewMode] = useState("hubs");
       const [adminV2FinancePeriod, setAdminV2FinancePeriod] = useState("30d"); // "7d" | "30d" | "all"
       const [adminV2CustomerSearch, setAdminV2CustomerSearch] = useState("");
       const [managedUsers, setManagedUsers] = useState(() => getStored("users_registry", []));
@@ -35296,205 +35296,91 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       </div>
                     </aside>
 
-                    {/* MOBILE SLIDE-OVER DRAWER ("SLIDER DASHBOARD" WITH PREMIUM FEATURE THUMBNAILS) */}
-                    {adminV2MobileSidebar && (() => {
-                      const drawerCatalog = getAdminFeatureCatalog();
-                      const drawerGroups = [
-                        { key: "overview", title: "ওভারভিউ ও ফিন্যান্স" },
-                        { key: "commerce", title: "বিক্রয়, প্রোডাক্ট ও POS" },
-                        { key: "customers", title: "কাস্টমার ও সাপোর্ট" },
-                        { key: "marketing", title: "মার্কেটিং ও অফার" },
-                        { key: "design", title: "ডিজাইন ও পেজ স্টুডিও" },
-                        { key: "system", title: "সিস্টেম ও ইন্টিগ্রেশন" }
-                      ];
-                      return (
-                        <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
-                          <div className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs" onClick={() => setAdminV2MobileSidebar(false)}></div>
-                          <aside className="relative z-10 w-[336px] sm:w-[376px] max-w-[92vw] h-full admin-drawer-luxury text-[#111827] flex flex-col shadow-2xl border-l border-[#E6DCD6] animate-fadeIn">
-                            {/* Luxury Crimson-Gold Patterned Slider Header */}
-                            <div className="p-4 admin-brand-hero-bg keep-custom-preview text-white shrink-0">
-                              {renderAdminPatternOverlay("rings")}
-                              <div className="relative z-10 flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  {config.logo ? (
-                                    <img src={config.logo} alt="Logo" className="w-10 h-10 rounded-xl object-cover bg-white p-0.5 border border-amber-200/80 shadow-md shrink-0" />
-                                  ) : (
-                                    <div className="w-10 h-10 rounded-xl bg-white/15 border border-amber-200/45 flex items-center justify-center shrink-0 text-amber-200">
-                                      {renderAdminFeatureSvg("dashboard", "w-5 h-5")}
-                                    </div>
-                                  )}
-                                  <div className="min-w-0">
-                                    <h3 className="text-sm font-black uppercase truncate text-white">{config.storeName || "SAJGOJ FASHION"}</h3>
-                                    <p className="text-[10px] text-amber-100 font-bold">স্লাইডার ড্যাশবোর্ড • {drawerCatalog.length}+ প্রিমিয়াম পেজ</p>
+                    {/* MOBILE SLIDE-OVER DRAWER ("SLIDER DASHBOARD" - MAIN HUBS) */}
+                    {adminV2MobileSidebar && (
+                      <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
+                        <div className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs" onClick={() => setAdminV2MobileSidebar(false)}></div>
+                        <aside className="relative z-10 w-[336px] sm:w-[376px] max-w-[92vw] h-full admin-drawer-luxury text-[#111827] flex flex-col shadow-2xl border-l border-[#E6DCD6] animate-fadeIn">
+                          {/* Luxury Crimson-Gold Patterned Slider Header */}
+                          <div className="p-4 admin-brand-hero-bg keep-custom-preview text-white shrink-0">
+                            {renderAdminPatternOverlay("rings")}
+                            <div className="relative z-10 flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {config.logo ? (
+                                  <img src={config.logo} alt="Logo" className="w-10 h-10 rounded-xl object-cover bg-white p-0.5 border border-amber-200/80 shadow-md shrink-0" />
+                                ) : (
+                                  <div className="w-10 h-10 rounded-xl bg-white/15 border border-amber-200/45 flex items-center justify-center shrink-0 text-amber-200">
+                                    {renderAdminFeatureSvg("dashboard", "w-5 h-5")}
                                   </div>
+                                )}
+                                <div className="min-w-0">
+                                  <h3 className="text-sm font-black uppercase truncate text-white">{config.storeName || "SAJGOJ FASHION"}</h3>
+                                  <p className="text-[10px] text-amber-100 font-bold">স্লাইডার ড্যাশবোর্ড • {v2NavItems.length}টি মূল হাব</p>
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={() => setAdminV2MobileSidebar(false)}
-                                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center text-sm font-black shrink-0"
-                                >
-                                  ✕
-                                </button>
                               </div>
-
-                              {/* View Mode Toggle Inside Slider */}
-                              <div className="relative z-10 mt-3 grid grid-cols-2 gap-1.5 bg-black/25 p-1 rounded-xl border border-white/15">
-                                <button
-                                  type="button"
-                                  onClick={() => setAdminDrawerViewMode("thumbs")}
-                                  className={`py-1.5 px-2 rounded-lg text-[11px] font-black transition cursor-pointer ${
-                                    adminDrawerViewMode !== "hubs"
-                                      ? "bg-amber-300 text-[#2b090e] shadow-xs"
-                                      : "text-white/85 hover:text-white"
-                                  }`}
-                                >
-                                  🎨 থাম্বনেইল গ্যালারি
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setAdminDrawerViewMode("hubs")}
-                                  className={`py-1.5 px-2 rounded-lg text-[11px] font-black transition cursor-pointer ${
-                                    adminDrawerViewMode === "hubs"
-                                      ? "bg-amber-300 text-[#2b090e] shadow-xs"
-                                      : "text-white/85 hover:text-white"
-                                  }`}
-                                >
-                                  🏛️ মূল হাব (৯টি)
-                                </button>
-                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setAdminV2MobileSidebar(false)}
+                                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center text-sm font-black shrink-0"
+                              >
+                                ✕
+                              </button>
                             </div>
 
-                            {/* Scrollable Slider Body */}
-                            <div className="flex-1 overflow-y-auto v2-sidebar-scroll p-3 space-y-4">
-                              {adminDrawerViewMode === "hubs" ? (
-                                v2NavSections.map(section => (
-                                  <div key={section.key} className="space-y-1.5">
-                                    <p className="px-2 text-[10px] font-black uppercase tracking-widest text-[#8D0D1D]/80">
-                                      {section.title}
-                                    </p>
-                                    {section.items.map(item => (
-                                      <button
-                                        key={item.id}
-                                        type="button"
-                                        onClick={() => {
-                                          item.onClick();
-                                          setAdminV2MobileSidebar(false);
-                                        }}
-                                        className={`w-full text-left px-3 py-2.5 rounded-2xl transition flex items-center justify-between gap-2 ${
-                                          item.isActive ? "admin-nav-card-active keep-custom-preview" : "admin-nav-card-idle"
-                                        }`}
-                                      >
-                                        <span className="flex items-center gap-2.5 min-w-0">
-                                          <span
-                                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
-                                              item.isActive ? "bg-white/20 border-amber-200/45 text-amber-200" : "border-white/50 text-white"
-                                            }`}
-                                            style={!item.isActive ? { background: item.thumbBg } : undefined}
-                                          >
-                                            {renderAdminFeatureSvg(item.svgKey, "w-4.5 h-4.5")}
-                                          </span>
-                                          <span className="min-w-0">
-                                            <span className={`text-xs font-extrabold block truncate ${item.isActive ? "text-white" : "text-[#1A1D23]"}`}>{item.label}</span>
-                                            <span className={`text-[9px] font-medium block truncate ${item.isActive ? "text-amber-100/90" : "text-[#64748B]"}`}>{item.subLabel}</span>
-                                          </span>
-                                        </span>
-                                        {item.highlightCount > 0 && (
-                                          <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0 ${item.isActive ? "bg-amber-300 text-[#2b090e]" : "bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3]"}`}>
-                                            {item.highlightCount}
-                                          </span>
-                                        )}
-                                      </button>
-                                    ))}
-                                  </div>
-                                ))
-                              ) : (
-                                <>
-                                  {/* Dashboard Overview Card */}
+                            <div className="relative z-10 mt-3 grid grid-cols-1 bg-black/25 p-1 rounded-xl border border-white/15">
+                              <button
+                                type="button"
+                                onClick={() => setAdminDrawerViewMode("hubs")}
+                                className="py-1.5 px-2 rounded-lg text-[11px] font-black transition cursor-pointer bg-amber-300 text-[#2b090e] shadow-xs"
+                              >
+                                🏛️ মূল হাব (৯টি)
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Scrollable Slider Body */}
+                          <div className="flex-1 overflow-y-auto v2-sidebar-scroll p-3 space-y-4">
+                            {v2NavSections.map(section => (
+                              <div key={section.key} className="space-y-1.5">
+                                <p className="px-2 text-[10px] font-black uppercase tracking-widest text-[#8D0D1D]/80">
+                                  {section.title}
+                                </p>
+                                {section.items.map(item => (
                                   <button
+                                    key={item.id}
                                     type="button"
-                                    onClick={() => { setActiveTab("Dashboard"); setAdminV2MobileSidebar(false); }}
-                                    className={`w-full text-left rounded-2xl overflow-hidden border transition cursor-pointer keep-custom-preview ${
-                                      activeTab === "Dashboard" ? "ring-2 ring-amber-400 border-amber-300 shadow-lg" : "border-[#E6DCD6] shadow-sm"
+                                    onClick={() => {
+                                      item.onClick();
+                                      setAdminV2MobileSidebar(false);
+                                    }}
+                                    className={`w-full text-left px-3 py-2.5 rounded-2xl transition flex items-center justify-between gap-2 ${
+                                      item.isActive ? "admin-nav-card-active keep-custom-preview" : "admin-nav-card-idle"
                                     }`}
-                                    style={{ background: "linear-gradient(135deg, #980e22 0%, #5c0612 100%)" }}
                                   >
-                                    <div className="admin-thumb-artwork p-3 text-white flex items-center justify-between gap-3">
-                                      {renderAdminPatternOverlay("silk", "drawer_dash")}
-                                      <div className="relative z-10 flex items-center gap-2.5 min-w-0">
-                                        <div className="w-10 h-10 rounded-xl bg-white/15 border border-amber-200/40 flex items-center justify-center text-amber-200 shrink-0">
-                                          {renderAdminFeatureSvg("dashboard", "w-5 h-5")}
-                                        </div>
-                                        <div className="min-w-0">
-                                          <p className="text-xs font-black text-white truncate">ড্যাশবোর্ড ওভারভিউ</p>
-                                          <p className="text-[10px] text-amber-100/90 truncate">গ্রাফ, সেলস ও সব ফিচার স্টুডিও</p>
-                                        </div>
-                                      </div>
-                                      <span className="relative z-10 text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-300 text-[#2b090e] shrink-0">হোম</span>
-                                    </div>
+                                    <span className="flex items-center gap-2.5 min-w-0">
+                                      <span
+                                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+                                          item.isActive ? "bg-white/20 border-amber-200/45 text-amber-200" : "border-white/50 text-white"
+                                        }`}
+                                        style={!item.isActive ? { background: item.thumbBg } : undefined}
+                                      >
+                                        {renderAdminFeatureSvg(item.svgKey, "w-4.5 h-4.5")}
+                                      </span>
+                                      <span className="min-w-0">
+                                        <span className={`text-xs font-extrabold block truncate ${item.isActive ? "text-white" : "text-[#1A1D23]"}`}>{item.label}</span>
+                                        <span className={`text-[9px] font-medium block truncate ${item.isActive ? "text-amber-100/90" : "text-[#64748B]"}`}>{item.subLabel}</span>
+                                      </span>
+                                    </span>
+                                    {item.highlightCount > 0 && (
+                                      <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0 ${item.isActive ? "bg-amber-300 text-[#2b090e]" : "bg-[#FDF2F2] text-[#8D0D1D] border border-[#F2CFD3]"}`}>
+                                        {item.highlightCount}
+                                      </span>
+                                    )}
                                   </button>
-
-                                  {/* Categorized 2-Column Visual Feature Thumbnails */}
-                                  {drawerGroups.map(grp => {
-                                    const grpItems = drawerCatalog.filter(f => f.groupKey === grp.key);
-                                    if (grpItems.length === 0) return null;
-                                    return (
-                                      <div key={grp.key} className="space-y-2">
-                                        <p className="px-1 text-[10px] font-black uppercase tracking-widest text-[#8D0D1D]">
-                                          {grp.title}
-                                        </p>
-                                        <div className="grid grid-cols-2 gap-2">
-                                          {grpItems.map(feat => {
-                                            const isCurActive =
-                                              feat.tab === "Products"
-                                                ? (activeTab === "Products" && (feat.subTab || "list") === (adminProductSubTab || "list"))
-                                                : activeTab === feat.tab;
-                                            return (
-                                              <button
-                                                key={feat.key}
-                                                type="button"
-                                                onClick={() => {
-                                                  feat.onOpen();
-                                                  setAdminV2MobileSidebar(false);
-                                                }}
-                                                className={`admin-studio-thumb-card text-left flex flex-col cursor-pointer ${
-                                                  isCurActive ? "ring-2 ring-[#8D0D1D] border-[#8D0D1D]" : ""
-                                                }`}
-                                              >
-                                                <div
-                                                  className="admin-thumb-artwork keep-custom-preview h-[68px] w-full p-2 flex flex-col justify-between text-white"
-                                                  style={{ background: feat.heroBg }}
-                                                >
-                                                  {renderAdminPatternOverlay(feat.patternType, `drawer_${feat.key}`)}
-                                                  <div className="relative z-10 flex items-center justify-between gap-1">
-                                                    <div className="w-7 h-7 rounded-lg bg-white/15 backdrop-blur-xs border border-white/30 flex items-center justify-center text-amber-200 shrink-0">
-                                                      {renderAdminFeatureSvg(feat.iconKey, "w-4 h-4")}
-                                                    </div>
-                                                    <span className="text-[8px] font-black px-1.5 py-0.5 rounded-full bg-black/30 text-amber-100 border border-white/15 truncate max-w-[78px]">
-                                                      {feat.liveStat}
-                                                    </span>
-                                                  </div>
-                                                  <span className="relative z-10 text-[8px] font-black uppercase tracking-wider text-white/85 truncate">
-                                                    {feat.badgeText}
-                                                  </span>
-                                                </div>
-                                                <div className="p-2 bg-white">
-                                                  <p className="text-[11px] font-black text-[#1A1D23] leading-tight line-clamp-1">
-                                                    {feat.titleBn}
-                                                  </p>
-                                                  <p className="text-[9px] font-medium text-[#64748B] leading-tight mt-0.5 line-clamp-1">
-                                                    {feat.subtitleBn}
-                                                  </p>
-                                                </div>
-                                              </button>
-                                            );
-                                          })}
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </>
-                              )}
-                            </div>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
 
                             <div className="p-3 border-t border-[#E6DCD6] bg-white/90 flex gap-2 shrink-0">
                               <button
@@ -35515,8 +35401,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             </div>
                           </aside>
                         </div>
-                      );
-                    })()}
+                    )}
 
                     {/* RIGHT CONTENT CANVAS */}
                     <div className="flex-1 flex flex-col min-w-0 admin-premium-canvas text-[#1A1D23]">
