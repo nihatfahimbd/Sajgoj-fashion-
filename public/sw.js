@@ -1,5 +1,5 @@
 // SAJGOJ FASHION - PWA Offline Service Worker with IndexedDB Catalog Cache & Order Background Sync
-const CACHE_NAME = 'sajgoj-offline-v8';
+const CACHE_NAME = 'sajgoj-offline-v9';
 const CATALOG_MEDIA_CACHE = 'sajgoj-catalog-media-v2';
 const IDB_NAME = 'sajgoj_fashion_db';
 const IDB_VERSION = 2;
@@ -21,7 +21,7 @@ const STATIC_ASSETS = [
   './pwa-192x192.png',
   './pwa-512x512.png',
   './apple-touch-icon.png',
-  './favicon.svg',
+  './favicon.ico',
   './pos/',
   './pos/index.html',
   'https://cdn.tailwindcss.com',
@@ -33,7 +33,7 @@ const STATIC_ASSETS = [
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js',
-  'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap'
+  'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap'
 ];
 
 // =========================================================
