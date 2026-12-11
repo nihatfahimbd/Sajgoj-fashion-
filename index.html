@@ -33271,7 +33271,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         className={`storefront-navy-card ${sfCardHoverScaleOff ? "no-card-hover-scale" : ""} rounded-xl overflow-hidden flex flex-col justify-between bg-[#FFFFFF] border border-[#e5e7eb] hover:border-[#FFD400] transition h-full group cursor-pointer ${extraClass}`}
                       >
                         <div
-                          className="aspect-square bg-[#F8F9FA] overflow-hidden relative cursor-pointer"
+                          className="aspect-[5/4] sm:aspect-square shrink-0 bg-[#F8F9FA] overflow-hidden relative cursor-pointer"
                           onClick={openProductDetail}
                           title="পন্যটি দেখুন"
                         >
@@ -33349,16 +33349,16 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           )}
                         </div>
 
-                        <div className="p-2.5 flex-1 flex flex-col justify-between gap-2 bg-[#FFFFFF] overflow-hidden">
-                          <div className="space-y-1 min-w-0">
+                        <div className="p-2 sm:p-2.5 flex-1 flex flex-col justify-between gap-1.5 bg-[#FFFFFF] overflow-hidden">
+                          <div className="space-y-0.5 min-w-0">
                             {subLabel && (
-                              <p className="text-[11px] font-medium text-[#64748b] truncate leading-tight">
+                              <p className="text-[10.5px] font-medium text-[#64748b] truncate leading-tight">
                                 {subLabel}
                               </p>
                             )}
                             <h4
                               onClick={openProductDetail}
-                              className="text-xs sm:text-[13px] font-bold text-[#111111] leading-snug line-clamp-2 min-h-[2.45em] cursor-pointer"
+                              className="text-xs sm:text-[13px] font-bold text-[#111111] leading-tight line-clamp-2 min-h-[2.3em] cursor-pointer"
                             >
                               {p.name}
                             </h4>
@@ -33366,19 +33366,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             {renderCleanCardPriceRow(sellingPrice, regPrice, p)}
                           </div>
 
-                          <div className="flex flex-col gap-1.5 pt-0.5">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                addToCart(p, 1);
-                              }}
-                              disabled={Number(p.stock) <= 0}
-                              className="btn-brand-white w-full py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer active:scale-95 disabled:opacity-50"
-                            >
-                              <span>🛒</span>
-                              <span>Add to Cart</span>
-                            </button>
+                          <div className="pt-0.5">
                             <button
                               type="button"
                               onClick={(e) => {
@@ -33393,7 +33381,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               }}
                               className="btn-brand-yellow w-full py-1.5 px-2 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer active:scale-95"
                             >
-                              <span>⚡</span>
+                              <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-[#111111] shrink-0" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" /></svg>
                               <span>Buy Now</span>
                             </button>
                           </div>
@@ -33870,21 +33858,21 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                       <section
                         key={sec.id}
                         id={sec.type === "all_products" ? "products-section" : `home-block-${sec.id}`}
-                        className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] p-3 sm:p-4 space-y-3 scroll-mt-24 w-full min-w-0"
+                        className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] px-2.5 pt-1.5 pb-2 sm:px-3.5 sm:pt-2 sm:pb-2.5 space-y-1.5 sm:space-y-2 scroll-mt-24 w-full min-w-0"
                         style={csv.containerStyle}
                       >
-                        <div className={`flex items-center justify-between gap-2 min-w-0 ${hp.blockHeaderReversed ? "flex-row-reverse" : ""}`}>
-                          <h3 className="text-[15px] sm:text-lg font-extrabold tracking-tight text-[#111111] truncate min-w-0" style={csv.headingStyle}>
+                        <div className={`flex items-center justify-between gap-2 min-w-0 leading-none ${hp.blockHeaderReversed ? "flex-row-reverse" : ""}`}>
+                          <h3 className="text-[14px] sm:text-base font-extrabold tracking-tight leading-snug text-[#111111] truncate min-w-0" style={csv.headingStyle}>
                             {sec.title}
                           </h3>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex items-center gap-1 shrink-0">
                             {isSlider && !isExpanded && visibleProducts.length > 2 && (
                               <>
                                 <button
                                   type="button"
                                   onClick={() => document.getElementById(shelfId)?.scrollBy({ left: -280, behavior: "smooth" })}
-                                  className="w-8 h-8 rounded-lg btn-brand-white flex items-center justify-center text-sm font-bold cursor-pointer active:scale-95"
+                                  className="w-7 h-7 rounded-md btn-brand-white flex items-center justify-center text-sm font-bold cursor-pointer active:scale-95"
                                   aria-label="Scroll left"
                                 >
                                   ‹
@@ -33892,7 +33880,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 <button
                                   type="button"
                                   onClick={() => document.getElementById(shelfId)?.scrollBy({ left: 280, behavior: "smooth" })}
-                                  className="w-8 h-8 rounded-lg btn-brand-white flex items-center justify-center text-sm font-bold cursor-pointer active:scale-95"
+                                  className="w-7 h-7 rounded-md btn-brand-white flex items-center justify-center text-sm font-bold cursor-pointer active:scale-95"
                                   aria-label="Scroll right"
                                 >
                                   ›
@@ -33902,7 +33890,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             <button
                               type="button"
                               onClick={handleSeeMoreClick}
-                              className="h-8 px-3 rounded-lg btn-brand-white text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer active:scale-95"
+                              className="h-7 px-2.5 rounded-md btn-brand-white text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer active:scale-95"
                               style={csv.actionBtnStyle}
                             >
                               <span>{isExpanded ? "সংক্ষিপ্ত" : "সব দেখুন"}</span>
@@ -34075,7 +34063,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                           >
                             <div
                               onClick={openComboDetail}
-                              className="aspect-square bg-[#F8F9FA] overflow-hidden relative cursor-pointer"
+                              className="aspect-[5/4] sm:aspect-square shrink-0 bg-[#F8F9FA] overflow-hidden relative cursor-pointer"
                             >
                               <img
                                 src={combo.image || (bundledItems[0]?.images?.[0]) || banner1}
@@ -34095,32 +34083,21 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               </div>
                             </div>
 
-                            <div className="p-2.5 flex-1 flex flex-col justify-between gap-2 bg-[#FFFFFF] overflow-hidden">
-                              <div className="space-y-1 min-w-0">
-                                <p className="text-[11px] font-medium text-[#64748b] truncate leading-tight">
+                            <div className="p-2 sm:p-2.5 flex-1 flex flex-col justify-between gap-1.5 bg-[#FFFFFF] overflow-hidden">
+                              <div className="space-y-0.5 min-w-0">
+                                <p className="text-[10.5px] font-medium text-[#64748b] truncate leading-tight">
                                   {bundledItems.length || 2} পিস কম্বো সেট
                                 </p>
                                 <h4
                                   onClick={openComboDetail}
-                                  className="text-xs sm:text-[13px] font-bold text-[#111111] leading-snug line-clamp-2 min-h-[2.45em] cursor-pointer"
+                                  className="text-xs sm:text-[13px] font-bold text-[#111111] leading-tight line-clamp-2 min-h-[2.3em] cursor-pointer"
                                 >
                                   {combo.title}
                                 </h4>
                                 {renderCleanCardPriceRow(comboSellingPrice, comboOriginalPrice, combo)}
                               </div>
 
-                              <div className="flex flex-col gap-1.5 pt-0.5">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    addToCart(asCartItem, 1);
-                                  }}
-                                  className="btn-brand-white w-full py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer active:scale-95"
-                                >
-                                  <span>🛒</span>
-                                  <span>Add to Cart</span>
-                                </button>
+                              <div className="pt-0.5">
                                 <button
                                   type="button"
                                   onClick={(e) => {
@@ -34131,7 +34108,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                   }}
                                   className="btn-brand-yellow w-full py-1.5 px-2 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer active:scale-95"
                                 >
-                                  <span>⚡</span>
+                                  <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-[#111111] shrink-0" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" /></svg>
                                   <span>Buy Now</span>
                                 </button>
                               </div>
@@ -34145,20 +34122,20 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     return (
                       <section
                         id="combo-pack-showcase"
-                        className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] p-3 sm:p-4 space-y-3 scroll-mt-24 w-full min-w-0"
+                        className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] px-2.5 pt-1.5 pb-2 sm:px-3.5 sm:pt-2 sm:pb-2.5 space-y-1.5 sm:space-y-2 scroll-mt-24 w-full min-w-0"
                         style={csv.containerStyle}
                       >
-                        <div className={`flex items-center justify-between gap-2 min-w-0 ${hp.blockHeaderReversed ? "flex-row-reverse" : ""}`}>
-                          <h3 className="text-[15px] sm:text-lg font-extrabold tracking-tight text-[#111111] truncate min-w-0" style={csv.headingStyle}>
+                        <div className={`flex items-center justify-between gap-2 min-w-0 leading-none ${hp.blockHeaderReversed ? "flex-row-reverse" : ""}`}>
+                          <h3 className="text-[14px] sm:text-base font-extrabold tracking-tight leading-snug text-[#111111] truncate min-w-0" style={csv.headingStyle}>
                             {sec?.title || "কম্বো প্যাক"}
                           </h3>
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex items-center gap-1 shrink-0">
                             {isSlider && !isExpanded && visibleCombos.length > 2 && (
                               <>
                                 <button
                                   type="button"
                                   onClick={() => document.getElementById(comboShelfId)?.scrollBy({ left: -280, behavior: "smooth" })}
-                                  className="w-8 h-8 rounded-lg btn-brand-white flex items-center justify-center text-sm font-bold cursor-pointer active:scale-95"
+                                  className="w-7 h-7 rounded-md btn-brand-white flex items-center justify-center text-sm font-bold cursor-pointer active:scale-95"
                                   aria-label="Scroll left"
                                 >
                                   ‹
@@ -34166,7 +34143,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 <button
                                   type="button"
                                   onClick={() => document.getElementById(comboShelfId)?.scrollBy({ left: 280, behavior: "smooth" })}
-                                  className="w-8 h-8 rounded-lg btn-brand-white flex items-center justify-center text-sm font-bold cursor-pointer active:scale-95"
+                                  className="w-7 h-7 rounded-md btn-brand-white flex items-center justify-center text-sm font-bold cursor-pointer active:scale-95"
                                   aria-label="Scroll right"
                                 >
                                   ›
@@ -34176,7 +34153,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             <button
                               type="button"
                               onClick={() => setExpandedHomeSections(prev => ({ ...prev, [secId]: !isExpanded }))}
-                              className="h-8 px-3 rounded-lg btn-brand-white text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer active:scale-95"
+                              className="h-7 px-2.5 rounded-md btn-brand-white text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer active:scale-95"
                               style={csv.actionBtnStyle}
                             >
                               <span>{isExpanded ? "সংক্ষিপ্ত" : "সব দেখুন"}</span>
@@ -34238,7 +34215,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             onClick={openOriginalReelModal}
                             className={`storefront-navy-card ${sfCardHoverScaleOff ? "no-card-hover-scale" : ""} rounded-xl overflow-hidden bg-[#FFFFFF] border border-[#e5e7eb] hover:border-[#FFD400] transition flex flex-col justify-between h-full group cursor-pointer`}
                           >
-                            <div className="aspect-square bg-[#111111] overflow-hidden relative">
+                            <div className="aspect-[5/4] sm:aspect-square shrink-0 bg-[#111111] overflow-hidden relative">
                               {reel.videoUrl ? (
                                 <video
                                   src={reel.videoUrl}
@@ -34274,9 +34251,9 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                               </div>
                             </div>
 
-                            <div className="p-2.5 flex-1 flex flex-col justify-between gap-2 bg-[#FFFFFF] overflow-hidden">
-                              <div className="space-y-1 min-w-0">
-                                <h4 className="text-xs sm:text-[13px] font-bold text-[#111111] leading-snug line-clamp-2 min-h-[2.45em]">
+                            <div className="p-2 sm:p-2.5 flex-1 flex flex-col justify-between gap-1.5 bg-[#FFFFFF] overflow-hidden">
+                              <div className="space-y-0.5 min-w-0">
+                                <h4 className="text-xs sm:text-[13px] font-bold text-[#111111] leading-tight line-clamp-2 min-h-[2.3em]">
                                   {effectiveProduct.name}
                                 </h4>
                                 {renderCleanCardPriceRow(sellingPrice, regPrice, effectiveProduct)}
@@ -34303,21 +34280,21 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     return (
                       <section
                         id="reels-showcase-section"
-                        className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] p-3 sm:p-4 space-y-3 scroll-mt-24 w-full min-w-0"
+                        className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] px-2.5 pt-1.5 pb-2 sm:px-3.5 sm:pt-2 sm:pb-2.5 space-y-1.5 sm:space-y-2 scroll-mt-24 w-full min-w-0"
                         style={csv.containerStyle}
                       >
-                        <div className={`flex items-center justify-between gap-2 min-w-0 ${hp.blockHeaderReversed ? "flex-row-reverse" : ""}`}>
-                          <h3 className="text-[15px] sm:text-lg font-extrabold tracking-tight text-[#111111] truncate min-w-0" style={csv.headingStyle}>
+                        <div className={`flex items-center justify-between gap-2 min-w-0 leading-none ${hp.blockHeaderReversed ? "flex-row-reverse" : ""}`}>
+                          <h3 className="text-[14px] sm:text-base font-extrabold tracking-tight leading-snug text-[#111111] truncate min-w-0" style={csv.headingStyle}>
                             {(!sec?.title || sec.title === "রিলস ভিডিও শপ" || sec.title.includes("সাজগোজ রিলস")) ? "Product Reels" : sec.title}
                           </h3>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex items-center gap-1 shrink-0">
                             {isSlider && !isExpanded && visibleReels.length > 2 && (
                               <>
                                 <button
                                   type="button"
                                   onClick={() => document.getElementById(reelsShelfId)?.scrollBy({ left: -280, behavior: "smooth" })}
-                                  className="w-8 h-8 rounded-lg btn-brand-white flex items-center justify-center text-sm font-bold cursor-pointer active:scale-95"
+                                  className="w-7 h-7 rounded-md btn-brand-white flex items-center justify-center text-sm font-bold cursor-pointer active:scale-95"
                                   aria-label="Scroll left"
                                 >
                                   ‹
@@ -34325,7 +34302,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                                 <button
                                   type="button"
                                   onClick={() => document.getElementById(reelsShelfId)?.scrollBy({ left: 280, behavior: "smooth" })}
-                                  className="w-8 h-8 rounded-lg btn-brand-white flex items-center justify-center text-sm font-bold cursor-pointer active:scale-95"
+                                  className="w-7 h-7 rounded-md btn-brand-white flex items-center justify-center text-sm font-bold cursor-pointer active:scale-95"
                                   aria-label="Scroll right"
                                 >
                                   ›
@@ -34335,7 +34312,7 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             <button
                               type="button"
                               onClick={() => setExpandedHomeSections(prev => ({ ...prev, [secId]: !isExpanded }))}
-                              className="h-8 px-3 rounded-lg btn-brand-white text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer active:scale-95"
+                              className="h-7 px-2.5 rounded-md btn-brand-white text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer active:scale-95"
                               style={csv.actionBtnStyle}
                             >
                               <span>{isExpanded ? "সংক্ষিপ্ত" : "সব দেখুন"}</span>
@@ -34362,11 +34339,11 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                     const csv = getBlockCustomStyleVars(secObj);
                     return (
                       <div
-                        className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] p-3 sm:p-4 space-y-2.5"
+                        className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] px-2.5 pt-1.5 pb-2 sm:px-3.5 sm:pt-2 sm:pb-2.5 space-y-1.5 sm:space-y-2"
                         style={csv.containerStyle}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="font-extrabold text-[15px] sm:text-lg text-[#111111]" style={csv.headingStyle}>ক্যাটাগরি ব্রাউজ</h3>
+                        <div className="flex items-center justify-between gap-2 leading-none">
+                          <h3 className="font-extrabold text-[14px] sm:text-base leading-snug text-[#111111]" style={csv.headingStyle}>ক্যাটাগরি ব্রাউজ</h3>
                           <span className="font-mono-num bg-[#FFD400] border border-[#111111] text-[#111111] text-[11px] font-extrabold px-2 py-0.5 rounded-md">
                             {categories.length}
                           </span>
@@ -34655,14 +34632,14 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         ) : shoppingCat === "All" && shoppingSortBy === "default" && categoryBuckets.length > 0 ? (
                           <div className="space-y-3">
                             {categoryBuckets.map(bucket => (
-                              <div key={bucket.id} className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] p-3 sm:p-4 space-y-3">
-                                <div className="flex items-center justify-between gap-2">
-                                  <h3 className="text-[15px] sm:text-lg font-extrabold text-[#111111] truncate">{bucket.name}</h3>
+                              <div key={bucket.id} className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] px-2.5 pt-1.5 pb-2 sm:px-3.5 sm:pt-2 sm:pb-2.5 space-y-1.5 sm:space-y-2">
+                                <div className="flex items-center justify-between gap-2 leading-none">
+                                  <h3 className="text-[14px] sm:text-base font-extrabold leading-snug text-[#111111] truncate">{bucket.name}</h3>
                                   {bucket.id !== "__other_cats__" && (
                                     <button
                                       type="button"
                                       onClick={() => setShoppingCat(bucket.name)}
-                                      className="btn-brand-white h-8 px-3 rounded-lg text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                                      className="btn-brand-white h-7 px-2.5 rounded-md text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                                     >
                                       <span>সব দেখুন</span>
                                       <span>→</span>
@@ -34759,8 +34736,8 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                             {showB2g1Node}
                             {showCustomNode}
                             {discountedOfferProducts.length > 0 && (
-                              <div className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] p-3 sm:p-4 space-y-3">
-                                <h3 className="text-[15px] sm:text-lg font-extrabold text-[#111111]">
+                              <div className="bg-[#FFFFFF] rounded-2xl border border-[#e5e7eb] px-2.5 pt-1.5 pb-2 sm:px-3.5 sm:pt-2 sm:pb-2.5 space-y-1.5 sm:space-y-2">
+                                <h3 className="text-[14px] sm:text-base font-extrabold leading-snug text-[#111111]">
                                   ডিসকাউন্ট অফার
                                 </h3>
                                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
@@ -52632,32 +52609,26 @@ ${(order.orderNote || order.note) ? `📝 *বিশেষ ডেলিভার
                         type="button"
                         onClick={handleDetailBuyNow}
                         disabled={!isDetailInStock}
-                        className="flex-1 h-12 bg-[#FFD400] hover:bg-[#f2c900] disabled:bg-slate-200 disabled:text-slate-400 disabled:border-slate-300 text-[#111111] border-[1.5px] border-[#111111] font-extrabold text-sm whitespace-nowrap px-3 shadow-xs active:scale-95 transition cursor-pointer disabled:cursor-not-allowed"
+                        className="flex-1 h-12 bg-[#FFD400] hover:bg-[#f2c900] disabled:bg-slate-200 disabled:text-slate-400 disabled:border-slate-300 text-[#111111] border-[1.5px] border-[#111111] font-extrabold text-sm whitespace-nowrap px-3 shadow-xs active:scale-95 transition cursor-pointer disabled:cursor-not-allowed inline-flex items-center justify-center gap-1.5"
                         style={{
                           borderRadius: dBtnRadius,
                           ...dBtnTypoStyle
                         }}
                       >
-                        ⚡ Buy Now
+                        <svg viewBox="0 0 24 24" className="w-4 h-4 fill-[#111111] shrink-0" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" /></svg>
+                        <span>Buy Now</span>
                       </button>
                       <button
                         type="button"
                         onClick={handleDetailAddToCart}
                         disabled={!isDetailInStock}
-                        className="flex-[1.1] h-12 disabled:bg-slate-400 font-extrabold text-sm whitespace-nowrap px-3 shadow-xs active:scale-95 transition cursor-pointer disabled:cursor-not-allowed border-[1.5px]"
+                        className="flex-[1.1] h-12 bg-[#111111] hover:bg-[#1e1e1e] text-[#FFFFFF] border-[1.5px] border-[#FFD400] disabled:bg-slate-200 disabled:text-slate-400 disabled:border-slate-300 font-extrabold text-sm whitespace-nowrap px-3 shadow-xs active:scale-95 transition cursor-pointer disabled:cursor-not-allowed inline-flex items-center justify-center gap-1.5"
                         style={{
-                          ...(isDetailInStock
-                            ? {
-                                backgroundColor: (dp.addToCartBtnBg && !String(dp.addToCartBtnBg).toLowerCase().includes("8d0d1d") && !String(dp.addToCartBtnBg).toLowerCase().includes("7a1c2b")) ? dp.addToCartBtnBg : "#111111",
-                                borderColor: "#FFD400",
-                                color: (dp.addToCartBtnText && !String(dp.addToCartBtnBg || "").toLowerCase().includes("8d0d1d")) ? dp.addToCartBtnText : "#FFFFFF"
-                              }
-                            : { borderColor: "#cbd5e1", color: "#ffffff" }),
                           borderRadius: dBtnRadius,
                           ...dBtnTypoStyle
                         }}
                       >
-                        {isDetailInStock ? (dp.addToCartLabel || "🛒 Add To Cart") : (dp.stockOutLabel || "স্টক আউট")}
+                        <span>{isDetailInStock ? (dp.addToCartLabel || "কার্টে যোগ করুন") : (dp.stockOutLabel || "স্টক আউট")}</span>
                       </button>
                     </div>
                   );
