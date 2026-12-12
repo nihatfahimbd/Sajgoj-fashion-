@@ -3507,7 +3507,15 @@
           customVouchers: Array.isArray(rPg.voucherPage?.customVouchers)
             ? rPg.voucherPage.customVouchers
             : (Array.isArray(bPg.voucherPage?.customVouchers) ? bPg.voucherPage.customVouchers : null)
-        }
+        },
+        homeSectionsBackup: (() => {
+          const bBak = bPg.homeSectionsBackup;
+          const rBak = rPg.homeSectionsBackup;
+          if (rBak && bBak) {
+            return Number(rBak.updatedAt || 0) >= Number(bBak.updatedAt || 0) ? rBak : bBak;
+          }
+          return rBak || bBak || undefined;
+        })()
       };
       })();
       const legacyPhoneSet = new Set(["", "018051198888", "88018051198888", "+8801805119888", "01805119888", "8801805119888", "01700000000", "8801700000000"]);
@@ -8169,6 +8177,7 @@
       const couponsRef = useRef(coupons);
       const combosRef = useRef(combos);
       const homeSectionsRef = useRef(homeSections);
+      const homeSectionsUpdatedAtRef = useRef(0);
       const loyaltyRef = useRef(loyalty);
       const loyaltyCustomerMapRef = useRef(loyaltyCustomerMap);
       const seoRef = useRef(seo);
@@ -8403,9 +8412,6 @@
           shippingDimensions: String(p.shippingDimensions || "").slice(0, 80),
           shippingDangerousGoods: String(p.shippingDangerousGoods || "").slice(0, 40),
           shippingExpressChandpur: Boolean(p.shippingExpressChandpur),
-          freeDelivery: Boolean(p.freeDelivery && !p.customDeliveryEnabled),
-          customDeliveryEnabled: Boolean(p.customDeliveryEnabled),
-          customDeliveryCharge: p.customDeliveryEnabled ? Math.max(0, toFirestoreInt(p.customDeliveryCharge, 100000)) : 0,
           shippingNote: String(p.shippingNote || "").slice(0, 400),
           warrantyType: String(p.warrantyType || "").slice(0, 80),
           warrantyPeriod: String(p.warrantyPeriod || "").slice(0, 80),
@@ -8716,6 +8722,16 @@
               mergedForStore.productQuestions = qList.slice(0, 120);
             }
             cloudPayload = buildFirestoreStoreConfigDoc(mergedForStore);
+          } else if (collectionName === "config" && cleanDocId === "home_sections") {
+            const rawSections = Array.isArray(data?.sections)
+              ? data.sections
+              : (homeSectionsRef.current || initialHomeSections);
+            const nextUpdatedAt = Math.max(Number(data?.updatedAt) || 0, Date.now());
+            cloudPayload = {
+              sections: normalizeHomeSectionsList(rawSections),
+              updatedAt: nextUpdatedAt
+            };
+            homeSectionsUpdatedAtRef.current = Math.max(homeSectionsUpdatedAtRef.current || 0, nextUpdatedAt);
           } else if (collectionName === "config" && cleanDocId === "loyalty_customers") {
             cloudPayload = buildFirestoreLoyaltyCustomersDoc(data);
           } else if (data && typeof data === "object" && !Array.isArray(data)) {
@@ -8728,22 +8744,87 @@
           cloudPayload = stripUndefinedForFirestore(cloudPayload);
           const docRef = firestoreDb.collection(collectionName).doc(cleanDocId);
           // Full document replacement for config/* prunes stale legacy top-level keys so <= 40-key rule never overflows on merge.
-          const performWrite = () => collectionName === "config"
-            ? docRef.set(cloudPayload)
-            : docRef.set(cloudPayload, { merge: true });
+          const performWrite = (targetRef = docRef) => collectionName === "config"
+            ? targetRef.set(cloudPayload)
+            : targetRef.set(cloudPayload, { merge: true });
 
-          try {
-            await Promise.race([performWrite(), timeoutPromise]);
-          } catch (firstErr) {
-            const curUser = firebaseAuth?.currentUser || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth().currentUser : null);
-            if (firstErr?.code === "permission-denied" && curUser && typeof curUser.getIdToken === "function") {
-              await curUser.getIdToken(true);
+          const writeWithTokenRetry = async (targetRef) => {
+            try {
               await Promise.race([
-                performWrite(),
+                performWrite(targetRef),
                 new Promise((_, reject) => setTimeout(() => reject(new Error("Cloud sync queued in background")), 20000))
               ]);
-            } else {
-              throw firstErr;
+            } catch (firstErr) {
+              const curUser = firebaseAuth?.currentUser || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth().currentUser : null);
+              if (firstErr?.code === "permission-denied" && curUser && typeof curUser.getIdToken === "function") {
+                await curUser.getIdToken(true);
+                await Promise.race([
+                  performWrite(targetRef),
+                  new Promise((_, reject) => setTimeout(() => reject(new Error("Cloud sync queued in background")), 20000))
+                ]);
+              } else {
+                throw firstErr;
+              }
+            }
+          };
+
+          if (collectionName === "config" && cleanDocId === "home_sections") {
+            let primaryOk = false;
+            let fallbackOk = false;
+            let storeMirrorOk = false;
+            let primaryErr = null;
+            try {
+              await writeWithTokenRetry(docRef);
+              primaryOk = true;
+            } catch (err) {
+              primaryErr = err;
+            }
+            if (supportFallbackDb) {
+              try {
+                await writeWithTokenRetry(supportFallbackDb.collection("config").doc("home_sections"));
+                fallbackOk = true;
+              } catch (fbErr) {
+                if (!primaryErr) primaryErr = fbErr;
+              }
+            }
+            try {
+              const baseCfg = configRef.current || getStored("config", initialStoreConfig);
+              const curPg = baseCfg?.pageConfig || initialStoreConfig.pageConfig;
+              const mirroredCfg = mergeStoreConfig(baseCfg, {
+                pageConfig: {
+                  ...curPg,
+                  homeSectionsBackup: {
+                    sections: cloudPayload.sections,
+                    updatedAt: cloudPayload.updatedAt
+                  }
+                }
+              });
+              configRef.current = mirroredCfg;
+              setStored("config", mirroredCfg);
+              setConfig(mirroredCfg, { fromRemote: true });
+              if (!primaryOk) {
+                const storeDocPayload = buildFirestoreStoreConfigDoc(mirroredCfg);
+                await Promise.race([
+                  firestoreDb.collection("config").doc("store").set(storeDocPayload),
+                  new Promise((_, reject) => setTimeout(() => reject(new Error("Cloud sync queued in background")), 20000))
+                ]);
+                storeMirrorOk = true;
+              }
+            } catch (mirrorErr) {
+              if (!primaryErr) primaryErr = mirrorErr;
+            }
+            if (!primaryOk && !fallbackOk && !storeMirrorOk) {
+              throw primaryErr || new Error("Home sections cloud sync failed");
+            }
+          } else {
+            try {
+              await writeWithTokenRetry(docRef);
+            } catch (primaryErr) {
+              if (collectionName === "config" && supportFallbackDb && primaryErr?.code === "permission-denied") {
+                await writeWithTokenRetry(supportFallbackDb.collection("config").doc(cleanDocId));
+              } else {
+                throw primaryErr;
+              }
             }
           }
 
@@ -9260,6 +9341,18 @@
               syncDocToCloud("config", "store", nextMerged);
             }
 
+            const hsBackup = remoteData?.pageConfig?.homeSectionsBackup;
+            if (!dirty.config?.home_sections && hsBackup && Array.isArray(hsBackup.sections) && hsBackup.sections.length > 0) {
+              const bakTs = Number(hsBackup.updatedAt) || 0;
+              if (bakTs >= (homeSectionsUpdatedAtRef.current || 0)) {
+                const normBak = normalizeHomeSectionsList(hsBackup.sections);
+                homeSectionsUpdatedAtRef.current = bakTs;
+                homeSectionsRef.current = normBak;
+                setHomeSections(normBak);
+                setStored("home_sections", normBak);
+              }
+            }
+
             if (Array.isArray(remoteData.productQuestions)) {
               setProductQuestions(prev => {
                 const map = new Map();
@@ -9369,7 +9462,21 @@
           }
         }, (err) => console.warn("Loyalty sync error:", err));
 
-        // 13. Home Page Sections Layout Subscription
+        // 13. Home Page Sections Layout Subscription (primary DB + fallback DB)
+        const applyRemoteHomeSections = (docData) => {
+          if (!isMounted || !docData || !Array.isArray(docData.sections) || docData.sections.length === 0) return false;
+          const docTs = Number(docData.updatedAt) || 0;
+          if (homeSectionsUpdatedAtRef.current > 0 && docTs > 0 && docTs < homeSectionsUpdatedAtRef.current) {
+            return false;
+          }
+          if (docTs > 0) homeSectionsUpdatedAtRef.current = docTs;
+          const list = normalizeHomeSectionsList(docData.sections);
+          homeSectionsRef.current = list;
+          setHomeSections(list);
+          setStored("home_sections", list);
+          return true;
+        };
+
         const unsubHomeSections = firestoreDb.collection("config").doc("home_sections").onSnapshot((doc) => {
           if (!isMounted) return;
           const dirty = readDirtySyncMap();
@@ -9380,14 +9487,23 @@
             return;
           }
           if (doc.exists && Array.isArray(doc.data()?.sections) && doc.data().sections.length > 0) {
-            const list = normalizeHomeSectionsList(doc.data().sections);
-            setHomeSections(list);
-            setStored("home_sections", list);
-          } else if (isFirebaseVerifiedAdmin()) {
+            applyRemoteHomeSections(doc.data());
+          } else if (isFirebaseVerifiedAdmin() && isHomeSectionsCustomizedByUser()) {
             const localSections = normalizeHomeSectionsList(getStored("home_sections", initialHomeSections));
-            firestoreDb.collection("config").doc("home_sections").set({ sections: localSections, updatedAt: Date.now() }).catch(() => {});
+            syncDocToCloud("config", "home_sections", { sections: localSections, updatedAt: Date.now() });
           }
-        }, (err) => console.warn("Home sections sync error:", err));
+        }, (err) => console.warn("Home sections sync notice:", err?.code || err));
+
+        const unsubHomeSectionsFallback = supportFallbackDb
+          ? supportFallbackDb.collection("config").doc("home_sections").onSnapshot((doc) => {
+              if (!isMounted) return;
+              const dirty = readDirtySyncMap();
+              if (dirty.config?.home_sections) return;
+              if (doc.exists && Array.isArray(doc.data()?.sections) && doc.data().sections.length > 0) {
+                applyRemoteHomeSections(doc.data());
+              }
+            }, (err) => console.warn("Home sections fallback note:", err?.code || err))
+          : () => {};
 
         return () => {
           isMounted = false;
@@ -9400,6 +9516,7 @@
           unsubReviews();
           unsubStore();
           unsubHomeSections();
+          unsubHomeSectionsFallback();
         };
       }, []);
 
@@ -21446,11 +21563,13 @@
       // Home Page Sections Management Helpers
       const saveHomeSections = (nextList) => {
         try { localStorage.setItem("sajgoj_store_home_sections_customized", "1"); } catch (e) {}
+        const now = Date.now();
         homeSectionsRef.current = nextList;
+        homeSectionsUpdatedAtRef.current = now;
         setHomeSections(nextList);
         setStored("home_sections", nextList);
-        markDirtySync("config", "home_sections", Date.now());
-        syncDocToCloud("config", "home_sections", { sections: nextList, updatedAt: Date.now() });
+        markDirtySync("config", "home_sections", now);
+        syncDocToCloud("config", "home_sections", { sections: nextList, updatedAt: now });
       };
 
       const toggleHomeSection = (sectionId) => {
@@ -21857,10 +21976,13 @@
 
       const resetHomeSectionsToDefault = () => {
         try { localStorage.removeItem("sajgoj_store_home_sections_customized"); } catch (e) {}
+        const now = Date.now();
+        homeSectionsRef.current = initialHomeSections;
+        homeSectionsUpdatedAtRef.current = now;
         setHomeSections(initialHomeSections);
         setStored("home_sections", initialHomeSections);
-        markDirtySync("config", "home_sections", Date.now());
-        syncDocToCloud("config", "home_sections", { sections: initialHomeSections, updatedAt: Date.now() });
+        markDirtySync("config", "home_sections", now);
+        syncDocToCloud("config", "home_sections", { sections: initialHomeSections, updatedAt: now });
         notify("হোম পেজ ব্লক লেআউট ডিফল্ট অবস্থায় রিসেট হয়েছে! ✅");
       };
 
